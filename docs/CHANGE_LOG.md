@@ -292,3 +292,25 @@
 - **问题**：规则库没有收录的病名会转人工且不命中任何规则，但结论页仍写“满足该产品的标准体承保条件”，核保报告的规则详情也印“标准体承保（未命中限制规则）”，与结论矛盾。这些文案原来就有，离线识别修复后更容易出现。
 - **修复**：[src/components/DecisionResultPanel.tsx](../src/components/DecisionResultPanel.tsx) 在建议转人工时改为说明没有能直接套用的规则、需核保员判断；[src/components/admin/UnderwritingReportModal.tsx](../src/components/admin/UnderwritingReportModal.tsx) 的预览与 HTML 归档改印“转人工（规则库未收录）”并列出具体异常。报告的字段与版式不变，引擎结论不变。
 - **验证证据**：离线识别修复并入 `feat/ui-redesign` 后，`npm test` 58 / 58、`cargo test --lib` 1 / 1 通过，`npm run typecheck`、`npm run build`、`cargo check` 0 error；对合并后的生产构建重跑 57 项端到端走查全部通过，并核对了气胸（延期承保）、肺癌（拒保）、胃溃疡（转人工）与无疾病（标准体承保）。桌面端窗口尚未实机查看。
+
+---
+
+## [2026-12-12] Milestone 3.5 · 全量界面走查与细节打磨
+
+- **背景**：对 M3.5 视觉重构做全页面、全弹窗、多分辨率（1024×700 / 1380×880 / 1920×1080 / 2560×1370）实机截图走查，集中修复弹窗遗漏、视觉居中偏移、对比度撞色与窄屏排版错乱问题。
+- **弹窗与浮层覆盖**：
+  - 新增统一确认纸卡组件 [src/components/ui/ConfirmDialog.tsx](../src/components/ui/ConfirmDialog.tsx)，替换规则删除、规则库恢复 677 条基线、产品删除、核保案件删除共 4 处浏览器原生 `window.confirm` 白弹窗，并为模型配置删除补齐二次确认；支持 `Esc` 仅关闭最上层浮层。
+  - 优化抽屉与浮层质感（[src/index.css](../src/index.css)、[src/components/ui/Drawer.tsx](../src/components/ui/Drawer.tsx)）：调润纸张底色并补齐细边与头部/底部分隔线；限制抽屉最大宽度留出左侧半透遮罩，解决 1024px 窗口打开宽抽屉时整屏铺白问题；将案件复核的「保存复核结果」固定到抽屉底栏，消除滚动时按钮被头部截断的穿帮。
+  - 结论页（[src/components/DecisionResultPanel.tsx](../src/components/DecisionResultPanel.tsx)）增加滚入详情区时的顶栏纸色过渡遮罩（`.verdict-top-veil`），滚下正文时不再在顶栏背后露出切碎的半截点阵圆盘。
+- **光学居中、对齐与对比度修复**：
+  - [src/components/plate/palettes.ts](../src/components/plate/palettes.ts) 与 [src/components/admin/ProductManagerView.tsx](../src/components/admin/ProductManagerView.tsx)：为每套色板补充高对比度 `sealInk`，修复「出行意外保综合计划」产品圆形徽记黄字撞粉灰底不可读的问题，并校准 `.seal` 单字居中。
+  - [src/index.css](../src/index.css)：修正胶囊按钮（`.btn`）、开始预核保大圆钮（`.stage-start`）、启停开关圆珠（`.switch`）、对话大字圆点（`.msg > .dot`）及确认卡横线行（`.ln`）的垂直居中与对齐；校准后台顶栏与左侧色条 `.rail` 的分界位置，缩短存储提示避免孤字折行。
+  - 选品页右下角谜语按钮（`.picker-riddle`）增加随底色联动的柔和底衬，展开后不再与点阵图圆点糊成一片。
+- **最小窗口（1024×700）与易漏细节修复**：
+  - 17+4 核保报告预览（[src/components/admin/UnderwritingReportModal.tsx](../src/components/admin/UnderwritingReportModal.tsx)）与 `PaperDesk` 调整窄屏栏宽，1024px 下全部 17 个主表标签保持单行不折行，且打印样式与 17+4 模板零改动。
+  - 咨询单预览（[src/components/ConsultationExportModal.tsx](../src/components/ConsultationExportModal.tsx)）：1024px 下抬头「参考咨询单」不再孤字折行，展开名片编辑时三个导出主按钮固定在左侧栏底部始终可见；同步外部 `salesCard` 变更。
+  - 规则库（[src/components/admin/RuleLibraryView.tsx](../src/components/admin/RuleLibraryView.tsx)）：移除 980px 强制最小宽度并在窄屏收起独立「优先级」列至编号副行，1024px 下完整展示全部核心列与操作按钮；修复导入导出浮层换行与宽屏优先级列居中。
+  - 问询对话区（[src/components/client/ConsultThread.tsx](../src/components/client/ConsultThread.tsx)）通过 `ResizeObserver` 在缩窗时保持贴底滚动，消除最新消息被输入栏黑线腰斩问题；概览页修复标题劈词折行；结论页修复转人工理由重复措辞与窄屏按钮换行；台账与规则空态行禁用 hover 灰块并统一居中。
+  - 产品编辑补齐「最低投保年龄」字段与行内校验；修复温度/年龄/优先级表单对 `0` 的误判；[index.html](../index.html) 补充内联色盲检查图 SVG 图标，消除浏览器控制台 `favicon.ico` 404 报错。
+- **未改动边界**：`src/core/`、`src/services/`、`src-tauri/` 零改动；17+4 官方核保结论报告版式、字段与打印隔离规则保持不变。
+- **验证证据**：生产构建下用 Chrome 完成两轮覆盖选品/问询/结论/咨询单/模型接入/后台四栏/全部抽屉与确认弹窗的多分辨率截图复测，控制台 0 error、0 pageerror、0 原生弹窗；`npm run typecheck`、`npm test`（58/58）、`npm run build`、`cargo check`、`cargo test --lib`（1/1）全部通过。桌面端窗口待用户回来实机验收。

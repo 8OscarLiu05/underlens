@@ -200,8 +200,10 @@ export default function App() {
   return (
     <div className="relative h-full overflow-clip">
       <header className="no-print pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[var(--header)] items-center px-[var(--gutter)]">
-        <div className="w-18.5 font-serif text-head font-black tracking-tight">核镜</div>
-        <nav aria-label="工作台切换" className="pointer-events-auto flex items-center gap-6">
+        <div className="w-[calc(68*var(--u))] shrink-0 font-serif text-head font-black leading-none tracking-tight">
+          核镜
+        </div>
+        <nav aria-label="工作台切换" className="pointer-events-auto flex items-center gap-[calc(32*var(--u))]">
           {navItems.map((item) => (
             <button
               key={item.key}
@@ -254,7 +256,7 @@ export default function App() {
           <AdminWorkspace
             key={adminMountKey}
             initialTab={adminInitialTab}
-            storageLabel={data.mode === 'tauri-sqlite' ? '数据存在本机 SQLite' : '网页开发模式，数据在浏览器'}
+            storageLabel={data.mode === 'tauri-sqlite' ? '本机 SQLite 存储' : '本机浏览器暂存'}
             rules={data.rules}
             products={data.products}
             diseaseTrees={data.diseaseTrees}

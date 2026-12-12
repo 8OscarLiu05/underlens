@@ -44,7 +44,7 @@ export function Drawer({
         aria-label={label}
         tabIndex={-1}
         className="drawer"
-        style={{ width: `min(100%, calc(${width} * var(--u)))` }}
+        style={{ width: `min(calc(100% - 48 * var(--u)), calc(${width} * var(--u)))` }}
       >
         <div className="drawer-head">
           <div className="min-w-0">

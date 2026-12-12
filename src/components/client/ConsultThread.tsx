@@ -45,14 +45,38 @@ export function ConsultThread({
   onOpenVerdict,
 }: ConsultThreadProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const stickBottomRef = useRef(true);
   const busy = Boolean(busyText);
   const lastId = messages[messages.length - 1]?.id;
   const noticeIsError = providerNotice?.startsWith('文件解析失败') ?? false;
 
   useEffect(() => {
+    stickBottomRef.current = true;
     const box = scrollRef.current;
     box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
   }, [messages, busyText]);
+
+  useEffect(() => {
+    const box = scrollRef.current;
+    const content = contentRef.current;
+    if (!box || !content) return;
+    const handleScroll = () => {
+      stickBottomRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    };
+    const observer = new ResizeObserver(() => {
+      if (stickBottomRef.current) {
+        box.scrollTop = box.scrollHeight;
+      }
+    });
+    box.addEventListener('scroll', handleScroll, { passive: true });
+    observer.observe(box);
+    observer.observe(content);
+    return () => {
+      box.removeEventListener('scroll', handleScroll);
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <section className="thread rise">
@@ -77,7 +101,7 @@ export function ConsultThread({
       </div>
 
       <div ref={scrollRef} role="log" aria-live="polite" className="thread-scroll">
-        <div className="flex min-h-full flex-col justify-end gap-8 pb-9 pr-5 pt-8">
+        <div ref={contentRef} className="flex min-h-full flex-col justify-end gap-8 pb-9 pr-5 pt-8">
           {messages.map((msg) => {
             const current = msg.id === lastId;
             if (msg.role === 'user') {

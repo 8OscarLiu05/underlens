@@ -31,10 +31,17 @@ export function DecisionResultPanel({
 }: DecisionResultPanelProps) {
   const detailRef = useRef<HTMLDivElement | null>(null);
   const [activeChapter, setActiveChapter] = useState<string | null>(null);
+  const [inDetail, setInDetail] = useState(false);
   const title = splitTitle(decision.finalConclusion);
   const leadRule =
     decision.matchedRules.find((r) => r.conclusion === decision.finalConclusion) ??
     decision.matchedRules[0];
+
+  const cleanedTransferText = decision.transferReasons
+    .map((r) => r.trim().replace(/[。；;]+$/, ''))
+    .filter(Boolean)
+    .map((r) => r.replace(/(?:，|并)?建议转人工(?:核保)?$/, ''))
+    .join('；');
 
   const chapters = [
     { id: 'basis', label: `命中 ${decision.matchedRules.length} 条规则`, shown: true },
@@ -53,9 +60,12 @@ export function DecisionResultPanel({
     });
   };
 
-  // 目录随阅读位置点亮：取顶边已越过视口上三分之一的最后一章
+  // 目录随阅读位置点亮：取顶边已越过视口上三分之一的最后一章；滚入详情区时点亮顶栏遮罩
   const handleScroll = (e: UIEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
+    const detailTop = detailRef.current?.getBoundingClientRect().top ?? Infinity;
+    const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header')) || 72;
+    setInDetail(detailTop <= box.top + headerHeight + 2);
     const passed = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-chapter]')].filter(
       (el) => el.getBoundingClientRect().top < box.top + box.height / 3
     );
@@ -64,6 +74,7 @@ export function DecisionResultPanel({
 
   return (
     <div className="verdict" onScroll={handleScroll}>
+      <div className="verdict-top-veil" data-stuck={inDetail || undefined} />
       {/* 第一屏：只说结论 */}
       <section className="verdict-poster">
         <p className="rise flex flex-wrap gap-x-3">
@@ -114,11 +125,11 @@ export function DecisionResultPanel({
         {decision.transferToHuman && (
           <p className="verdict-reason rise">
             <strong className="font-semibold">建议转人工核保。</strong>
-            {decision.transferReasons.join('；')}
+            {cleanedTransferText ? `${cleanedTransferText}。` : ''}
           </p>
         )}
 
-        <div className="rise mt-[2.4vh] flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="rise mt-[2.4vh] flex flex-wrap items-center gap-x-3.5 gap-y-3">
           <button type="button" onClick={onOpenExport} className="btn btn-solid">
             导出咨询单
           </button>
@@ -146,7 +157,7 @@ export function DecisionResultPanel({
               {c.label}
             </button>
           ))}
-          <p className="ml-auto hidden text-right text-fine leading-[1.6] text-[var(--ink-2)] lg:block">
+          <p className="ml-auto hidden max-w-[34em] text-right text-fine leading-[1.55] text-[var(--ink-2)] [text-wrap:balance] lg:block">
             {decision.disclaimer}
           </p>
         </div>

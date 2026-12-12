@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import type { AiProviderProfile, AppSettingsMap } from '@/core/types';
 import { pingAiProvider, type AiProxyResult } from '@/services/aiClient';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Drawer } from './ui/Drawer';
 
 interface ProviderSwitchDrawerProps {
@@ -31,6 +32,7 @@ export function ProviderSwitchDrawer({
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [pinging, setPinging] = useState(false);
   const [pingResult, setPingResult] = useState<AiProxyResult | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const activeChatId = settings.active_chat_provider_id;
   const activeVisionId = settings.active_vision_provider_id;
@@ -143,10 +145,12 @@ export function ProviderSwitchDrawer({
     if (!draft) return;
     if (providers.length <= 1) {
       setSaveNotice('至少需保留 1 组模型配置');
+      setConfirmDeleteOpen(false);
       return;
     }
     const idToRemove = draft.id;
     await onDeleteProvider(idToRemove);
+    setConfirmDeleteOpen(false);
     const next = providers.find((p) => p.id !== idToRemove);
     if (next) setSelectedId(next.id);
   };
@@ -222,7 +226,7 @@ export function ProviderSwitchDrawer({
                     aria-current={isSelected ? 'page' : undefined}
                     className="navitem w-full !items-start text-left"
                   >
-                    <span className="dot mt-2" />
+                    <span className="dot mt-[calc(7*var(--u))]" />
                     <span className="min-w-0 flex-1">
                       <span className={`block truncate ${isSelected ? 'font-semibold' : ''}`}>
                         {p.name}
@@ -268,7 +272,17 @@ export function ProviderSwitchDrawer({
                     </button>
                   </div>
                   {isExisting && (
-                    <button type="button" onClick={handleDelete} className="link text-alarm">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (providers.length <= 1) {
+                          setSaveNotice('至少需保留 1 组模型配置');
+                          return;
+                        }
+                        setConfirmDeleteOpen(true);
+                      }}
+                      className="link text-alarm"
+                    >
                       删除
                     </button>
                   )}
@@ -363,9 +377,11 @@ export function ProviderSwitchDrawer({
                       min="0"
                       max="1"
                       value={draft.temperature}
-                      onChange={(e) =>
-                        setDraft({ ...draft, temperature: Number(e.target.value) || 0.2 })
-                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const num = Number(raw);
+                        setDraft({ ...draft, temperature: raw === '' || Number.isNaN(num) ? 0 : num });
+                      }}
                       className="inp"
                     />
                   </label>
@@ -475,6 +491,16 @@ export function ProviderSwitchDrawer({
           </button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteOpen && Boolean(draft)}
+        title="删除模型配置"
+        description={draft ? `确认删除「${draft.name}」吗？删除后该组接口地址与密钥将从本机移除。` : ''}
+        confirmText="确认删除"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </Drawer>
   );
 }

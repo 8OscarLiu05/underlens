@@ -151,7 +151,7 @@ export function UnderwritingReportModal({
     >
       {/* 1:1 复刻 A4 标准公文报表纸张 */}
       <article
-        className="print-report-sheet paper !bg-white mx-auto max-w-[794px] min-h-[1000px] px-10 py-10 text-[#111827] text-[13px] leading-relaxed"
+        className="print-report-sheet paper !bg-white mx-auto min-w-[660px] max-w-[794px] min-h-[1000px] px-10 py-10 text-[#111827] text-[13px] leading-relaxed"
         style={{ fontFamily: REPORT_FONT, fontVariantNumeric: 'normal' }}
       >
         <h1 className="text-center text-[22px] font-bold tracking-wide mb-7">
@@ -169,69 +169,69 @@ export function UnderwritingReportModal({
           </colgroup>
           <tbody>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">结论编号</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">结论编号</td>
               <td className="border border-slate-400 px-2.5 py-2 tabular-nums">{record.caseNo}</td>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">核保结论</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">核保结论</td>
               <td className="border border-slate-400 px-2.5 py-2 font-medium">{record.finalConclusion}</td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">用户姓名</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">用户姓名</td>
               <td className="border border-slate-400 px-2.5 py-2">{orDash(record.customerName)}</td>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">手机号</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">手机号</td>
               <td className="border border-slate-400 px-2.5 py-2 tabular-nums">{orDash(record.customerPhoneMasked)}</td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">咨询产品</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">咨询产品</td>
               <td className="border border-slate-400 px-2.5 py-2">{record.productName}</td>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">产品编码</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">产品编码</td>
               <td className="border border-slate-400 px-2.5 py-2 font-mono text-xs">{record.productCode}</td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">会话ID</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">会话ID</td>
               <td className="border border-slate-400 px-2.5 py-2 font-mono text-xs">{record.sessionId}</td>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">任务ID</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">任务ID</td>
               <td className="border border-slate-400 px-2.5 py-2 font-mono text-xs">{record.taskId}</td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">核保要素</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">核保要素</td>
               <td colSpan={3} className="border border-slate-400 px-2.5 py-2 break-words">
                 {orDash(record.factsSummary)}
               </td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">除外部位</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">除外部位</td>
               <td colSpan={3} className="border border-slate-400 px-2.5 py-2">
                 {orDash(record.exclusionParts)}
               </td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">加费信息</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">加费信息</td>
               <td colSpan={3} className="border border-slate-400 px-2.5 py-2">
                 {orDash(record.extraRateInfo)}
               </td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">延期月数</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">延期月数</td>
               <td className="border border-slate-400 px-2.5 py-2">{orDash(record.deferMonthsInfo)}</td>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">是否转人工</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">是否转人工</td>
               <td className="border border-slate-400 px-2.5 py-2">
                 {record.transferToHuman ? '是' : '否'}
               </td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">工单号</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">工单号</td>
               <td className="border border-slate-400 px-2.5 py-2 font-mono text-xs">{orDash(record.workOrderNo)}</td>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">创建时间</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">创建时间</td>
               <td className="border border-slate-400 px-2.5 py-2 tabular-nums">{record.createdAt}</td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">核保规则</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">核保规则</td>
               <td colSpan={3} className="border border-slate-400 px-2.5 py-2 font-mono text-xs break-words">
                 {orDash(record.matchedRuleCodes)}
               </td>
             </tr>
             <tr>
-              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50">免责声明</td>
+              <td className="border border-slate-400 px-2.5 py-2 font-bold bg-slate-50 whitespace-nowrap">免责声明</td>
               <td colSpan={3} className="border border-slate-400 px-2.5 py-2">
                 {record.disclaimer}
               </td>

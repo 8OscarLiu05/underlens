@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ProductRecord, RuleRecord } from '@/core/types';
 import { getProductPlate } from '../plate/palettes';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Drawer } from '../ui/Drawer';
 
 interface ProductManagerViewProps {
@@ -21,8 +22,11 @@ export function ProductManagerView({
   const [editing, setEditing] = useState<ProductRecord | null>(null);
   const [tagsText, setTagsText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState<ProductRecord | null>(null);
 
   const openCreate = () => {
+    setFormError(null);
     setEditing({
       id: `prod-${Date.now().toString(36)}`,
       code: '',
@@ -41,20 +45,35 @@ export function ProductManagerView({
   };
 
   const openEdit = (p: ProductRecord) => {
+    setFormError(null);
     setEditing({ ...p });
     setTagsText((p.tags || []).join('，'));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.code.trim() || !editing.name.trim()) return;
+    if (!editing) return;
+    if (!editing.code.trim() || !editing.name.trim()) {
+      setFormError('请填写产品编码和产品名称');
+      return;
+    }
+    if (editing.ageMin < 0 || editing.ageMax < editing.ageMin) {
+      setFormError('最高投保年龄不能小于最低投保年龄');
+      return;
+    }
+    setFormError(null);
     setSaving(true);
     try {
       const tags = tagsText
         .split(/[，,、\s]+/)
         .map((s) => s.trim())
         .filter(Boolean);
-      await onSaveProduct({ ...editing, tags });
+      await onSaveProduct({
+        ...editing,
+        code: editing.code.trim(),
+        name: editing.name.trim(),
+        tags,
+      });
       setEditing(null);
     } finally {
       setSaving(false);
@@ -104,7 +123,7 @@ export function ProductManagerView({
                         className="seal"
                         style={{
                           backgroundColor: plate.palette.ground,
-                          color: plate.palette.figure[0],
+                          color: plate.palette.sealInk ?? plate.palette.figure[0],
                         }}
                       >
                         {plate.glyph}
@@ -142,11 +161,7 @@ export function ProductManagerView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm(`确认删除产品「${p.name}」吗？`)) {
-                          onDeleteProduct(p.id);
-                        }
-                      }}
+                      onClick={() => setDeletingProduct(p)}
                       className="link ml-5 text-alarm"
                     >
                       删除
@@ -166,13 +181,12 @@ export function ProductManagerView({
           title={products.some((p) => p.id === editing.id) ? '编辑产品' : '新增产品'}
           onClose={() => setEditing(null)}
         >
-          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="drawer-body space-y-6">
               <div className="grid grid-cols-2 gap-x-8 gap-y-6">
                 <label className="box">
                   <span>产品编码 *</span>
                   <input
-                    required
                     type="text"
                     value={editing.code}
                     onChange={(e) => setEditing({ ...editing, code: e.target.value })}
@@ -199,7 +213,6 @@ export function ProductManagerView({
               <label className="box">
                 <span>产品名称 *</span>
                 <input
-                  required
                   type="text"
                   value={editing.name}
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
@@ -218,28 +231,58 @@ export function ProductManagerView({
                 />
               </label>
 
-              <div className="grid grid-cols-2 gap-x-8">
+              <div className="grid grid-cols-3 gap-x-6">
                 <label className="box">
-                  <span>最高投保年龄（岁）</span>
+                  <span>最低年龄（岁）</span>
                   <input
                     type="number"
-                    value={editing.ageMax}
-                    onChange={(e) =>
-                      setEditing({ ...editing, ageMax: Number(e.target.value) || 65 })
-                    }
+                    min={0}
+                    max={100}
+                    value={editing.ageMin}
+                    onChange={(e) => {
+                      const num = Number(e.target.value);
+                      setEditing({
+                        ...editing,
+                        ageMin: e.target.value === '' || Number.isNaN(num) ? 0 : Math.max(0, num),
+                      });
+                    }}
                     className="inp"
                   />
                 </label>
                 <label className="box">
-                  <span>最高职业类别（1 到 6 类）</span>
+                  <span>最高年龄（岁）</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={105}
+                    value={editing.ageMax}
+                    onChange={(e) => {
+                      const num = Number(e.target.value);
+                      setEditing({
+                        ...editing,
+                        ageMax: e.target.value === '' || Number.isNaN(num) ? 65 : Math.max(0, num),
+                      });
+                    }}
+                    className="inp"
+                  />
+                </label>
+                <label className="box">
+                  <span>最高职业（1–6类）</span>
                   <input
                     type="number"
                     min={1}
                     max={6}
                     value={editing.occupationMax}
-                    onChange={(e) =>
-                      setEditing({ ...editing, occupationMax: Number(e.target.value) || 4 })
-                    }
+                    onChange={(e) => {
+                      const num = Number(e.target.value);
+                      setEditing({
+                        ...editing,
+                        occupationMax:
+                          e.target.value === '' || Number.isNaN(num)
+                            ? 4
+                            : Math.min(6, Math.max(1, num)),
+                      });
+                    }}
                     className="inp"
                   />
                 </label>
@@ -267,17 +310,45 @@ export function ProductManagerView({
               </label>
             </div>
 
-            <div className="drawer-foot !justify-end">
-              <button type="button" onClick={() => setEditing(null)} className="btn">
-                取消
-              </button>
-              <button type="submit" disabled={saving} className="btn btn-solid">
-                保存产品
-              </button>
+            <div className="drawer-foot">
+              {formError ? (
+                <p className="note" data-ok="false" role="alert">
+                  {formError}
+                </p>
+              ) : (
+                <span />
+              )}
+              <div className="flex shrink-0 items-center gap-3">
+                <button type="button" onClick={() => setEditing(null)} className="btn">
+                  取消
+                </button>
+                <button type="submit" disabled={saving} className="btn btn-solid">
+                  保存产品
+                </button>
+              </div>
             </div>
           </form>
         </Drawer>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deletingProduct)}
+        title="删除产品"
+        description={
+          deletingProduct
+            ? `确认删除产品「${deletingProduct.name}」（${deletingProduct.code}）吗？删除后客户将无法在选品页看到该产品。`
+            : ''
+        }
+        confirmText="确认删除"
+        danger
+        onConfirm={async () => {
+          if (!deletingProduct) return;
+          const id = deletingProduct.id;
+          setDeletingProduct(null);
+          await onDeleteProduct(id);
+        }}
+        onCancel={() => setDeletingProduct(null)}
+      />
     </div>
   );
 }

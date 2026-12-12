@@ -9,6 +9,7 @@ import {
 import { exportRulesToJsonPack, parseRulesFromJsonText } from '@/core/jsonRuleCodec';
 import type { RuleRecord } from '@/core/types';
 import { ConclusionBadge } from '../ConclusionBadge';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { RuleEditorModal } from './RuleEditorModal';
 
 /** 从概览跳进来时预先带上的筛选条件 */
@@ -53,6 +54,11 @@ export function RuleLibraryView({
 
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: 'reset' }
+    | { kind: 'delete'; rule: RuleRecord }
+    | null
+  >(null);
 
   const excelInputRef = useRef<HTMLInputElement | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
@@ -223,7 +229,7 @@ export function RuleLibraryView({
                 id="rule-io-panel"
                 role="group"
                 aria-label="导入导出"
-                className="paper absolute right-0 top-full z-30 mt-3 w-80 p-6 text-body"
+                className="paper absolute right-0 top-full z-30 mt-3 w-86 p-6 text-body"
               >
                 <fieldset className="m-0 border-0 p-0">
                   <legend className="mb-2 p-0 text-note text-[var(--ink-2)]">导入方式</legend>
@@ -314,12 +320,9 @@ export function RuleLibraryView({
                   <button
                     type="button"
                     className="link text-left text-alarm"
-                    onClick={async () => {
+                    onClick={() => {
                       setIoOpen(false);
-                      if (window.confirm('确认把规则库恢复为 677 条初始规则吗？手工改动会被清除。')) {
-                        await onResetSeed();
-                        setFeedback({ ok: true, text: '已恢复为 677 条初始规则。' });
-                      }
+                      setPendingConfirm({ kind: 'reset' });
                     }}
                   >
                     恢复为 677 条初始规则
@@ -443,23 +446,23 @@ export function RuleLibraryView({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="tbl min-w-245 table-fixed">
+        <table className="tbl table-fixed">
           <colgroup>
-            <col className="w-26" />
-            <col className="w-[21%]" />
-            <col className="w-33" />
-            <col className="w-19" />
-            <col className="w-24" />
+            <col className="w-[104px] min-[1260px]:w-28" />
+            <col className="w-[22%]" />
+            <col className="w-[118px] min-[1260px]:w-34" />
+            <col className="hidden w-18 min-[1260px]:table-column" />
+            <col className="w-[82px] min-[1260px]:w-24" />
             <col />
-            <col className="w-26" />
-            <col className="w-23" />
+            <col className="w-[92px] min-[1260px]:w-26" />
+            <col className="w-[88px] min-[1260px]:w-24" />
           </colgroup>
           <thead>
             <tr>
               <th>编号</th>
               <th>规则名称</th>
               <th>核保结论</th>
-              <th>优先级</th>
+              <th className="hidden text-center min-[1260px]:table-cell">优先级</th>
               <th>险种</th>
               <th>触发条件</th>
               <th>状态</th>
@@ -470,9 +473,9 @@ export function RuleLibraryView({
           </thead>
           <tbody>
             {pageRows.length === 0 ? (
-              <tr>
+              <tr className="tbl-empty">
                 <td colSpan={8}>
-                  <p className="py-10 text-center text-[var(--ink-2)]">
+                  <p className="py-12 text-center text-[var(--ink-2)]">
                     没有符合条件的规则，换个关键词或清空筛选试试
                   </p>
                 </td>
@@ -482,7 +485,12 @@ export function RuleLibraryView({
                 const summary = formatRuleHumanSummary(r.andClauses, r.orClauses);
                 return (
                   <tr key={r.ruleCode} className={r.enabled ? undefined : 'text-[var(--ink-2)]'}>
-                    <td className="whitespace-nowrap">{r.ruleCode}</td>
+                    <td className="whitespace-nowrap">
+                      <div>{r.ruleCode}</div>
+                      <div className="text-fine text-[var(--ink-2)] min-[1260px]:hidden">
+                        优先级 {r.priority}
+                      </div>
+                    </td>
                     <td>
                       <div className="line-clamp-2 font-semibold" title={r.ruleName}>
                         {r.ruleName}
@@ -513,7 +521,7 @@ export function RuleLibraryView({
                         </div>
                       )}
                     </td>
-                    <td>{r.priority}</td>
+                    <td className="hidden text-center min-[1260px]:table-cell">{r.priority}</td>
                     <td className="whitespace-nowrap">
                       {r.productType}
                       <div className="text-note text-[var(--ink-2)]">{r.ruleType}</div>
@@ -550,12 +558,8 @@ export function RuleLibraryView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (window.confirm(`确认删除规则 ${r.ruleCode}（${r.ruleName}）吗？`)) {
-                            onDeleteRule(r.ruleCode);
-                          }
-                        }}
-                        className="link ml-5 text-alarm"
+                        onClick={() => setPendingConfirm({ kind: 'delete', rule: r })}
+                        className="link ml-4 text-alarm"
                       >
                         删除
                       </button>
@@ -607,6 +611,36 @@ export function RuleLibraryView({
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.kind === 'reset' ? '恢复初始规则库' : '删除核保规则'}
+        description={
+          pendingConfirm?.kind === 'reset'
+            ? '确认把规则库恢复为 677 条初始规则吗？所有手工修改、新增和导入的规则都会被清除。'
+            : pendingConfirm?.kind === 'delete'
+              ? `确认删除规则 ${pendingConfirm.rule.ruleCode}（${pendingConfirm.rule.ruleName}）吗？删除后会立即影响前台试算。`
+              : ''
+        }
+        confirmText={pendingConfirm?.kind === 'reset' ? '确认恢复' : '确认删除'}
+        danger
+        onConfirm={async () => {
+          if (!pendingConfirm) return;
+          const action = pendingConfirm;
+          setPendingConfirm(null);
+          if (action.kind === 'reset') {
+            await onResetSeed();
+            setFeedback({ ok: true, text: '已恢复为 677 条初始规则。' });
+          } else {
+            await onDeleteRule(action.rule.ruleCode);
+            setFeedback({
+              ok: true,
+              text: `已删除规则 ${action.rule.ruleCode}（${action.rule.ruleName}）。`,
+            });
+          }
+        }}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 }

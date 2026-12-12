@@ -492,6 +492,7 @@ export function ClientWorkspace({
       className="stage"
       data-stage={stage}
       data-ready={machineState.stage === 'ready_to_confirm' || undefined}
+      style={{ '--stage-ground': palette.ground } as React.CSSProperties}
     >
       <div className="stage-field" style={{ backgroundColor: palette.ground }} />
       <div className="stage-plate">

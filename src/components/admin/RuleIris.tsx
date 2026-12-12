@@ -152,7 +152,9 @@ export function RuleIris({ rules, focus, onOpenRule }: RuleIrisProps) {
             style={{
               left: `${((hovered.x + 1) / 2) * 100}%`,
               top: `${((hovered.y + 1) / 2) * 100}%`,
-              translate: `${hovered.x > 0 ? 'calc(-100% - 16px)' : '16px'} ${hovered.y > 0.4 ? '-100%' : '-20%'}`,
+              translate: `${hovered.x > 0 ? 'calc(-100% - 16px)' : '16px'} ${
+                hovered.y > 0.35 ? '-100%' : hovered.y < -0.55 ? '12%' : '-20%'
+              }`,
             }}
           >
             <p className="font-semibold">{hovered.rule.ruleName}</p>

@@ -12,6 +12,7 @@ import {
 import type { CaseReviewUpdate, MessageRecord, UnderwritingCaseRecord } from '@/core/types';
 import { repository } from '@/services/repository';
 import { ConclusionBadge } from '../ConclusionBadge';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Drawer } from '../ui/Drawer';
 import { UnderwritingReportModal } from './UnderwritingReportModal';
 
@@ -76,6 +77,7 @@ export function CaseReviewView({
   const [revNote, setRevNote] = useState('');
   const [savingReview, setSavingReview] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [deletingCase, setDeletingCase] = useState<UnderwritingCaseRecord | null>(null);
 
   useEffect(() => {
     if (initialSelectedCaseNo) {
@@ -255,11 +257,13 @@ export function CaseReviewView({
           </thead>
           <tbody>
             {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="!py-12 text-[var(--ink-2)]">
-                  {cases.length > 0
-                    ? '没有符合条件的案件，换个条件试试'
-                    : '还没有案件。在「预核保」里完成一次试算，案件会自动留痕到这里'}
+              <tr className="tbl-empty">
+                <td colSpan={8}>
+                  <p className="py-12 text-center text-[var(--ink-2)]">
+                    {cases.length > 0
+                      ? '没有符合条件的案件，换个条件试试'
+                      : '还没有案件。在「预核保」里完成一次试算，案件会自动留痕到这里'}
+                  </p>
                 </td>
               </tr>
             ) : (
@@ -319,7 +323,7 @@ export function CaseReviewView({
                     <div className="text-note text-[var(--ink-2)]">{c.createdAt}</div>
                   </td>
                   <td>
-                    <div className="flex flex-col items-end min-[1360px]:flex-row min-[1360px]:gap-x-5">
+                    <div className="flex flex-col items-end gap-y-1.5 min-[1360px]:flex-row min-[1360px]:gap-x-5">
                       <button type="button" onClick={() => setSelectedCaseNo(c.caseNo)} className="link">
                         复核详情
                       </button>
@@ -329,12 +333,7 @@ export function CaseReviewView({
                       {c.id !== null && c.id !== undefined && (
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm(`确认删除核保记录 ${c.caseNo} 吗？`)) {
-                              onDeleteCase(c.id!);
-                              if (selectedCaseNo === c.caseNo) setSelectedCaseNo(null);
-                            }
-                          }}
+                          onClick={() => setDeletingCase(c)}
                           className="link text-alarm"
                         >
                           删除
@@ -420,7 +419,7 @@ export function CaseReviewView({
 
             <section className="mt-12 border-t border-[var(--line)] pt-10">
               {/* 人工复核表单（金融合规必留人工裁决环节） */}
-              <form onSubmit={handleSubmitReview}>
+              <form id="case-review-form" onSubmit={handleSubmitReview}>
                 <h3 className="t-section">你的复核意见</h3>
 
                 <fieldset className="mt-5 min-w-0">
@@ -537,19 +536,6 @@ export function CaseReviewView({
                     className="inp"
                   />
                 </label>
-
-                <div className="mt-6 flex items-center justify-between gap-6">
-                  {reviewFeedback ? (
-                    <p className="note" data-ok={reviewFeedback.ok} role="status">
-                      {reviewFeedback.text}
-                    </p>
-                  ) : (
-                    <span />
-                  )}
-                  <button type="submit" disabled={savingReview} className="btn btn-solid">
-                    保存复核结果
-                  </button>
-                </div>
               </form>
             </section>
 
@@ -583,16 +569,56 @@ export function CaseReviewView({
               )}
             </section>
           </div>
+          <div className="drawer-foot">
+            {reviewFeedback ? (
+              <p className="note min-w-0" data-ok={reviewFeedback.ok} role="status">
+                {reviewFeedback.text}
+              </p>
+            ) : (
+              <span className="text-note text-[var(--ink-2)]">
+                保存后同步写入台账与标准 17+4 核保报告
+              </span>
+            )}
+            <button
+              type="submit"
+              form="case-review-form"
+              disabled={savingReview}
+              className="btn btn-solid shrink-0"
+            >
+              {savingReview ? '正在保存…' : '保存复核结果'}
+            </button>
+          </div>
         </Drawer>
       )}
 
       {reportCase && (
         <UnderwritingReportModal
+          key={reportCase.caseNo}
           open={true}
           record={reportCase}
           onClose={() => setReportCase(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(deletingCase)}
+        title="删除核保记录"
+        description={
+          deletingCase
+            ? `确认删除核保记录 ${deletingCase.caseNo}（${deletingCase.customerName}，${deletingCase.productName}）吗？此操作无法撤销。`
+            : ''
+        }
+        confirmText="确认删除"
+        danger
+        onConfirm={async () => {
+          if (!deletingCase || deletingCase.id === null || deletingCase.id === undefined) return;
+          const target = deletingCase;
+          setDeletingCase(null);
+          await onDeleteCase(target.id!);
+          if (selectedCaseNo === target.caseNo) setSelectedCaseNo(null);
+        }}
+        onCancel={() => setDeletingCase(null)}
+      />
     </div>
   );
 }

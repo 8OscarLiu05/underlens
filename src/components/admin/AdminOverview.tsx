@@ -47,7 +47,10 @@ export function AdminOverview({
           <h1 className="t-display text-[min(13vh,8.4vw)] !leading-none !tracking-[-0.045em]">
             {stats.enabledRules}
           </h1>
-          <p className="mt-2 text-balance text-head font-semibold leading-[1.5]">条规则在岗，一颗点就是一条</p>
+          <p className="mt-2 text-head font-semibold leading-[1.5]">
+            <span className="whitespace-nowrap">条规则在岗，</span>
+            <span className="whitespace-nowrap">一颗点就是一条</span>
+          </p>
           <p className="mt-2.5 max-w-[25em] text-[var(--ink-2)]">
             从里到外，结论越来越重。指到哪颗看哪条，点一下就能去改。
             {stats.disabledRules > 0 && `空心的 ${stats.disabledRules} 条已停用。`}

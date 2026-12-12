@@ -316,7 +316,7 @@ export function RuleEditorModal({
           type="button"
           onClick={() => removeClause(group, idx)}
           aria-label={`移除第 ${no} 条条件`}
-          className="link mb-2.5 text-alarm"
+          className="link flex h-[calc(42*var(--u))] items-center text-alarm"
         >
           移除
         </button>
@@ -333,7 +333,7 @@ export function RuleEditorModal({
       onClose={onClose}
     >
       <div className="drawer-body">
-        <div className="grid grid-cols-1 gap-x-14 gap-y-12 min-[1024px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="grid grid-cols-1 gap-x-14 gap-y-12 min-[1140px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           {/* 左栏：基本信息与触发条件 */}
           <div className="min-w-0 space-y-12">
             <section>
@@ -394,7 +394,13 @@ export function RuleEditorModal({
                     min={1}
                     max={999}
                     value={draft.priority}
-                    onChange={(e) => setDraft({ ...draft, priority: Number(e.target.value) || 10 })}
+                    onChange={(e) => {
+                      const num = Number(e.target.value);
+                      setDraft({
+                        ...draft,
+                        priority: e.target.value === '' || Number.isNaN(num) ? 10 : Math.max(1, num),
+                      });
+                    }}
                     className="inp"
                   />
                 </label>

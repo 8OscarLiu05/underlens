@@ -1,10 +1,11 @@
 import type { ProductRecord } from '@/core/types';
 
-/** 一张检查图的配色：底色铺满页面，field 是图底的点，figure 是藏在里面的字 */
+/** 一张检查图的配色：底色铺满页面，field 是图底的点，figure 是藏在里面的字，sealInk 保证小徽记在 ground 上对比度 ≥ 4.5:1 */
 export interface PlatePalette {
   ground: string;
   field: string[];
   figure: string[];
+  sealInk?: string;
 }
 
 /** 图与底必须有明显的明度差，不能只靠色相区分，色觉异常的人也要看得见 */
@@ -12,31 +13,37 @@ const SAGE: PlatePalette = {
   ground: '#D5DAC4',
   field: ['#98A366', '#A9B37A', '#BBC492', '#C8CFA4', '#A0AC73', '#B2BB86'],
   figure: ['#A92617', '#BF3722', '#D24E31', '#8F1B10', '#DB6745'],
+  sealInk: '#8F1B10',
 };
 const APRICOT: PlatePalette = {
   ground: '#F0D3BF',
   field: ['#E59A6F', '#EDB08A', '#F3C3A2', '#D98A62', '#F0BB7F', '#E8A58C'],
   figure: ['#1F5F4C', '#2F7A61', '#4A937A', '#17493B', '#6BAA8F'],
+  sealInk: '#17493B',
 };
 const MUSTARD: PlatePalette = {
   ground: '#EBD79F',
   field: ['#D9A93A', '#E4BC58', '#CF9A2B', '#EDCB78', '#C9A04A', '#E0B24A'],
   figure: ['#5A2A4E', '#743D65', '#8F557F', '#47203D', '#A66F95'],
+  sealInk: '#47203D',
 };
 const MAUVE: PlatePalette = {
   ground: '#DCC8D0',
   field: ['#8E6A80', '#A27D93', '#B794A8', '#7D5B70', '#AC8799', '#97738A'],
   figure: ['#EFA22A', '#F6B94F', '#FAD083', '#E9930F', '#F9DDA4'],
+  sealInk: '#4A243C',
 };
 const ROSE: PlatePalette = {
   ground: '#E9C6BE',
   field: ['#CE9A8F', '#DBADA2', '#C48A80', '#E3BBB0', '#D3A48F', '#CFA39C'],
   figure: ['#A3161F', '#BE2A2C', '#8A0F1A', '#D2463F', '#C4382F'],
+  sealInk: '#8A0F1A',
 };
 const FERN: PlatePalette = {
   ground: '#CBDAC9',
   field: ['#9DB79A', '#AFC6AB', '#8CAA8B', '#BFD2BA', '#A6BD9B', '#95B195'],
   figure: ['#4A1F3D', '#63304F', '#7C4666', '#381530', '#955F80'],
+  sealInk: '#381530',
 };
 
 const PRODUCT_PLATES: Record<string, { glyph: string; palette: PlatePalette }> = {

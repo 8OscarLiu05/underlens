@@ -45,7 +45,7 @@ function NumberLine({
         onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
         {...rest}
       />
-      {unit && value !== undefined && <em>{unit}</em>}
+      {unit && value !== undefined && <em className="-ml-1">{unit}</em>}
     </label>
   );
 }
@@ -251,13 +251,15 @@ export function FactsConfirmationCard({
             </button>
           </div>
           {(norm.diseases.length > 0 || norm.diseaseSeverity) && (
-            <SelectLine
-              label="病情程度"
-              value={norm.diseaseSeverity || ''}
-              options={['轻度', '中度', '重度']}
-              emptyText="未区分"
-              onChange={(v) => patch({ diseaseSeverity: v || undefined })}
-            />
+            <div className="mt-1">
+              <SelectLine
+                label="病情程度"
+                value={norm.diseaseSeverity || ''}
+                options={['轻度', '中度', '重度']}
+                emptyText="未区分"
+                onChange={(v) => patch({ diseaseSeverity: v || undefined })}
+              />
+            </div>
           )}
         </div>
 

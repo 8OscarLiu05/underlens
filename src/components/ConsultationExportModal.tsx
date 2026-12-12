@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatFactsSummary } from '@/core/reportContract';
 import type {
   CustomerFacts,
@@ -35,8 +35,13 @@ export function ConsultationExportModal({
   const [includeSalesCard, setIncludeSalesCard] = useState(true);
   const [cardDraft, setCardDraft] = useState<SalesCardConfig>(salesCard);
   const [editingCard, setEditingCard] = useState(false);
+  const [cardSaved, setCardSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const sheetRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) setCardDraft(salesCard);
+  }, [open, salesCard]);
 
   if (!open) return null;
 
@@ -165,55 +170,66 @@ export function ConsultationExportModal({
       onClose={onClose}
       controls={
         <>
-          <div className="mt-7 flex flex-col gap-3.5">
-            {options.map((opt) => (
-              <label key={opt.label} className="flex w-fit items-center gap-3 text-item">
-                <input
-                  type="checkbox"
-                  className="tick"
-                  checked={opt.checked}
-                  onChange={(e) => opt.onChange(e.target.checked)}
-                />
-                {opt.label}
-              </label>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            aria-expanded={editingCard}
-            onClick={() => setEditingCard((v) => !v)}
-            className="link mt-5 self-start"
-          >
-            {editingCard ? '收起名片' : '改名片上的信息'}
-          </button>
-          {editingCard && (
-            <div className="rise mt-2">
-              {cardFields.map((field) => (
-                <label key={field.key} className="ln">
-                  <span>{field.label}</span>
+          <div className="mt-6 flex-1 min-h-0 overflow-y-auto pr-2">
+            <div className="flex flex-col gap-3.5">
+              {options.map((opt) => (
+                <label key={opt.label} className="flex w-fit items-center gap-3 text-item">
                   <input
-                    type="text"
-                    value={cardDraft[field.key]}
-                    onChange={(e) => setCardDraft({ ...cardDraft, [field.key]: e.target.value })}
-                    className="!text-item"
+                    type="checkbox"
+                    className="tick"
+                    checked={opt.checked}
+                    onChange={(e) => opt.onChange(e.target.checked)}
                   />
+                  {opt.label}
                 </label>
               ))}
+            </div>
+
+            <div className="mt-5 flex items-center gap-4">
               <button
                 type="button"
-                onClick={async () => {
-                  await onSaveSalesCard(cardDraft);
-                  setEditingCard(false);
-                }}
-                className="btn btn-sm mt-4"
+                aria-expanded={editingCard}
+                onClick={() => setEditingCard((v) => !v)}
+                className="link"
               >
-                存为默认名片
+                {editingCard ? '收起名片' : '改名片上的信息'}
               </button>
+              {cardSaved && (
+                <span role="status" className="text-fine text-pine">
+                  已存为默认
+                </span>
+              )}
             </div>
-          )}
+            {editingCard && (
+              <div className="rise mt-2 pb-2">
+                {cardFields.map((field) => (
+                  <label key={field.key} className="ln">
+                    <span>{field.label}</span>
+                    <input
+                      type="text"
+                      value={cardDraft[field.key]}
+                      onChange={(e) => setCardDraft({ ...cardDraft, [field.key]: e.target.value })}
+                      className="!text-item"
+                    />
+                  </label>
+                ))}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onSaveSalesCard(cardDraft);
+                    setEditingCard(false);
+                    setCardSaved(true);
+                    setTimeout(() => setCardSaved(false), 2400);
+                  }}
+                  className="btn btn-sm mt-4"
+                >
+                  存为默认名片
+                </button>
+              </div>
+            )}
+          </div>
 
-          <div className="mt-auto flex flex-col items-start gap-3 pt-8">
+          <div className="mt-4 flex shrink-0 flex-col items-start gap-2.5 border-t border-[var(--line)] pt-5">
             <button type="button" onClick={() => window.print()} className="btn btn-solid">
               打印或存为 PDF
             </button>
@@ -229,18 +245,18 @@ export function ConsultationExportModal({
     >
       <article
         ref={sheetRef}
-        className="print-report-sheet paper mx-auto max-w-[calc(794*var(--u))] px-16 pb-15 pt-13 text-body leading-[1.75] print:[zoom:0.88]"
+        className="print-report-sheet paper mx-auto max-w-[calc(794*var(--u))] px-[clamp(28px,4vw,64px)] pb-15 pt-13 text-body leading-[1.75] print:[zoom:0.88]"
       >
-        <header className="flex items-start justify-between gap-8 border-b-2 border-ink pb-7">
-          <div>
+        <header className="flex items-start justify-between gap-6 border-b-2 border-ink pb-7">
+          <div className="min-w-0">
             <p className="font-serif text-sub font-black">核镜 UnderLens</p>
-            <h1 className="t-display mt-9 text-[calc(38*var(--u))]">
+            <h1 className="t-display mt-8 whitespace-nowrap text-[clamp(26px,3.1vw,38px)]">
               预核保
               <br />
               参考咨询单
             </h1>
           </div>
-          <div className="size-47.5 shrink-0">
+          <div className="aspect-square w-[clamp(124px,13.5vw,190px)] shrink-0">
             <Plate
               palette={palette}
               glyph={plate.glyph}

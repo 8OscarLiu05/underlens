@@ -34,15 +34,16 @@
 无。
 
 ### 下一步
-1. **推送 GitHub**（待用户确认是否推送 `main` 到 `origin/main`）。
-2. **进入 Milestone 4**：真 Key 联调、打包与课程文档定稿。接入 Key 之前先处理第 5 节第 2 条中“吸烟”误入疾病列表的问题。
+1. **进入 Milestone 4**：先处理第 5 节第 2 条中 `aiClient.ts` 合并远端模型结果时未过滤“吸烟/饮酒”进疾病列表的隐患，再接入真 API Key 联调多轮抽槽与官方 `体检报告.pdf` 多模态解析。
+2. 跑通 4 条黄金验收剧本并导出 4 大险种「标准体 + 非标体」PDF 报告样本、执行 `npm run tauri:build` 实机验收 Windows `.exe` 安装包，以及产出 `docs/REQUIREMENT.md` 与 `docs/DESIGN.md`。
 
 ### 等用户提供或拍板
-- 是否将已合入的 `main` 推送至 GitHub（以及是否清理已并入 `main` 的 `.claude` 旧 worktree）。
 - Milestone 4 所需的模型 API Key。
+- 离线疾病识别的两处核保口径是否维持现状（具体癌症按“除甲癌外的恶性肿瘤”拒保；右束支传导阻滞按“束支传导阻滞”拒保）。
+- 是否清理已全部并入 `main` 的 `.claude` 旧工作树与已合并的旧本地分支（`feat/ui-redesign`、`feat/review-terms`、`fix/exam-report-misread`）。
 
 ### 分支与本机文件
-- M3.5 全部细节打磨与本轮改动均已提交并合并至 `main`（尚未推送至 `origin/main`，待用户同意后推送）。
+- M3.5 全部视觉重构、两轮细节打磨与交接文档均已合入 `main` 并推送至 `origin/main`（工作区干净）。
 - 仓库根目录的 `.claude/` 是本机工具配置与工作树，不入库；提交时不要用 `git add -A`，以免误加。其中的工作树分支已全部并入 `main`，清理前先征得用户同意。
 
 ### 用户已拍板的业务规则（2026-12-10）
@@ -100,9 +101,10 @@
 - [x] 逻辑抽离：`jsonRuleCodec.ts`、`adminHelpers.ts` 及 4 项后台单测。
 - [x] 4 栏核保后台：`概览`、`规则库`（多维筛选、启停分页、Slide 33 左右双栏 AND/OR 编辑器 + 实时条件自测沙箱、Excel/JSON 热替换、重置基线）、`产品管理`、`核保结论管理`（对话回放、人工确认/改判/工单号）及 1:1 17+4 A4 矢量打印 PDF 预览导出。
 
-### Milestone 3.5 · UI/UX 视觉体系专项重构（主体已完成并获用户认可，文案与细节待打磨）
+### Milestone 3.5 · UI/UX 视觉体系专项重构（已完成并通过实机验收）
 - [x] 双端全部界面重做：选品、问询、确认卡、结论、咨询单、核保后台四个栏目、规则编辑、案件复核、模型接入、报告预览。
 - [x] 对话消息中的 Markdown 加粗正常显示，不再露出 `**`。
+- [x] 两轮全量走查与桌面实机反馈打磨：统一确认纸卡（[ConfirmDialog.tsx](../src/components/ui/ConfirmDialog.tsx)）、自定义纸面下拉（[SelectMenu.tsx](../src/components/ui/SelectMenu.tsx)，全站 0 处原生 `<select>`）、后台顶栏方案 A 精确对齐、1024×700 窄屏适配与确认卡方位文案同步。
 
 **设计语言**（后续改界面都要遵守）
 
@@ -115,9 +117,9 @@
 | 圆点承载真实数据 | 问询时按已采集的要素上色；后台概览一颗点就是一条规则，面积比例即条数比例。 |
 | 尺寸随窗口缩放 | 字号与间距都以 `--u` 为单位，默认窗口为 1px，2K 全屏约 1.2px，打印时恒为 1px。新样式用 `text-note`、`text-body` 等字号令牌，不写死像素。 |
 
-**代码位置**：样式与令牌在 [index.css](../src/index.css)；点阵引擎与配色在 `src/components/plate/`；抽屉、整屏预览在 `src/components/ui/`；客户端分幕组件在 `src/components/client/`。
+**代码位置**：样式与令牌在 [index.css](../src/index.css)；点阵引擎与配色在 `src/components/plate/`；抽屉、确认纸卡、纸面下拉与整屏预览在 `src/components/ui/`；客户端分幕组件在 `src/components/client/`。
 
-**必须保留**：打印用的 `print-report-sheet`、`print-keep-together` 类名；17+4 报表的官方白底黑灰排版与字段；确认卡、免责声明、`AI 生成·仅供参考` 微标与人工复核环节。`src/core/`、`src/services/`、`src-tauri/` 在本里程碑中零改动。
+**必须保留**：打印用的 `print-report-sheet`、`print-keep-together` 类名；17+4 报表的官方白底黑灰排版与字段；确认卡、免责声明、`AI 生成·仅供参考` 微标与人工复核环节。本里程碑仅经用户同意调整了 [stateMachine.ts](../src/core/stateMachine.ts) 两处确认卡方位提示语，其余 `src/core/`、`src/services/`、`src-tauri/` 均零改动。
 
 ### Milestone 4 · 真 Key 实测、桌面打包与课程文档定稿（未开始）
 - [ ] 接入用户提供的第三方 API Key，实测多轮抽槽与官方 `体检报告.pdf` 多模态抽取准确率（目标 ≥ 90%）并按实测微调 Prompt。

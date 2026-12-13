@@ -3,6 +3,7 @@ import type { ProductRecord, RuleRecord } from '@/core/types';
 import { getProductPlate } from '../plate/palettes';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Drawer } from '../ui/Drawer';
+import { SelectMenu } from '../ui/SelectMenu';
 
 interface ProductManagerViewProps {
   products: ProductRecord[];
@@ -196,17 +197,12 @@ export function ProductManagerView({
                 </label>
                 <label className="box">
                   <span>适用险种 *</span>
-                  <select
+                  <SelectMenu
                     value={editing.productType}
-                    onChange={(e) => setEditing({ ...editing, productType: e.target.value })}
-                    className="inp"
-                  >
-                    {PRODUCT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    options={PRODUCT_TYPES.map((t) => ({ value: t, label: t }))}
+                    onChange={(productType) => setEditing({ ...editing, productType })}
+                    aria-label="适用险种"
+                  />
                 </label>
               </div>
 

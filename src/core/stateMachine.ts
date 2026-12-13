@@ -314,7 +314,7 @@ export function computeNextDialogAction(params: {
     return {
       nextState,
       assistantPrompt:
-        '已收集到足够的核心投保与健康信息。请核对下方「核保要素确认卡片」，如有需要可直接补充或修正，确认无误后我将立即调用本地核保规则引擎为您出具预核保结论。',
+        '已收集到足够的核心投保与健康信息。请核对右侧「核保要素确认卡片」，如有需要可直接补充或修正，确认无误后我将立即调用本地核保规则引擎为您出具预核保结论。',
       quickOptions: [],
       activeDiseaseTree: null,
       activeTreeQuestion: null,
@@ -448,7 +448,7 @@ export function computeNextDialogAction(params: {
   return {
     nextState,
     assistantPrompt:
-      '核心健康告知与投保要素已采集齐备。请先在下方「核保要素确认卡片」中核对各项指标（支持手动微调），确认无误后点击按钮即可由规则引擎出具预核保结论。',
+      '核心健康告知与投保要素已采集齐备。请先在右侧「核保要素确认卡片」中核对各项指标（支持手动微调），确认无误后点击按钮即可由规则引擎出具预核保结论。',
     quickOptions: [],
     activeDiseaseTree: null,
     activeTreeQuestion: null,

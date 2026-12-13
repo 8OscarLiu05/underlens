@@ -199,10 +199,8 @@ export default function App() {
 
   return (
     <div className="relative h-full overflow-clip">
-      <header className="no-print pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[var(--header)] items-center px-[var(--gutter)]">
-        <div className="w-[calc(68*var(--u))] shrink-0 font-serif text-head font-black leading-none tracking-tight">
-          核镜
-        </div>
+      <header data-view={view} className="topbar no-print">
+        <div className="topbar-brand">核镜</div>
         <nav aria-label="工作台切换" className="pointer-events-auto flex items-center gap-[calc(32*var(--u))]">
           {navItems.map((item) => (
             <button
@@ -214,14 +212,18 @@ export default function App() {
             >
               <span className="dot" />
               {item.label}
-              {item.count > 0 && <span className="text-fine font-normal">{item.count}</span>}
+              {item.count > 0 && (
+                <span title={`共 ${item.count} 件核保记录`} className="text-fine font-normal">
+                  {item.count}
+                </span>
+              )}
             </button>
           ))}
         </nav>
         <button
           type="button"
           onClick={() => setProviderDrawerOpen(true)}
-          className="link pointer-events-auto ml-9 max-w-65 truncate text-note"
+          className="link topbar-provider pointer-events-auto max-w-65 truncate text-note"
         >
           {hasRemoteChatKey
             ? `模型：${activeChatProvider?.name}`

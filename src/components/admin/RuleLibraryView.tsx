@@ -10,6 +10,7 @@ import { exportRulesToJsonPack, parseRulesFromJsonText } from '@/core/jsonRuleCo
 import type { RuleRecord } from '@/core/types';
 import { ConclusionBadge } from '../ConclusionBadge';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { SelectMenu } from '../ui/SelectMenu';
 import { RuleEditorModal } from './RuleEditorModal';
 
 /** 从概览跳进来时预先带上的筛选条件 */
@@ -381,68 +382,72 @@ export function RuleLibraryView({
           />
         </div>
 
-        <select
+        <SelectMenu
           value={productType}
-          onChange={(e) => {
-            setProductType(e.target.value);
+          options={[
+            { value: '全部', label: '全部险种' },
+            { value: '健康险', label: '健康险' },
+            { value: '重疾险', label: '重疾险' },
+            { value: '寿险', label: '寿险' },
+            { value: '意外险', label: '意外险' },
+            { value: '防癌险', label: '防癌险' },
+          ]}
+          onChange={(val) => {
+            setProductType(val);
             setPage(1);
           }}
           aria-label="按险种筛选"
-          className="inp w-auto"
-        >
-          <option value="全部">全部险种</option>
-          <option value="健康险">健康险</option>
-          <option value="重疾险">重疾险</option>
-          <option value="寿险">寿险</option>
-          <option value="意外险">意外险</option>
-          <option value="防癌险">防癌险</option>
-        </select>
+          className="!w-auto"
+        />
 
-        <select
+        <SelectMenu
           value={ruleType}
-          onChange={(e) => {
-            setRuleType(e.target.value);
+          options={[
+            { value: '全部', label: '全部规则类型' },
+            { value: '核保规则', label: '核保规则' },
+            { value: '投保规则', label: '投保规则' },
+          ]}
+          onChange={(val) => {
+            setRuleType(val);
             setPage(1);
           }}
           aria-label="按规则类型筛选"
-          className="inp w-auto"
-        >
-          <option value="全部">全部规则类型</option>
-          <option value="核保规则">核保规则</option>
-          <option value="投保规则">投保规则</option>
-        </select>
+          className="!w-auto"
+        />
 
-        <select
+        <SelectMenu
           value={conclusion}
-          onChange={(e) => {
-            setConclusion(e.target.value);
+          options={[
+            { value: '全部', label: '全部核保结论' },
+            { value: '标准体承保', label: '标准体承保' },
+            { value: '加费承保', label: '加费承保' },
+            { value: '除外责任', label: '除外责任' },
+            { value: '延期承保', label: '延期承保' },
+            { value: '拒保', label: '拒保' },
+            { value: '转人工', label: '转人工' },
+          ]}
+          onChange={(val) => {
+            setConclusion(val);
             setPage(1);
           }}
           aria-label="按核保结论筛选"
-          className="inp w-auto"
-        >
-          <option value="全部">全部核保结论</option>
-          <option value="标准体承保">标准体承保</option>
-          <option value="加费承保">加费承保</option>
-          <option value="除外责任">除外责任</option>
-          <option value="延期承保">延期承保</option>
-          <option value="拒保">拒保</option>
-          <option value="转人工">转人工</option>
-        </select>
+          className="!w-auto"
+        />
 
-        <select
+        <SelectMenu
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as 'all' | 'enabled' | 'disabled');
+          options={[
+            { value: 'all', label: '全部状态' },
+            { value: 'enabled', label: '仅已启用' },
+            { value: 'disabled', label: '仅已停用' },
+          ]}
+          onChange={(val) => {
+            setStatus(val as 'all' | 'enabled' | 'disabled');
             setPage(1);
           }}
           aria-label="按状态筛选"
-          className="inp w-auto"
-        >
-          <option value="all">全部状态</option>
-          <option value="enabled">仅已启用</option>
-          <option value="disabled">仅已停用</option>
-        </select>
+          className="!w-auto"
+        />
       </div>
 
       <div className="overflow-x-auto">

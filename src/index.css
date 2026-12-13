@@ -402,7 +402,8 @@
 
     & > input,
     & > select,
-    & > output {
+    & > output,
+    & > .select-trigger-line {
       flex: 1;
       min-width: 0;
       width: 100%;
@@ -426,7 +427,8 @@
     }
 
     & > input::placeholder,
-    & > select:has(option[value=""]:checked) {
+    & > select:has(option[value=""]:checked),
+    & > .select-trigger-line.is-empty {
       color: var(--ink-3);
       font-weight: 400;
     }
@@ -435,7 +437,8 @@
       border-color: var(--ink-2);
     }
 
-    &:focus-within {
+    &:focus-within,
+    &:has([aria-expanded="true"]) {
       border-color: var(--color-ink);
       box-shadow: 0 1px 0 var(--color-ink);
     }
@@ -486,6 +489,163 @@
     padding: calc(8 * var(--u)) 0;
     line-height: 1.75;
     resize: vertical;
+  }
+
+  /* 自定义纸面下拉菜单（替代原生 <select>） */
+  .select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(10 * var(--u));
+    min-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    text-align: left;
+  }
+
+  .select-trigger-inp {
+    padding: 0;
+
+    &[aria-expanded="true"] {
+      border-color: var(--color-ink);
+      box-shadow: 0 1px 0 var(--color-ink);
+    }
+
+    &.is-empty .select-trigger-text {
+      color: var(--ink-3);
+      font-weight: 400;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .select-trigger-line {
+    justify-content: flex-end;
+    gap: calc(8 * var(--u));
+    padding: 0;
+
+    & .select-trigger-text {
+      text-align: right;
+    }
+  }
+
+  .select-trigger-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .select-caret {
+    flex-shrink: 0;
+    width: calc(12 * var(--u));
+    height: calc(8 * var(--u));
+    color: var(--color-ink);
+    opacity: 0.78;
+    transition:
+      transform 180ms var(--ease-lens),
+      opacity 160ms;
+  }
+
+  .select-trigger[aria-expanded="true"] .select-caret {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+
+  .select-menu {
+    position: fixed;
+    z-index: 65;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(6 * var(--u)) 0;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+    border-top: 2px solid var(--color-ink);
+    border-radius: 2px;
+    background-color: var(--color-sheet);
+    color: var(--color-ink);
+    box-shadow: 0 18px 44px -16px color-mix(in srgb, var(--color-ink) 34%, transparent);
+    animation: menu-in 150ms var(--ease-lens) both;
+
+    &[data-placement="top"] {
+      border-top: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+      border-bottom: 2px solid var(--color-ink);
+      animation-name: menu-in-up;
+    }
+  }
+
+  .select-opt {
+    display: flex;
+    align-items: center;
+    gap: calc(10 * var(--u));
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: calc(9.5 * var(--u)) calc(18 * var(--u)) calc(9.5 * var(--u)) calc(15 * var(--u));
+    color: var(--color-ink);
+    font-size: calc(15 * var(--u));
+    line-height: 1.4;
+    text-align: left;
+    transition: background-color 110ms;
+
+    &[data-muted] {
+      color: var(--ink-2);
+    }
+
+    &[aria-selected="true"] {
+      background-color: color-mix(in srgb, var(--color-ink) 4.5%, transparent);
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+
+    &[data-active],
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--color-ink) 9%, transparent);
+    }
+
+    &[aria-selected="true"][data-active],
+    &[aria-selected="true"]:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--color-ink) 11%, transparent);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .select-mark {
+    flex-shrink: 0;
+    width: calc(8 * var(--u));
+    height: calc(8 * var(--u));
+    border: 1.5px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
+    border-radius: 50%;
+    transition:
+      background-color 140ms,
+      border-color 140ms;
+
+    &.is-on {
+      border-color: var(--color-ink);
+      background-color: var(--color-ink);
+    }
+  }
+
+  .select-opt-label {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .select-opt-hint {
+    flex-shrink: 0;
+    margin-left: calc(12 * var(--u));
+    color: var(--ink-2);
+    font-size: calc(13 * var(--u));
+    font-weight: 400;
   }
 
   select {
@@ -965,7 +1125,42 @@
     }
   }
 
-  /* ---------- 核保工作台 ---------- */
+  /* ---------- 顶栏与核保工作台 ---------- */
+  .topbar {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    height: var(--header);
+    padding-inline: var(--gutter);
+    pointer-events: none;
+  }
+
+  .topbar-brand {
+    flex-shrink: 0;
+    width: calc(68 * var(--u));
+    font-family: var(--font-serif);
+    font-size: var(--text-head);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    transition: width 700ms var(--ease-lens);
+  }
+
+  .topbar-provider {
+    margin-left: calc(36 * var(--u));
+  }
+
+  .topbar[data-view="admin"] .topbar-brand {
+    width: calc(var(--rail) - var(--gutter) + 42 * var(--u));
+  }
+
+  .topbar[data-view="admin"] .topbar-provider {
+    margin-left: auto;
+  }
+
   .rail {
     position: absolute;
     inset: 0;
@@ -975,7 +1170,7 @@
 
   .rail-nav {
     position: absolute;
-    top: calc(var(--header) + 4.5vh);
+    top: calc(var(--header) + 2.6vh);
     bottom: calc(28 * var(--u));
     left: var(--gutter);
     z-index: 1;
@@ -1235,6 +1430,20 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes menu-in-up {
+  from {
+    opacity: 0;
+    translate: 0 4px;
   }
 }
 

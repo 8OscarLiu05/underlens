@@ -8,6 +8,7 @@ import {
 } from '@/core/normalizer';
 import type { CustomerFacts } from '@/core/types';
 import { listFactSlots } from './client/factSlots';
+import { SelectMenu } from './ui/SelectMenu';
 
 interface FactsConfirmationCardProps {
   facts: CustomerFacts;
@@ -63,20 +64,25 @@ function SelectLine({
   emptyText?: string;
   onChange: (next: string) => void;
 }) {
+  const menuOptions = [
+    { value: '', label: emptyText, muted: true },
+    ...options.map((opt) =>
+      typeof opt === 'string'
+        ? { value: opt, label: opt }
+        : { value: opt.value, label: opt.text }
+    ),
+  ];
+
   return (
     <label className="ln">
       <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{emptyText}</option>
-        {options.map((opt) => {
-          const item = typeof opt === 'string' ? { value: opt, text: opt } : opt;
-          return (
-            <option key={item.value} value={item.value}>
-              {item.text}
-            </option>
-          );
-        })}
-      </select>
+      <SelectMenu
+        variant="line"
+        value={value}
+        options={menuOptions}
+        onChange={onChange}
+        aria-label={label}
+      />
     </label>
   );
 }

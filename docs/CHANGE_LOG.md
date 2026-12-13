@@ -314,3 +314,17 @@
   - 产品编辑补齐「最低投保年龄」字段与行内校验；修复温度/年龄/优先级表单对 `0` 的误判；[index.html](../index.html) 补充内联色盲检查图 SVG 图标，消除浏览器控制台 `favicon.ico` 404 报错。
 - **未改动边界**：`src/core/`、`src/services/`、`src-tauri/` 零改动；17+4 官方核保结论报告版式、字段与打印隔离规则保持不变。
 - **验证证据**：生产构建下用 Chrome 完成两轮覆盖选品/问询/结论/咨询单/模型接入/后台四栏/全部抽屉与确认弹窗的多分辨率截图复测，控制台 0 error、0 pageerror、0 原生弹窗；`npm run typecheck`、`npm test`（58/58）、`npm run build`、`cargo check`、`cargo test --lib`（1/1）全部通过。桌面端窗口待用户回来实机验收。
+
+---
+
+## [2026-12-13] Milestone 3.5 · 自定义纸面下拉、后台顶栏对齐与确认卡方位文案修正
+
+- **背景**：用户实机桌面验收 M3.5 时指出三处体验瑕疵：① 确认卡暖色底上的原生 `<select>` 弹出刺眼白框，后台规则编辑与台账筛选的原生下拉贴紧左边框且缺乏呼吸感；② 核保后台左上角顶栏被左侧色条 `.rail` 劈成两半，主次层级打架；③ 同意同步修正问询收口提示语中确认卡方位（由“下方”改为“右侧”）。（注：另核实打印预览左侧蓝色控件为 Edge WebView2 原生打印对话框 UI，不属应用样式遗漏。）
+- **自定义纸面下拉组件（全站替换 17 处原生 `<select>`）**：
+  - 新增 [src/components/ui/SelectMenu.tsx](../src/components/ui/SelectMenu.tsx) 及配套纸面样式（[src/index.css](../src/index.css)），挂 `createPortal` 到 `body`（`z-index: 65`），遵循「圆的可按、方的是纸」语言：象牙纸底、墨色厚边贴合触发横线、空心/实心小圆点标识选中态、充裕左右留白、防裁切自动上下翻转；完整支持键盘方向键/Home/End/Enter/Space 与 `Escape` 捕获隔离（在 `Drawer` 内按 `Esc` 仅收起下拉，不关闭抽屉）。
+  - 全站 5 个文件 17 处原生 `<select>` 全部替换：[FactsConfirmationCard.tsx](../src/components/FactsConfirmationCard.tsx)（确认卡横线内与整条 `.ln` 等宽对齐）、[RuleEditorModal.tsx](../src/components/admin/RuleEditorModal.tsx)（20 个条件字段拆分为左主名 + 右分类 `hint` 分列）、[RuleLibraryView.tsx](../src/components/admin/RuleLibraryView.tsx)、[CaseReviewView.tsx](../src/components/admin/CaseReviewView.tsx)、[ProductManagerView.tsx](../src/components/admin/ProductManagerView.tsx)。全站现已 0 处原生 `<select>`。
+- **后台左上角导航重排（方案 A）**：
+  - 调整 [src/App.tsx](../src/App.tsx) 与 [src/index.css](../src/index.css) 顶栏 `.topbar` 布局：核保后台视图下左色条仅容纳品牌「核镜」与下方四栏菜单；「预核保 / 核保工作台」平滑右移并与 `.desk` 主区标题精确左对齐，「接入模型」靠右并与页面主操作按钮精确右对齐；微调 `.rail-nav` 顶部起位以稳住左右重心；客户端视图保持原有紧凑顶栏，不压挡右侧点阵圆盘。
+- **问询收口方位文案修正**：
+  - 经用户确认放行，将 [src/core/stateMachine.ts](../src/core/stateMachine.ts) 两处收口提示语的“下方「核保要素确认卡片」”更新为“右侧「核保要素确认卡片」”；保留追问选项胶囊的“下方选项”表述。
+- **验证证据**：生产构建下在 Chrome 实测 1380×880 与 1024×700 双分辨率截图与交互断言——后台顶栏左/右对齐误差均为 0.0px，确认卡下拉对齐横线且点击标签正常开关，抽屉内按 `Esc` 仅收起菜单不关抽屉，键盘选值与“右侧”提示语均通过校验，控制台 0 error / 0 pageerror；`npm run typecheck`、`npm test`（58/58）、`npm run build`、`cargo check`、`cargo test --lib`（1/1）全部通过。待用户桌面端窗口实机复验。

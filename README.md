@@ -1,7 +1,7 @@
 # 核镜（UnderLens）— 智能预核保工作台
 
 > 《保险运营程序设计与实践》模块 3 · Vibe Coding 实践项目（瑞泰人寿保险有限公司命题）  
-> **当前阶段**：Milestone 1–3 前后台全业务闭环已完成并通过用户实机验收（接手请先看 [docs/PLAN.md](./docs/PLAN.md) 第 1 节）；**Milestone 3.5（全站视觉重构）** 已完成并获用户认可，仅剩部分文案与细节待打磨；其后进入 **Milestone 4（真 API Key 联调、`.exe` 打包与正式文档定稿）**。
+> **当前阶段**：Milestone 1–3 前后台全业务闭环已完成并通过用户实机验收（接手请先看 [docs/PLAN.md](./docs/PLAN.md) 第 1 节）；**Milestone 3.5（全站视觉重构与全量细节打磨）** 已完成并经实机验收合入 `main`；接下来进入 **Milestone 4（真 API Key 联调、`.exe` 打包与正式文档定稿）**。
 
 ---
 

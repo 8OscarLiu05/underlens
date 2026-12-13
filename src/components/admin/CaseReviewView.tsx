@@ -14,6 +14,7 @@ import { repository } from '@/services/repository';
 import { ConclusionBadge } from '../ConclusionBadge';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Drawer } from '../ui/Drawer';
+import { SelectMenu } from '../ui/SelectMenu';
 import { UnderwritingReportModal } from './UnderwritingReportModal';
 
 interface CaseReviewViewProps {
@@ -201,42 +202,41 @@ export function CaseReviewView({
           className="inp min-w-48 flex-1 !text-lede"
         />
 
-        <select
+        <SelectMenu
           value={conclusion}
-          onChange={(e) => setConclusion(e.target.value)}
+          options={[
+            { value: '全部', label: '全部核保结论' },
+            ...CONCLUSIONS.map((c) => ({ value: c, label: c })),
+          ]}
+          onChange={setConclusion}
           aria-label="按核保结论筛选"
-          className="inp !w-auto"
-        >
-          <option value="全部">全部核保结论</option>
-          {CONCLUSIONS.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+          className="!w-auto"
+        />
 
-        <select
+        <SelectMenu
           value={reviewStatus}
-          onChange={(e) => setReviewStatus(e.target.value)}
+          options={[
+            { value: '全部', label: '全部复核状态' },
+            { value: '待复核', label: '待复核' },
+            { value: '已确认', label: '已确认' },
+            { value: '人工调整', label: '人工调整' },
+          ]}
+          onChange={setReviewStatus}
           aria-label="按复核状态筛选"
-          className="inp !w-auto"
-        >
-          <option value="全部">全部复核状态</option>
-          <option value="待复核">待复核</option>
-          <option value="已确认">已确认</option>
-          <option value="人工调整">人工调整</option>
-        </select>
+          className="!w-auto"
+        />
 
-        <select
+        <SelectMenu
           value={transferOnly}
-          onChange={(e) => setTransferOnly(e.target.value as 'all' | 'yes' | 'no')}
+          options={[
+            { value: 'all', label: '全部转人工状态' },
+            { value: 'yes', label: '仅需转人工' },
+            { value: 'no', label: '无需转人工' },
+          ]}
+          onChange={(val) => setTransferOnly(val as 'all' | 'yes' | 'no')}
           aria-label="按转人工状态筛选"
-          className="inp !w-auto"
-        >
-          <option value="all">全部转人工状态</option>
-          <option value="yes">仅需转人工</option>
-          <option value="no">无需转人工</option>
-        </select>
+          className="!w-auto"
+        />
       </div>
 
       <div className="overflow-x-auto">
@@ -450,22 +450,17 @@ export function CaseReviewView({
                 <div className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6">
                   <label className="box">
                     <span>最终核保结论</span>
-                    <select
+                    <SelectMenu
                       value={revConclusion}
-                      onChange={(e) => {
-                        setRevConclusion(e.target.value);
-                        if (e.target.value !== selectedCase.autoConclusion) {
+                      options={CONCLUSIONS.map((c) => ({ value: c, label: c }))}
+                      onChange={(nextVal) => {
+                        setRevConclusion(nextVal);
+                        if (nextVal !== selectedCase.autoConclusion) {
                           setRevStatus('人工调整');
                         }
                       }}
-                      className="inp"
-                    >
-                      {CONCLUSIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      aria-label="最终核保结论"
+                    />
                   </label>
 
                   {TERM_INPUTS.map(({ key, label, placeholder, numeric }) => {

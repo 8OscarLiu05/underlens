@@ -9,6 +9,7 @@ import { evaluateSingleRule } from '@/core/engine';
 import { FIELD_SCHEMA } from '@/core/seedData';
 import type { CustomerFacts, DslClause, DslOperator, RuleRecord } from '@/core/types';
 import { Drawer } from '../ui/Drawer';
+import { SelectMenu } from '../ui/SelectMenu';
 
 interface RuleEditorModalProps {
   open: boolean;
@@ -258,48 +259,35 @@ export function RuleEditorModal({
         key={`${group}-${idx}`}
         className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.1fr)_auto] items-end gap-x-4"
       >
-        <select
+        <SelectMenu
           value={clause.field}
-          onChange={(e) => updateClause(group, idx, { field: e.target.value })}
+          options={FIELD_SCHEMA.map((f) => ({
+            value: f.name,
+            label: f.name,
+            hint: f.category,
+          }))}
+          fitContent
+          onChange={(field) => updateClause(group, idx, { field })}
           aria-label={`第 ${no} 条条件的字段`}
-          className="inp"
-        >
-          {FIELD_SCHEMA.map((f) => (
-            <option key={f.name} value={f.name}>
-              {f.name}（{f.category}）
-            </option>
-          ))}
-        </select>
+        />
 
-        <select
+        <SelectMenu
           value={clause.operator}
-          onChange={(e) =>
-            updateClause(group, idx, { operator: e.target.value as DslOperator })
-          }
+          options={operators.map((op) => ({ value: op, label: op }))}
+          onChange={(op) => updateClause(group, idx, { operator: op as DslOperator })}
           aria-label={`第 ${no} 条条件的运算符`}
-          className="inp"
-        >
-          {operators.map((op) => (
-            <option key={op} value={op}>
-              {op}
-            </option>
-          ))}
-        </select>
+        />
 
         {schema?.values && schema.values.length > 0 ? (
-          <select
+          <SelectMenu
             value={String(clause.value)}
-            onChange={(e) => updateClause(group, idx, { value: e.target.value })}
+            options={[
+              { value: '', label: '请选择', muted: true },
+              ...schema.values.map((v) => ({ value: v, label: v })),
+            ]}
+            onChange={(value) => updateClause(group, idx, { value })}
             aria-label={`第 ${no} 条条件的比较值`}
-            className="inp"
-          >
-            <option value="">请选择</option>
-            {schema.values.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
+          />
         ) : (
           <input
             type={schema?.type === 'number' ? 'number' : 'text'}
@@ -361,31 +349,21 @@ export function RuleEditorModal({
                 </label>
                 <label className="box">
                   <span>适用产品类型 *</span>
-                  <select
+                  <SelectMenu
                     value={draft.productType}
-                    onChange={(e) => setDraft({ ...draft, productType: e.target.value })}
-                    className="inp"
-                  >
-                    {PRODUCT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    options={PRODUCT_TYPES.map((t) => ({ value: t, label: t }))}
+                    onChange={(productType) => setDraft({ ...draft, productType })}
+                    aria-label="适用产品类型"
+                  />
                 </label>
                 <label className="box">
                   <span>规则类型</span>
-                  <select
+                  <SelectMenu
                     value={draft.ruleType}
-                    onChange={(e) => setDraft({ ...draft, ruleType: e.target.value })}
-                    className="inp"
-                  >
-                    {RULE_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    options={RULE_TYPES.map((t) => ({ value: t, label: t }))}
+                    onChange={(ruleType) => setDraft({ ...draft, ruleType })}
+                    aria-label="规则类型"
+                  />
                 </label>
                 <label className="box">
                   <span>优先级（数字越小越优先）</span>
@@ -406,17 +384,12 @@ export function RuleEditorModal({
                 </label>
                 <label className="box">
                   <span>核保结论 *</span>
-                  <select
+                  <SelectMenu
                     value={draft.conclusion}
-                    onChange={(e) => setDraft({ ...draft, conclusion: e.target.value })}
-                    className="inp"
-                  >
-                    {CONCLUSIONS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                    options={CONCLUSIONS.map((c) => ({ value: c, label: c }))}
+                    onChange={(conclusion) => setDraft({ ...draft, conclusion })}
+                    aria-label="核保结论"
+                  />
                 </label>
 
                 {/* 结论动态参数 */}
@@ -552,20 +525,17 @@ export function RuleEditorModal({
                         <label key={field} className="box">
                           <span>{field}</span>
                           {schema?.values && schema.values.length > 0 ? (
-                            <select
+                            <SelectMenu
                               value={testValues[field] || ''}
-                              onChange={(e) =>
-                                setTestValues((prev) => ({ ...prev, [field]: e.target.value }))
+                              options={[
+                                { value: '', label: '不填', muted: true },
+                                ...schema.values.map((v) => ({ value: v, label: v })),
+                              ]}
+                              onChange={(val) =>
+                                setTestValues((prev) => ({ ...prev, [field]: val }))
                               }
-                              className="inp"
-                            >
-                              <option value="">不填</option>
-                              {schema.values.map((v) => (
-                                <option key={v} value={v}>
-                                  {v}
-                                </option>
-                              ))}
-                            </select>
+                              aria-label={`${field}测试值`}
+                            />
                           ) : (
                             <input
                               type={schema?.type === 'number' ? 'number' : 'text'}

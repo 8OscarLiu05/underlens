@@ -328,3 +328,11 @@
 - **问询收口方位文案修正**：
   - 经用户确认放行，将 [src/core/stateMachine.ts](../src/core/stateMachine.ts) 两处收口提示语的“下方「核保要素确认卡片」”更新为“右侧「核保要素确认卡片」”；保留追问选项胶囊的“下方选项”表述。
 - **验证证据**：生产构建下在 Chrome 实测 1380×880 与 1024×700 双分辨率截图与交互断言——后台顶栏左/右对齐误差均为 0.0px，确认卡下拉对齐横线且点击标签正常开关，抽屉内按 `Esc` 仅收起菜单不关抽屉，键盘选值与“右侧”提示语均通过校验，控制台 0 error / 0 pageerror；`npm run typecheck`、`npm test`（58/58）、`npm run build`、`cargo check`、`cargo test --lib`（1/1）全部通过；桌面端窗口已由用户实机验收并合入 `main` 推送远端。
+
+---
+
+## [2026-12-14] 优化核保后台左侧导航栏留白与视觉重心
+
+- **背景**：桌面实机使用发现大屏下后台左色条 `.rail` 复用全页 `--gutter`（88–120px），导致四个导航项整体偏右、左边留白过宽而最长项「核保结论管理」紧贴右侧分界线。
+- **改动**：在 [src/index.css](../src/index.css) 新增 `--rail-pad: calc(28 * var(--u))` 并将 `--rail` 调整为 `calc(208 * var(--u))`，统一锚定品牌「核镜」、四栏导航与底部存储提示的左基线；同步调整 `.topbar[data-view="admin"]` 的 `padding-left`、`padding-left` 过渡与 `.topbar-brand` 宽度公式，保持顶栏双端切换与主区标题、模型入口与主区右缘 0.0px 对齐。
+- **验证证据**：`npm run typecheck`、`npm test`（58/58）、`npm run build`、`cargo check`、`cargo test --lib`（1/1）全部通过；Chrome 实测 1024×700 / 1380×880 / 1920×1080 三分辨率截图与坐标测量，三处对齐误差 ≤ 0.02px，最长项距分界线 48.8–53.1px，1024px 规则库 0 溢出；桌面端实机确认后合入 `main` 并推送远端。

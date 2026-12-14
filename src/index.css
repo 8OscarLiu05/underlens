@@ -49,7 +49,8 @@
   --u: clamp(1px, min(0.72px + 0.0203vw, 0.62px + 0.0432vh), 1.24px);
   --gutter: clamp(40px, 4.6vw, 120px);
   --header: calc(72 * var(--u));
-  --rail: calc(var(--gutter) + 152 * var(--u));
+  --rail-pad: calc(28 * var(--u));
+  --rail: calc(208 * var(--u));
   --ink-2: color-mix(in srgb, var(--color-ink) 72%, transparent);
   --ink-3: color-mix(in srgb, var(--color-ink) 68%, transparent);
   --line: color-mix(in srgb, var(--color-ink) 20%, transparent);
@@ -1136,6 +1137,7 @@
     height: var(--header);
     padding-inline: var(--gutter);
     pointer-events: none;
+    transition: padding-left 700ms var(--ease-lens);
   }
 
   .topbar-brand {
@@ -1153,8 +1155,12 @@
     margin-left: calc(36 * var(--u));
   }
 
+  .topbar[data-view="admin"] {
+    padding-left: var(--rail-pad);
+  }
+
   .topbar[data-view="admin"] .topbar-brand {
-    width: calc(var(--rail) - var(--gutter) + 42 * var(--u));
+    width: calc(var(--rail) - var(--rail-pad) + 42 * var(--u));
   }
 
   .topbar[data-view="admin"] .topbar-provider {
@@ -1172,12 +1178,12 @@
     position: absolute;
     top: calc(var(--header) + 2.6vh);
     bottom: calc(28 * var(--u));
-    left: var(--gutter);
+    left: var(--rail-pad);
     z-index: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    width: calc(144 * var(--u));
+    width: calc(var(--rail) - var(--rail-pad) - 20 * var(--u));
   }
 
   .desk {

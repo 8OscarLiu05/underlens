@@ -352,3 +352,13 @@
   - 针对真实上传官方 `体检报告.pdf` 暴露的「轻至中度脂肪肝」漏命中 `UW-CC-010` 及「肥胖」误报未收录异常，校准 [src/services/aiClient.ts](../src/services/aiClient.ts) 体检报告 Prompt 与归一化前程度推断，补齐 [src/core/normalizer.ts](../src/core/normalizer.ts) 对 `diseaseSeverity` 的“轻至中度 → 轻度”归一，并在 [src/core/engine.ts](../src/core/engine.ts) 对已有 `BMI` 数值时的体格肥胖表述免报未收录异常、对未落入自动覆盖区间的多条件疾病补充转人工复核提示。
   - 针对意外险怀孕命中 `UW-CC-024` 后仍误报未收录异常「妊娠」的问题，在 [src/core/engine.ts](../src/core/engine.ts) 将命中 `是否怀孕` / `孕期并发症` 规则时的「妊娠」标记为已覆盖。
 - **验证证据**：新增 [src/core/__tests__/aiClient.test.ts](../src/core/__tests__/aiClient.test.ts)（11 项）及右束支单测与 Rust 迁移/代理单测，`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；桌面端关闭离线兜底接入真 API Key 实测官方 `体检报告.pdf`（精准命中加费 15% + 除外脂肪肝及其并发症 + 转人工仅留胰腺回声增强与 QRS 时限增宽）、高血压二级 + TI-RADS 4a 抽槽及意外险怀孕（精准除外妊娠期并发症且不误转人工）全部通过。
+
+---
+
+## [2026-12-14] Milestone 4 · Windows 安装包构建与课程交付文档定稿
+
+- **Windows 桌面端正式打包**：执行 `npm run tauri:build` 一次性通过（耗时 1m 18s），产出 NSIS 简体中文安装程序 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MiB）及独立可执行程序 `src-tauri/target/release/underlens.exe`（内嵌静态 SQLite、677 条清洗规则、13 病树、裁剪字体与离线 PDF Worker）。
+- **课程交付文档定稿**：
+  - 新增 [docs/REQUIREMENT.md](./REQUIREMENT.md)（交付物②：需求规格说明书），覆盖业务痛点、角色与流程图、客户端/后台/模型中心全部功能需求、双源清洗与核保口径、金融 AI 合规红线及 4 剧本 + 8 份报告验收矩阵。
+  - 新增 [docs/DESIGN.md](./DESIGN.md)（交付物③：系统设计文档），覆盖分层架构图、工程目录、8 表 SQLite 完整 DDL 与 ER 图、27 个 Tauri IPC 契约、确定性 DSL/状态机/裁决流水线/安全防线算法、M3.5 视觉架构及 75 项自动化测试与真机实测验证证据。
+  - 同步更新 [README.md](../README.md) 与 [docs/PLAN.md](./PLAN.md) 导航及收官状态。

@@ -33,17 +33,20 @@
   - 落实两处核保口径：32 种部位癌症维持归入「除甲癌外的恶性肿瘤」拒保；「右束支传导阻滞 / 不完全性右束支传导阻滞 / 完全性右束支传导阻滞」拆出走转人工，不再连坐「束支传导阻滞」拒保。
   - 关闭离线兜底接入真 API Key 实机跑通官方 `体检报告.pdf`（精准命中加费 15% + 除外脂肪肝及其并发症 + 建议转人工仅留胰腺回声增强与 QRS 时限增宽）、高血压二级 + TI-RADS 4a + 烟酒隔离抽槽、意外险怀孕（精准除外妊娠期并发症且不再误报未收录妊娠）。
 
-### 做到一半
-- Milestone 4 收官阶段：准备构建 Windows `.exe` 安装包（`npm run tauri:build`）与撰写 `docs/REQUIREMENT.md`、`docs/DESIGN.md`。
+### 已完成、待用户最后验收与出样本（2026-12-14 · Milestone 4 收官）
+- **Windows `.exe` 安装包已成功构建**：`npm run tauri:build` 一次通过，产出 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MiB，简体中文安装向导）及便携二进制 `src-tauri/target/release/underlens.exe`，待用户双击实机安装验收与验证打印。
+- **最终课程交付文档已定稿**：产出 [REQUIREMENT.md](./REQUIREMENT.md)（课程交付物②：需求规格说明书）与 [DESIGN.md](./DESIGN.md)（课程交付物③：系统设计文档），均 1:1 对齐真实代码、8 表 DDL、27 个 IPC 命令与 75 项自动化测试证据。
 
-### 下一步
-1. 执行 `npm run tauri:build` 产出 Windows `.exe` 安装包并实机验收安装与 PDF 打印。
-2. 定稿最终课程交付文档 `docs/REQUIREMENT.md` 与 `docs/DESIGN.md`。
-3. 导出 4 大险种「标准体 + 非标体」共 8 份 17+4 标准核保结论 PDF 样本完成全套提交物。
+### 做到一半
+无（功能研发、联调、出包与文档均已收口）。
+
+### 下一步（离彻底交卷仅剩最后 2 步）
+1. 用户双击验收 `UnderLens_0.1.0_x64-setup.exe`（确认桌面端安装启动、离线与真 Key 运行、PDF 打印正常）。
+2. 在软件中导出 4 大险种「标准体 + 非标体」共 8 份 17+4 标准核保结论 PDF 报告样本（课程交付物④），并决定是否将 `docs/m4-requirement-and-design` 文档分支合入 `main` 推送。
 
 ### 等用户提供或拍板
-- Windows `.exe` 安装包双击实机验收。
-- 导出 4 大险种 ×「标准体 + 非标体」共 8 份 PDF 报告样本（用于课程最终提交物④）。
+- 审阅 [REQUIREMENT.md](./REQUIREMENT.md) 与 [DESIGN.md](./DESIGN.md) 并确认是否合并推送至 `main`。
+- 双击验收 Windows `.exe` 安装包，以及导出 8 份全险种 PDF 报告样本（用于课程最终提交物④）。
 
 ### 分支与本机文件
 - 2026-12-14 已清理所有已合并的旧本地分支与 `.claude` 旧工作树，本地与 `origin/main` 仅保留 `main` 且完全对齐。
@@ -124,12 +127,12 @@
 
 **必须保留**：打印用的 `print-report-sheet`、`print-keep-together` 类名；17+4 报表的官方白底黑灰排版与字段；确认卡、免责声明、`AI 生成·仅供参考` 微标与人工复核环节。本里程碑仅经用户同意调整了 [stateMachine.ts](../src/core/stateMachine.ts) 两处确认卡方位提示语，其余 `src/core/`、`src/services/`、`src-tauri/` 均零改动。
 
-### Milestone 4 · 真 Key 实测、桌面打包与课程文档定稿（进行中）
+### Milestone 4 · 真 Key 实测、桌面打包与课程文档定稿（主体已完成，待最终实机验收与导 8 份样本）
 - [x] 升级类 CC-Switch 模型中心（拉取 `/models` 可搜索选择、温度留空与标准思考强度、老库迁移、远端烟酒过滤与去重、右束支口径拆出）。
 - [x] 接入用户提供的第三方 API Key（关闭离线兜底），实机跑通多轮抽槽、官方 `体检报告.pdf` 多模态抽取、TI-RADS 4a / 高血压二级、意外险怀孕并完成 Prompt 与引擎偏差校准。
-- [ ] 执行 `npm run tauri:build` 实机验收 Windows `.exe` 安装包与矢量打印导出；视时间余量产出 Android `.apk`。
-- [ ] 产出最终课程交付文档 `docs/REQUIREMENT.md` 与 `docs/DESIGN.md`。
-- [ ] 导出 4 大险种「标准体 + 非标体」共 8 份 17+4 标准 PDF 报告样本。
+- [x] 执行 `npm run tauri:build` 成功产出 Windows NSIS 安装包 `UnderLens_0.1.0_x64-setup.exe`（8.66 MiB）；待用户双击实机安装验收。
+- [x] 产出最终课程交付文档 [docs/REQUIREMENT.md](./REQUIREMENT.md) 与 [docs/DESIGN.md](./DESIGN.md)。
+- [ ] 由用户导出 4 大险种「标准体 + 非标体」共 8 份 17+4 标准 PDF 报告样本并打包提交四件套。
 
 ---
 
@@ -165,5 +168,5 @@
    - **分级（离线兜底）**：离线正则对中文数字分级（“高血压二级”）与带字母或用“类”的结节分级（“TI-RADS 4a级”“4a类”）留空不误记；接入真 Key 后已实测可精准抽取 `diseaseGrade=2` 与 `tiRadsGrade=4`。
    - **怀孕（离线兜底）**：意外险客户说“怀孕”在纯离线时走转人工（因本地不填 `isPregnant`）；接入真 Key 后已实测精准命中 `UW-CC-024` 除外责任且不再误转人工。
 4. **前端构建包体积偏大**：`vite build` 主 JS 产物约 1.78 MB（含 `xlsx`、`pdfjs-dist` 与静态打包的 677 条规则 JSON），另有约 4.3 MB 界面字体，后续可在桌面端做按需分包/懒加载优化。
-5. **出包未实测**：`npm run tauri:build` 打 Windows `.exe` 安装包尚未做实机验证（开发模式下的 PDF 打印已由用户实机验收）；E 盘当前余量约 43 GB，首次 release 编译 `src-tauri/target` 预计占用 3–5 GB。
-6. **最终交付文档待写**：课程四件套中的 `docs/REQUIREMENT.md`、`docs/DESIGN.md` 与全险种「标体+非标体」PDF 样本尚未产出。
+5. **出包产物已构建**：`npm run tauri:build` 已成功产出 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MiB），待用户双击安装做最终交付前实机验签。
+6. **课程交付物④待导出**：`docs/REQUIREMENT.md` 与 `docs/DESIGN.md` 已定稿；剩余 4 大险种「标准体 + 非标体」共 8 份 17+4 PDF 报告样本待用户在实机软件中导出存档。

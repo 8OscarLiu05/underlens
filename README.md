@@ -1,7 +1,7 @@
 # 核镜（UnderLens）— 智能预核保工作台
 
 > 《保险运营程序设计与实践》模块 3 · Vibe Coding 实践项目（瑞泰人寿保险有限公司命题）  
-> **当前阶段**：Milestone 1–3 前后台全业务闭环已完成并通过用户实机验收（接手请先看 [docs/PLAN.md](./docs/PLAN.md) 第 1 节）；**Milestone 3.5（全站视觉重构与全量细节打磨）** 已完成并经实机验收合入 `main`；接下来进入 **Milestone 4（真 API Key 联调、`.exe` 打包与正式文档定稿）**。
+> **当前阶段**：Milestone 1–3 前后台全业务闭环与 Milestone 3.5 全站视觉重构均已完成；**Milestone 4 核心开发、真 API Key 联调、Windows `.exe` 安装包构建及最终课程文档（`REQUIREMENT.md` / `DESIGN.md`）已全部完工**，仅余用户对 `.exe` 安装包的双击实机验收及导出 4 大险种 8 份 PDF 报告样本即可全套交付。
 
 ---
 
@@ -23,8 +23,8 @@
 | [docs/PROJECT_CHARTER.md](./docs/PROJECT_CHARTER.md) | **已定稿 (v1.1)** | **项目立项总纲与工程基线**（项目总体方案、课程资料映射、原型与报告契约、DSL 文法、脏数据审计与体检报告真值基准） |
 | [docs/PLAN.md](./docs/PLAN.md) | **实时维护（交接入口）** | **当前状态、已拍板决策、里程碑拆解、环境踩坑与已知风险** |
 | [docs/CHANGE_LOG.md](./docs/CHANGE_LOG.md) | **持续记录** | 规则脏数据清洗 88 条审计明细与各里程碑功能变更留痕 |
-| `docs/REQUIREMENT.md` | 规划中（M4） | 需求规格说明书（对应课程交付物②：需求文档） |
-| `docs/DESIGN.md` | 规划中（M4） | 系统架构、数据库 DDL 与接口设计文档（对应课程交付物③：系统设计文档） |
+| [docs/REQUIREMENT.md](./docs/REQUIREMENT.md) | **已定稿 (v1.0)** | **需求规格说明书**（对应课程交付物②：业务痛点、角色流程、功能需求、核保口径、合规红线与验收矩阵） |
+| [docs/DESIGN.md](./docs/DESIGN.md) | **已定稿 (v1.0)** | **系统设计文档**（对应课程交付物③：分层架构、8 表 SQLite DDL、27 个 IPC 契约、确定性引擎算法与 75 项测试验证报告） |
 
 ---
 

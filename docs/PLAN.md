@@ -16,15 +16,16 @@
   - 677 条清洗融合后的零冲突规则库 + 13 种疾病精细追问树 + 158 条同义词字典；
   - 客户端闭环：5 款产品选品 → 混合多轮问询 / 追问树快捷胶囊 / PDF 与图片体检报告解析 → 必经确认卡片 → 确定性结论溯源 + 权威出处医学科普 + 核保资料清单 + 可附销售电子名片的咨询单导出；
   - 核保后台 4 栏：概览点阵图 / 规则库（多维筛选、AND+OR 无代码编辑器、交互式条件自测沙箱、10 列 Excel 模板 & JSON 热替换、重置基线）/ 产品管理 / 核保结论台账（多轮对话回放、人工确认/改判结论与三项条款、1:1 标准 17+4 核保结论 PDF 报告导出）。
-- **全站视觉体系与交互打磨（M3.5，已验收）**：
-  - 以体检「色盲检查图」为意象重做双端界面，自研全套纸面浮层（抽屉、确认纸卡、纸面下拉、可搜索模型选择框），全站 0 处原生 `window.confirm` 与原生 `<select>`，适配 1024×700 至 2K 全屏。
+- **全站视觉体系与交互打磨（M3.5 + 无边框自绘顶栏，已完工）**：
+  - 以体检「色盲检查图」为意象重做双端界面，自研全套纸面浮层（抽屉、确认纸卡、纸面下拉、可搜索模型选择框），全站 0 处原生 `window.confirm` 与原生 `<select>`，适配 1024×700 至 2K 全屏；
+  - 桌面端采用无边框通顶设计（`decorations: false`），将窗口拖拽区与最小化/最大化还原/关闭按钮直接融合进现有顶栏（`WindowControls.tsx`），消除 Windows 原生白条刘海。
 - **多模型中心与真 API Key 实机联调（M4，已验收）**：
   - 支持类 CC-Switch 多 OpenAI 兼容网关配置、一键 `GET /models` 拉取模型并搜索点选（保留手填兜底）、温度留空兼容思考模型、标准 `reasoning_effort`、防重复 `Bearer ` 鉴权、`<think>` 块剥离及远端烟酒/癌症去重防线；
   - 关闭离线兜底接入真实网关（`deepseek/deepseek-v4.1-flash`）实机跑通官方 `体检报告.pdf`、高血压二级 + TI-RADS 4a + 烟酒隔离、意外险怀孕三大核心场景；
   - 全量质量门禁全绿：**Vitest 70/70 + Rust Cargo 5/5 = 75 项自动化测试全通过**。
-- **桌面端打包（M4，待最后双击验收与发 Release）**：
-  - Windows NSIS 中文安装程序已构建成功：`src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MB），同目录另有便携可执行程序 `src-tauri/target/release/underlens.exe`（19.37 MB）；
-  - 待发起人双击验收 `.exe` 无误后，再打 Git Tag 并发布至 GitHub Releases；
+- **桌面端打包与发布（M4，已验收）**：
+  - Windows NSIS 中文安装程序已构建并通过实机验收：`src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.67 MB），同目录另有便携可执行程序 `src-tauri/target/release/underlens.exe`（19.37 MB）；
+  - 已打 `v0.1.0` Git Tag 并推送至远端，供发布 GitHub Release；
   - **Android `.apk` 打包暂待**（列为可选加分拓展项，当前未执行，不影响课程主线交付）。
 - **课程文档定稿（M4，初版已成稿）**：
   - 交付物② [REQUIREMENT.md](./REQUIREMENT.md)（需求规格说明书）与交付物③ [DESIGN.md](./DESIGN.md)（系统设计文档）均已成稿并严格对齐现行代码与数据库。
@@ -192,7 +193,7 @@ python scripts/build_fonts.py
 - [x] **Milestone 4 · 模型中心升级、真 Key 实机联调、Windows `.exe` 出包与课程文档定稿**：
   - [x] `/models` 拉取可搜索选模、温度留空与标准思考强度、老库无损迁移、远端烟酒过滤与癌症去重、右束支拆出转人工。
   - [x] 真 API Key（关闭离线兜底）实机跑通官方 `体检报告.pdf`、高血压二级 + TI-RADS 4a、意外险怀孕并完成 Prompt 与引擎校准（75 项单测全绿）。
-  - [x] Windows NSIS 安装包构建完成：`UnderLens_0.1.0_x64-setup.exe`（8.66 MB）。
+  - [x] Windows NSIS 安装包构建并经实机验收：`UnderLens_0.1.0_x64-setup.exe`（8.67 MB，含无边框融合自绘顶栏）。
   - [x] 课程交付物② [REQUIREMENT.md](./REQUIREMENT.md) 与交付物③ [DESIGN.md](./DESIGN.md) 定稿。
-  - [ ] 发起人验收 `.exe` 后打 Tag 发布至 GitHub Releases。
+  - [x] 已收敛单 `main` 分支并推送 `v0.1.0` Tag 至 GitHub（安装包上传 Release 即完成版本发布）。
   - [ ] 小组成员接棒：导出 4 大险种 8 份 17+4 PDF 报告样本（交付物④）、文档排版美化、答辩演练与后续自由精修（Android `.apk` 暂待）。

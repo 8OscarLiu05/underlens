@@ -410,7 +410,7 @@ flowchart LR
 
 - **视觉意象**：以体检「色盲检查图（Ishihara Plate）」为核心隐喻，通过 [plateEngine.ts](../src/components/plate/plateEngine.ts) 在 Canvas 内执行密排圆点物理布局与过渡动画（支持系统 `prefers-reduced-motion` 自动降级）；五款产品各藏一字，六种结论各有一字一色，后台概览以 677 颗可交互圆点呈现真实规则分布。
 - **空间与缩放体系**：全站字号与间距挂钩响应令牌 `--u: clamp(1px, min(0.72px + 0.0203vw, 0.62px + 0.0432vh), 1.24px)`；后台侧栏独立使用 `--rail-pad: calc(28 * var(--u))` 与 `--rail: calc(208 * var(--u))`，确保 1024×700、1380×880、1920×1080 与 2K 全屏下顶栏双端切换与主区标题、模型入口与主区右缘误差均为 0.0px。
-- **全自研纸面浮层组件**：抽屉（`Drawer`）、居中确认纸卡（`ConfirmDialog`）、纸面下拉（`SelectMenu`）、可搜索模型组合框（`ModelComboBox`）与整屏打印预览（`PaperDesk`）统一通过 `createPortal` 挂载至 `document.body`，并在捕获阶段分层拦截 `Escape` 键，全站 0 处原生 `window.confirm` 与原生 `<select>`。
+- **全自研纸面浮层与无边框自绘顶栏**：桌面端启用无边框带阴影窗口（`decorations: false`、`shadow: true`），将窗口拖拽区与最小化/最大化还原/关闭按钮（`WindowControls`）融合进既有顶栏，消除原生白色标题栏割裂感；抽屉（`Drawer`）、居中确认纸卡（`ConfirmDialog`）、纸面下拉（`SelectMenu`）、可搜索模型组合框（`ModelComboBox`）与整屏打印预览（`PaperDesk`）统一通过 `createPortal` 挂载至 `document.body`，并在捕获阶段分层拦截 `Escape` 键，全站 0 处原生 `window.confirm` 与原生 `<select>`。
 - **离线字体子集**：通过 [build_fonts.py](../scripts/build_fonts.py) 裁剪思源黑体与思源宋体 GB2312 全量汉字子集（WOFF2，合计约 4.3 MB，SIL OFL 1.1 协议随包分发）。
 
 ---
@@ -437,4 +437,4 @@ flowchart LR
 ### 7.3 实机与端到端验证证据
 - **真 API Key 桌面端实机联调（2026-12-14，关闭离线兜底）**：接入真实 OpenAI 兼容网关（`deepseek/deepseek-v4.1-flash`），完成 `/models` 拉取（115 个模型）、连通性测试、真实上传官方 `体检报告.pdf`（精准命中 `UW-CC-007 +15%` 与 `UW-CC-010 除外脂肪肝及其并发症`，未收录异常仅留 `胰腺回声增强` 与 `QRS 时限增宽`）、高血压二级 + TI-RADS 4a + 烟酒隔离抽槽及意外险怀孕（精准命中 `UW-CC-024 除外妊娠期并发症` 且不误转人工）全部实机通过。
 - **多分辨率与打印走查**：Chrome 下完成 57 项端到端走查及 `1024×700 / 1380×880 / 1920×1080 / 2560×1370` 四档分辨率截图复测，控制台 0 error / 0 pageerror，后台顶栏对齐误差 ≤ 0.02px，1024px 规则库 0 溢出，咨询单完整分页、17+4 核保报告单页无空白尾页。
-- **打包构建验证**：通过 `npm run typecheck`、`npm run build`、`cargo check` 与 `npm run tauri:build` 全量构建；已产出 Windows NSIS 独立安装包 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MiB，含内嵌静态 SQLite、离线字体与 PDF 解析 Worker，零外部依赖）及独立可执行程序 `src-tauri/target/release/underlens.exe`（19.37 MiB）。Android `.apk` 打包当前暂待（已保留 Tauri 2 `mobile_entry_point` 入口宏供后续按需拓展）。
+- **打包构建验证**：通过 `npm run typecheck`、`npm run build`、`cargo check` 与 `npm run tauri:build` 全量构建；已产出 Windows NSIS 独立安装包 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.67 MiB，含内嵌静态 SQLite、离线字体与 PDF 解析 Worker，零外部依赖）及独立可执行程序 `src-tauri/target/release/underlens.exe`（19.37 MiB），并已通过无边框融合顶栏实机验收。Android `.apk` 打包当前暂待（已保留 Tauri 2 `mobile_entry_point` 入口宏供后续按需拓展）。

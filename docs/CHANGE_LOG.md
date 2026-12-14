@@ -362,3 +362,13 @@
   - 新增 [docs/REQUIREMENT.md](./REQUIREMENT.md)（交付物②：需求规格说明书），覆盖业务痛点、角色与流程图、客户端/后台/模型中心全部功能需求、双源清洗与核保口径、金融 AI 合规红线及 4 剧本 + 8 份报告验收矩阵。
   - 新增 [docs/DESIGN.md](./DESIGN.md)（交付物③：系统设计文档），覆盖分层架构图、工程目录、8 表 SQLite 完整 DDL 与 ER 图、27 个 Tauri IPC 契约、确定性 DSL/状态机/裁决流水线/安全防线算法、M3.5 视觉架构及 75 项自动化测试与真机实测验证证据。
   - 将 [docs/PLAN.md](./PLAN.md) 升级为面向小组成员的完整现状快照与工程交接手册（明确区分课程交付物与纯组内工程文档、补齐换机上手指南与组员接棒分工清单，并记录 Android `.apk` 暂待）；同步刷新 [README.md](../README.md) 导航。
+
+---
+
+## [2026-12-14] 桌面端无边框融合式自绘标题栏优化
+
+- **背景**：Windows `.exe` 实机验收时，顶部原生白色系统标题栏破坏了全屏色板与「色盲检查图」点阵圆盘的通顶沉浸感。
+- **改动**：
+  - [src-tauri/tauri.conf.json](../src-tauri/tauri.conf.json) 与 [src-tauri/capabilities/default.json](../src-tauri/capabilities/default.json)：启用无边框带阴影窗口（`decorations: false`、`shadow: true`），补齐 `core:window:allow-minimize / maximize / unmaximize / toggle-maximize / close / start-dragging` 最小窗口控制权限。
+  - 新增 [src/components/ui/WindowControls.tsx](../src/components/ui/WindowControls.tsx) 并接入 [src/App.tsx](../src/App.tsx) 与 [src/index.css](../src/index.css)：将窗口拖拽区（`data-tauri-drag-region`，支持按住拖动、Windows 贴边分屏与双击最大化）与最小化 / 最大化还原 / 关闭三个圆形细线控制按钮无感融入既有顶栏（不增加额外高度；客户端采用半透明纸雾圆胶囊与右下角呼应、核保后台采用 1px 淡竖线与模型入口分隔，关闭按钮悬停呈现专属告警红）；纯浏览器开发模式下自动隐藏。
+- **验证证据**：`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；Chrome 实测客户端与核保后台 1380×880 / 1024×700 双分辨率排版与零重叠校验通过；重新执行 `npm run tauri:build` 产出新版 Windows 安装包待实机验收。

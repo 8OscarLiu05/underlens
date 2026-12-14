@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AdminWorkspace, type AdminTabKey } from '@/components/admin/AdminWorkspace';
 import { ClientWorkspace } from '@/components/ClientWorkspace';
 import { ProviderSwitchDrawer } from '@/components/ProviderSwitchDrawer';
+import { WindowControls } from '@/components/ui/WindowControls';
 import type {
   AiProviderProfile,
   AppSettingsMap,
@@ -11,7 +12,7 @@ import type {
   SalesCardConfig,
   UnderwritingCaseRecord,
 } from '@/core/types';
-import { repository, type BootstrapData } from '@/services/repository';
+import { isTauriRuntime, repository, type BootstrapData } from '@/services/repository';
 
 const DEFAULT_SALES_CARD: SalesCardConfig = {
   name: '林顾问',
@@ -197,10 +198,19 @@ export default function App() {
     { key: 'admin', label: '核保工作台', count: data?.cases.length ?? 0 },
   ] as const;
 
+  const isTauri = isTauriRuntime();
+
   return (
     <div className="relative h-full overflow-clip">
-      <header data-view={view} className="topbar no-print">
-        <div className="topbar-brand">核镜</div>
+      <header
+        data-view={view}
+        data-tauri={isTauri ? 'true' : undefined}
+        data-tauri-drag-region={isTauri ? '' : undefined}
+        className="topbar no-print"
+      >
+        <div data-tauri-drag-region={isTauri ? '' : undefined} className="topbar-brand">
+          核镜
+        </div>
         <nav aria-label="工作台切换" className="pointer-events-auto flex items-center gap-[calc(32*var(--u))]">
           {navItems.map((item) => (
             <button
@@ -231,6 +241,7 @@ export default function App() {
               ? '离线演示中，接入模型'
               : '未配置模型，去设置'}
         </button>
+        <WindowControls />
       </header>
 
       <main className="h-full">

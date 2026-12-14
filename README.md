@@ -56,7 +56,7 @@ npm run clean:rules
 python scripts/build_fonts.py
 
 # 7. 打包 Windows 独立安装程序 (.exe)
-#    产出：src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe（8.66 MB）
+#    产出：src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe（8.67 MB）
 #    注：Android .apk 暂待，当前未打包
 npm run tauri:build
 ```

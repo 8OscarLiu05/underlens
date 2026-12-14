@@ -86,6 +86,15 @@ function nowStamp(): string {
   return new Date().toISOString().replace('T', ' ').slice(0, 19);
 }
 
+function normalizeProviderProfile(p: AiProviderProfile): AiProviderProfile {
+  return {
+    ...p,
+    temperature: p.temperature === undefined ? null : p.temperature,
+    reasoningEffort: p.reasoningEffort ?? '',
+    extraHeaders: p.extraHeaders || {},
+  };
+}
+
 export const repository = {
   async bootstrap(): Promise<BootstrapData> {
     if (isTauriRuntime()) {
@@ -102,7 +111,7 @@ export const repository = {
         products: payload.products,
         rules: payload.rules,
         diseaseTrees: payload.diseaseTrees,
-        providers: payload.providers,
+        providers: payload.providers.map(normalizeProviderProfile),
         settings: { ...DEFAULT_SETTINGS, ...payload.settings },
         cases: payload.cases,
       };
@@ -113,7 +122,7 @@ export const repository = {
       products: readLocal(LS_KEYS.products, () => SEED_PRODUCTS),
       rules: readLocal(LS_KEYS.rules, () => getSeedRules()),
       diseaseTrees: SEED_DISEASE_TREES,
-      providers: readLocal(LS_KEYS.providers, () => SEED_PROVIDERS),
+      providers: readLocal(LS_KEYS.providers, () => SEED_PROVIDERS).map(normalizeProviderProfile),
       settings: readLocal(LS_KEYS.settings, () => DEFAULT_SETTINGS),
       cases: readLocal(LS_KEYS.cases, () => [] as UnderwritingCaseRecord[]),
     };

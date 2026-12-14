@@ -26,6 +26,16 @@ import type { RuleRecord } from './types';
 
 const LIFESTYLE_PATTERN = new RegExp(`^(?:${LIFESTYLE_TERMS.join('|')})史?$`);
 
+/** 拦截远端大模型误塞进 diseases 数组的烟酒生活习惯词（绝不误伤酒精性脂肪肝、烟雾病等真实疾病） */
+const REMOTE_LIFESTYLE_PATTERN =
+  /^(?:(?:偶尔|经常|长期|每日|每天|少量|适量|轻度|重度|大量|习惯性|有|无)?(?:吸烟|抽烟|饮酒|喝酒|烟酒|酒精摄入)(?:史|习惯|嗜好|行为)?)$/i;
+
+export function isLifestyleDiseaseTerm(term: string): boolean {
+  const cleaned = term.trim().replace(/^disease_/i, '').trim();
+  if (!cleaned) return false;
+  return LIFESTYLE_PATTERN.test(cleaned) || REMOTE_LIFESTYLE_PATTERN.test(cleaned);
+}
+
 /** 并列病名之间的连接：“高血压、糖尿病史”“高血压和糖尿病”；逗号与空格不算并列 */
 const LIST_JOINER = /^(?:病史|病|史|症)?(?:\s*(?:[、/／]|以及|或者|[和与及或跟])\s*)?$/;
 
@@ -228,4 +238,57 @@ export function detectDiseases(
     if (!described.some((name) => name.includes(core))) detected.add(word);
   }
   return Array.from(detected);
+}
+
+/**
+ * 合并本地确定性抽取与远端大模型抽取的疾病列表：
+ * 1) 严格过滤误塞入的「吸烟/饮酒」等生活习惯词，防止误触发 R676–678 拒保；
+ * 2) 统一同义词与大类归类（如“肺癌”与“除甲癌外的恶性肿瘤”），避免同一疾病重复记两项；
+ * 3) 若规则库显式配置了具体病名规则，则以具体病名为准。
+ */
+export function mergeExtractedDiseases(
+  localDiseases: string[] | undefined,
+  remoteDiseases: unknown,
+  rules: RuleRecord[] = []
+): string[] {
+  const activeRuleDiseases = new Set(collectRuleDiseaseNames(rules));
+  const merged = new Set<string>();
+
+  const pushTerm = (raw: string) => {
+    const cleaned = raw.trim();
+    if (!cleaned || isLifestyleDiseaseTerm(cleaned)) return;
+
+    const normalized = normalizeDiseaseName(cleaned);
+    if (!normalized || isLifestyleDiseaseTerm(normalized)) return;
+
+    if (activeRuleDiseases.has(cleaned)) {
+      merged.add(cleaned);
+      return;
+    }
+    if (activeRuleDiseases.has(normalized)) {
+      merged.add(normalized);
+      return;
+    }
+
+    const aliasTargets = SPOKEN_ALIASES[cleaned] ?? SPOKEN_ALIASES[normalized];
+    if (aliasTargets) {
+      for (const target of aliasTargets) {
+        if (target && !isLifestyleDiseaseTerm(target)) merged.add(target);
+      }
+      return;
+    }
+
+    merged.add(normalized);
+  };
+
+  for (const item of localDiseases || []) {
+    if (typeof item === 'string') pushTerm(item);
+  }
+  if (Array.isArray(remoteDiseases)) {
+    for (const item of remoteDiseases) {
+      if (typeof item === 'string') pushTerm(item);
+    }
+  }
+
+  return Array.from(merged);
 }

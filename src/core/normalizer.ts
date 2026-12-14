@@ -151,6 +151,16 @@ export function normalizeCustomerFacts(input: CustomerFacts): CustomerFacts {
   };
 
   // 1) 疾病列表归一化 & 去重，同时自动从轻/中/重度表述推断 diseaseSeverity
+  if (typeof next.diseaseSeverity === 'string') {
+    const sev = next.diseaseSeverity.trim();
+    if (sev.includes('轻至中度') || sev.includes('轻中度') || sev === '轻') {
+      next.diseaseSeverity = '轻度';
+    } else if (sev.includes('中至重度') || sev.includes('中重度') || sev === '重') {
+      next.diseaseSeverity = '重度';
+    } else if (sev === '中') {
+      next.diseaseSeverity = '中度';
+    }
+  }
   const diseaseSet = new Set<string>();
   for (const rawDis of input.diseases || []) {
     const trimmed = rawDis.trim();

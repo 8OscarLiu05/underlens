@@ -140,11 +140,22 @@ const COMMON_POP_KNOWLEDGE: Record<string, Omit<MedicalPopCard, 'diseaseName'>> 
   },
 };
 
+/** 纯体格 BMI 表述：当已采集 BMI 数值时由 BMI 规则负责评估，不误报为“未收录临床异常” */
+function isBmiDescriptiveTerm(term: string): boolean {
+  const clean = term.trim();
+  if (!clean) return false;
+  return (
+    clean.includes('体重指数') ||
+    clean.toUpperCase().includes('BMI') ||
+    /^(?:轻度|中度|重度|单纯性?)?(?:肥胖|超重|偏胖|体重偏高|体重超标|体脂偏高)症?$/.test(clean)
+  );
+}
+
 /** 哪些体检报告原始阳性表述属于已由数值/已有疾病规则覆盖的正常映射，不重复列为“未收录异常” */
 function isAnomalyCoveredByFacts(anomaly: string, facts: CustomerFacts, matchedDiseases: Set<string>): boolean {
   const clean = anomaly.trim();
   if (!clean) return true;
-  if (clean.includes('体重指数') || clean.toUpperCase().includes('BMI') || clean.includes('超重') || clean.includes('肥胖')) {
+  if (isBmiDescriptiveTerm(clean) || clean.includes('超重') || clean.includes('肥胖')) {
     return facts.bmi !== undefined;
   }
   const norm = normalizeDiseaseName(clean);
@@ -467,6 +478,9 @@ export function evaluateUnderwriting(params: {
       for (const cl of [...rule.andClauses, ...rule.orClauses]) {
         if (cl.field === '疾病') {
           matchedDiseases.add(normalizeDiseaseName(String(cl.value)));
+        } else if (cl.field === '是否怀孕' || cl.field === '孕期并发症') {
+          // 意外险等通过「是否怀孕/孕期并发症」字段命中孕产规则时，视为已覆盖「妊娠」
+          matchedDiseases.add('妊娠');
         }
       }
       matchedRules.push({
@@ -490,7 +504,11 @@ export function evaluateUnderwriting(params: {
   for (const dis of facts.diseases) {
     const normDis = normalizeDiseaseName(dis);
     if (!matchedDiseases.has(normDis)) {
-      // 检查是否是因为多条件规则缺少细分指标导致未命中
+      // 纯体格 BMI 表述在已有 BMI 数值时交由 BMI 规则评估，不重复报作未收录疾病
+      if (facts.bmi !== undefined && isBmiDescriptiveTerm(normDis)) {
+        continue;
+      }
+      // 检查是否是因为多条件规则缺少细分指标或超出自动档位导致未命中
       const relatedMultiRules = activeRules.filter((r) =>
         [...r.andClauses, ...r.orClauses].some(
           (cl) => cl.field === '疾病' && normalizeDiseaseName(String(cl.value)) === normDis
@@ -510,6 +528,8 @@ export function evaluateUnderwriting(params: {
             `「${normDis}」缺少精细指标（${Array.from(needed).join('、')}），暂未触发对应档位规则，建议补充后重评或转人工。`
           );
           transferReasons.push(`「${normDis}」缺少核保判定关键指标（${Array.from(needed).join('、')}）`);
+        } else {
+          transferReasons.push(`「${normDis}」未落入当前险种自动化规则覆盖区间，建议转人工核保复核`);
         }
       } else {
         unmatchedAnomalies.push(normDis);

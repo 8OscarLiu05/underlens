@@ -291,6 +291,13 @@ export interface DialogMachineState {
   maxTurns: number;
 }
 
+export type ReasoningEffort = '' | 'none' | 'minimal' | 'low' | 'medium' | 'high';
+
+export interface AiRemoteModel {
+  id: string;
+  ownedBy?: string | null;
+}
+
 /** 类 CC-Switch 多模型 Provider Profile 配置 */
 export interface AiProviderProfile {
   id: string;
@@ -300,7 +307,10 @@ export interface AiProviderProfile {
   apiKey: string;
   chatModel: string;
   visionModel: string;
-  temperature: number;
+  /** 允许 null 表示不传 temperature（交由模型默认，兼容推理/思考模型） */
+  temperature: number | null;
+  /** 标准 OpenAI reasoning_effort；空字符串表示不传（跟随模型默认） */
+  reasoningEffort: ReasoningEffort;
   timeoutSecs: number;
   extraHeaders: Record<string, string>;
   notes: string;

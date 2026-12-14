@@ -396,6 +396,29 @@ describe('离线模式识别规则库以外的叫法', () => {
     expect(await diseasesOf('有结节')).toEqual(['结节']);
   });
 
+  it('右束支传导阻滞拆出转人工，不再连坐「束支传导阻滞」拒保', async () => {
+    const cases: Array<[string, string]> = [
+      ['体检发现右束支传导阻滞', '右束支传导阻滞'],
+      ['心电图提示不完全右束支传导阻滞', '不完全右束支传导阻滞'],
+      ['不完全性右束支传导阻滞', '不完全右束支传导阻滞'],
+      ['完全性右束支传导阻滞', '完全右束支传导阻滞'],
+    ];
+    for (const [text, expected] of cases) {
+      const facts = await extractOffline(`${HEALTHY_BASE}，${text}`);
+      expect(facts.diseases, text).toEqual([expected]);
+      for (const productType of PRODUCT_TYPES) {
+        const decision = evaluateUnderwriting({ productType, facts, rules: ALL_RULES });
+        expect(decision.finalConclusion, `${productType} ${text}`).toBe('转人工');
+      }
+    }
+    // 多束支 / 泛称束支传导阻滞仍正常命中拒保规则
+    const multi = await extractOffline(`${HEALTHY_BASE}，多束支传导阻滞`);
+    expect(multi.diseases).toEqual(['束支传导阻滞']);
+    expect(
+      evaluateUnderwriting({ productType: '健康险', facts: multi, rules: ALL_RULES }).finalConclusion
+    ).toBe('拒保');
+  });
+
   it('明确说是家族史时不记为本人患病，但仍转人工', async () => {
     for (const [text, expected] of [
       ['有癌症家族史', '癌症家族史'],

@@ -47,6 +47,7 @@ pub fn run() {
             db::get_settings,
             db::save_settings,
             ai_proxy::ai_chat_completion,
+            ai_proxy::ai_list_models,
             ai_proxy::ai_ping_provider,
         ])
         .run(tauri::generate_context!())

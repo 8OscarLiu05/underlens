@@ -336,3 +336,19 @@
 - **背景**：桌面实机使用发现大屏下后台左色条 `.rail` 复用全页 `--gutter`（88–120px），导致四个导航项整体偏右、左边留白过宽而最长项「核保结论管理」紧贴右侧分界线。
 - **改动**：在 [src/index.css](../src/index.css) 新增 `--rail-pad: calc(28 * var(--u))` 并将 `--rail` 调整为 `calc(208 * var(--u))`，统一锚定品牌「核镜」、四栏导航与底部存储提示的左基线；同步调整 `.topbar[data-view="admin"]` 的 `padding-left`、`padding-left` 过渡与 `.topbar-brand` 宽度公式，保持顶栏双端切换与主区标题、模型入口与主区右缘 0.0px 对齐。
 - **验证证据**：`npm run typecheck`、`npm test`（58/58）、`npm run build`、`cargo check`、`cargo test --lib`（1/1）全部通过；Chrome 实测 1024×700 / 1380×880 / 1920×1080 三分辨率截图与坐标测量，三处对齐误差 ≤ 0.02px，最长项距分界线 48.8–53.1px，1024px 规则库 0 溢出；桌面端实机确认后合入 `main` 并推送远端。
+
+---
+
+## [2026-12-14] Milestone 4 · 模型接入中心升级、远端安全防线与真 Key 实机联调
+
+- **模型接入与代理升级**：
+  - [src-tauri/src/ai_proxy.rs](../src-tauri/src/ai_proxy.rs)、[src-tauri/src/lib.rs](../src-tauri/src/lib.rs) 与 [src/services/aiClient.ts](../src/services/aiClient.ts)：新增 `ai_list_models`（`GET {baseUrl}/models`，兼容 `data` / `models` / 数组返回并去重排序）；自动剥离重复粘贴的 `Bearer ` 前缀与首尾引号；修复 `ai_ping_provider` 不再硬编码 `temperature: 0` 与 `max_tokens: 4`，兼容推理/思考模型；体检报告解析改为读取 `profile.temperature`（不再写死 `0.1`），浏览器模式补齐请求超时中止。
+  - [src-tauri/src/db.rs](../src-tauri/src/db.rs) 与 [src/services/repository.ts](../src/services/repository.ts)：新增无损老库自动迁移 `migrate_ai_providers_schema`，允许 `temperature` 为 `NULL`（留空不传）并新增 `reasoning_effort` 列（默认空不传，支持标准 `none/minimal/low/medium/high`）。
+  - 新增纸面可搜索模型选择框 [src/components/ui/ModelComboBox.tsx](../src/components/ui/ModelComboBox.tsx) 并升级 [src/components/ProviderSwitchDrawer.tsx](../src/components/ProviderSwitchDrawer.tsx)：支持一键拉取可用模型并搜索点选（看图模型列右对齐向左舒展、常见多模态模型排前、单一重复 `owned_by` 自动隐藏），保留手动输入兜底，抽屉内 `Esc` 捕获隔离不误关抽屉。
+- **远端安全防线、思考模型与离线口径收口**：
+  - [src/core/diseaseMentions.ts](../src/core/diseaseMentions.ts) 与 [src/services/aiClient.ts](../src/services/aiClient.ts)：远端对话与体检报告合并结果时严格过滤「吸烟/饮酒」生活习惯词（不误伤酒精性脂肪肝），并对同义词与癌症归类做去重；解析 JSON 前剥离 `<think>...</think>` 思考块。
+  - [src/core/diseaseVocabulary.ts](../src/core/diseaseVocabulary.ts)：经用户拍板，维持具体癌症归入「除甲癌外的恶性肿瘤」拒保，将「右束支传导阻滞 / 不完全性右束支传导阻滞 / 完全性右束支传导阻滞」拆出走转人工，不再连坐「束支传导阻滞」拒保。
+- **真 API Key 实机联调修复（Command Code `deepseek/deepseek-v4.1-flash`，关闭离线兜底）**：
+  - 针对真实上传官方 `体检报告.pdf` 暴露的「轻至中度脂肪肝」漏命中 `UW-CC-010` 及「肥胖」误报未收录异常，校准 [src/services/aiClient.ts](../src/services/aiClient.ts) 体检报告 Prompt 与归一化前程度推断，补齐 [src/core/normalizer.ts](../src/core/normalizer.ts) 对 `diseaseSeverity` 的“轻至中度 → 轻度”归一，并在 [src/core/engine.ts](../src/core/engine.ts) 对已有 `BMI` 数值时的体格肥胖表述免报未收录异常、对未落入自动覆盖区间的多条件疾病补充转人工复核提示。
+  - 针对意外险怀孕命中 `UW-CC-024` 后仍误报未收录异常「妊娠」的问题，在 [src/core/engine.ts](../src/core/engine.ts) 将命中 `是否怀孕` / `孕期并发症` 规则时的「妊娠」标记为已覆盖。
+- **验证证据**：新增 [src/core/__tests__/aiClient.test.ts](../src/core/__tests__/aiClient.test.ts)（11 项）及右束支单测与 Rust 迁移/代理单测，`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；桌面端关闭离线兜底接入真 API Key 实测官方 `体检报告.pdf`（精准命中加费 15% + 除外脂肪肝及其并发症 + 转人工仅留胰腺回声增强与 QRS 时限增宽）、高血压二级 + TI-RADS 4a 抽槽及意外险怀孕（精准除外妊娠期并发症且不误转人工）全部通过。

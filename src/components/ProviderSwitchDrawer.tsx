@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import type { AiProviderProfile, AppSettingsMap } from '@/core/types';
-import { pingAiProvider, type AiProxyResult } from '@/services/aiClient';
+import type {
+  AiProviderProfile,
+  AiRemoteModel,
+  AppSettingsMap,
+  ReasoningEffort,
+} from '@/core/types';
+import {
+  fetchProviderModels,
+  pingAiProvider,
+  type AiModelListResult,
+  type AiProxyResult,
+} from '@/services/aiClient';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Drawer } from './ui/Drawer';
+import { ModelComboBox } from './ui/ModelComboBox';
+import { SelectMenu, type SelectOption } from './ui/SelectMenu';
 
 interface ProviderSwitchDrawerProps {
   open: boolean;
@@ -14,6 +26,15 @@ interface ProviderSwitchDrawerProps {
   onDeleteProvider: (id: string) => Promise<void>;
   onUpdateSettings: (patch: Partial<AppSettingsMap>) => Promise<void>;
 }
+
+const REASONING_EFFORT_OPTIONS: SelectOption[] = [
+  { value: '', label: '跟随模型默认', hint: '不传', muted: true },
+  { value: 'none', label: '关闭', hint: 'none' },
+  { value: 'minimal', label: '极低', hint: 'minimal' },
+  { value: 'low', label: '低', hint: 'low' },
+  { value: 'medium', label: '中', hint: 'medium' },
+  { value: 'high', label: '高', hint: 'high' },
+];
 
 export function ProviderSwitchDrawer({
   open,
@@ -26,12 +47,18 @@ export function ProviderSwitchDrawer({
 }: ProviderSwitchDrawerProps) {
   const [selectedId, setSelectedId] = useState<string>('');
   const [draft, setDraft] = useState<AiProviderProfile | null>(null);
+  const [temperatureText, setTemperatureText] = useState('');
   const [extraHeadersText, setExtraHeadersText] = useState('{}');
   const [showKey, setShowKey] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [pinging, setPinging] = useState(false);
   const [pingResult, setPingResult] = useState<AiProxyResult | null>(null);
+  const [fetchingModels, setFetchingModels] = useState(false);
+  const [modelsByProfile, setModelsByProfile] = useState<Record<string, AiRemoteModel[]>>({});
+  const [modelFetchMeta, setModelFetchMeta] = useState<
+    Record<string, Pick<AiModelListResult, 'ok' | 'latencyMs' | 'error'>>
+  >({});
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const activeChatId = settings.active_chat_provider_id;
@@ -53,7 +80,13 @@ export function ProviderSwitchDrawer({
   useEffect(() => {
     const found = providers.find((p) => p.id === selectedId) || null;
     if (found) {
-      setDraft({ ...found, extraHeaders: { ...(found.extraHeaders || {}) } });
+      setDraft({
+        ...found,
+        temperature: found.temperature ?? null,
+        reasoningEffort: found.reasoningEffort ?? '',
+        extraHeaders: { ...(found.extraHeaders || {}) },
+      });
+      setTemperatureText(found.temperature === null || found.temperature === undefined ? '' : String(found.temperature));
       setExtraHeadersText(
         Object.keys(found.extraHeaders || {}).length > 0
           ? JSON.stringify(found.extraHeaders, null, 2)
@@ -74,9 +107,10 @@ export function ProviderSwitchDrawer({
       vendor: 'Custom',
       baseUrl: 'https://api.openai.com/v1',
       apiKey: '',
-      chatModel: 'gpt-4o-mini',
+      chatModel: '',
       visionModel: '',
-      temperature: 0.2,
+      temperature: null,
+      reasoningEffort: '',
       timeoutSecs: 45,
       extraHeaders: {},
       notes: '',
@@ -84,9 +118,10 @@ export function ProviderSwitchDrawer({
     };
     setDraft(created);
     setSelectedId(id);
+    setTemperatureText('');
     setExtraHeadersText('{}');
     setPingResult(null);
-    setSaveNotice('尚未保存，填完 Base URL / Key / 模型名后点击保存即可启用');
+    setSaveNotice('尚未保存，填完接口地址与 API Key 后可拉取模型列表并点击保存');
   };
 
   const parseHeadersSafe = (): Record<string, string> | null => {
@@ -104,10 +139,52 @@ export function ProviderSwitchDrawer({
     }
   };
 
+  const parseTemperatureSafe = (): { valid: true; value: number | null } | { valid: false } => {
+    const trimmed = temperatureText.trim();
+    if (!trimmed) return { valid: true, value: null };
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || num < 0 || num > 2) {
+      return { valid: false };
+    }
+    return { valid: true, value: num };
+  };
+
+  const handleFetchModels = async () => {
+    if (!draft) return;
+    if (!draft.baseUrl.trim()) {
+      setSaveNotice('请先填写接口地址（Base URL）再拉取模型列表');
+      return;
+    }
+    const headers = parseHeadersSafe();
+    if (!headers) {
+      setSaveNotice('自定义请求头 JSON 格式有误，请修正后再拉取模型');
+      return;
+    }
+    setFetchingModels(true);
+    setSaveNotice(null);
+    try {
+      const res = await fetchProviderModels({ ...draft, extraHeaders: headers });
+      setModelFetchMeta((prev) => ({
+        ...prev,
+        [draft.id]: { ok: res.ok, latencyMs: res.latencyMs, error: res.error },
+      }));
+      if (res.ok) {
+        setModelsByProfile((prev) => ({ ...prev, [draft.id]: res.models }));
+      }
+    } finally {
+      setFetchingModels(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!draft) return;
     if (!draft.name.trim() || !draft.baseUrl.trim()) {
       setSaveNotice('配置名称和 Base URL 为必填项');
+      return;
+    }
+    const temp = parseTemperatureSafe();
+    if (!temp.valid) {
+      setSaveNotice('温度留空表示不传，填写时须在 0 到 2 之间');
       return;
     }
     const headers = parseHeadersSafe();
@@ -117,7 +194,11 @@ export function ProviderSwitchDrawer({
     }
     setSaving(true);
     try {
-      await onSaveProvider({ ...draft, extraHeaders: headers });
+      await onSaveProvider({
+        ...draft,
+        temperature: temp.value,
+        extraHeaders: headers,
+      });
       setSaveNotice('配置已保存至本地 SQLite（密钥仅保存在本机，不会提交 Git）');
     } finally {
       setSaving(false);
@@ -131,10 +212,18 @@ export function ProviderSwitchDrawer({
       setSaveNotice('自定义请求头 JSON 格式有误，请修正后再测速');
       return;
     }
+    const temp = parseTemperatureSafe();
     setPinging(true);
     setPingResult(null);
     try {
-      const res = await pingAiProvider({ ...draft, extraHeaders: headers }, modelToTest);
+      const res = await pingAiProvider(
+        {
+          ...draft,
+          temperature: temp.valid ? temp.value : draft.temperature,
+          extraHeaders: headers,
+        },
+        modelToTest
+      );
       setPingResult(res);
     } finally {
       setPinging(false);
@@ -156,6 +245,8 @@ export function ProviderSwitchDrawer({
   };
 
   const isExisting = draft ? providers.some((p) => p.id === draft.id) : false;
+  const fetchedModels = draft ? modelsByProfile[draft.id] || [] : [];
+  const fetchMeta = draft ? modelFetchMeta[draft.id] : undefined;
 
   // 「更多设置」只按已保存的内容决定初始是否展开，之后开合交给用户
   const savedDraft = draft ? providers.find((p) => p.id === draft.id) : undefined;
@@ -319,7 +410,7 @@ export function ProviderSwitchDrawer({
                       placeholder="https://api.deepseek.com/v1"
                       className="inp"
                     />
-                    <span className="mt-1">会自动接上 /chat/completions</span>
+                    <span className="mt-1">自动拼接 /models 与 /chat/completions</span>
                   </label>
 
                   <label className="box sm:col-span-2">
@@ -348,56 +439,104 @@ export function ProviderSwitchDrawer({
                     <span className="mt-1">只存在这台电脑上，不会进代码仓库</span>
                   </label>
 
-                  <label className="box">
-                    <span>对话模型</span>
-                    <input
-                      type="text"
-                      value={draft.chatModel}
-                      onChange={(e) => setDraft({ ...draft, chatModel: e.target.value })}
-                      placeholder="deepseek-chat、qwen-plus"
-                      className="inp"
-                    />
-                  </label>
-                  <label className="box">
-                    <span>看报告的模型（可选，需支持图片）</span>
-                    <input
-                      type="text"
-                      value={draft.visionModel}
-                      onChange={(e) => setDraft({ ...draft, visionModel: e.target.value })}
-                      placeholder="qwen-vl-max、gemini-2.5-flash"
-                      className="inp"
-                    />
-                  </label>
+                  {/* 拉取该 API Key 可用的远端模型列表 */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--line)] pt-5 sm:col-span-2">
+                    <div className="min-w-0 flex-1 text-note text-[var(--ink-2)]">
+                      {fetchMeta ? (
+                        fetchMeta.ok ? (
+                          <div className="note" data-ok="true">
+                            <span>
+                              已拉取 {fetchedModels.length} 个模型（{fetchMeta.latencyMs} 毫秒），点下方下拉搜选，也支持手填
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="note" data-ok="false">
+                            <span className="break-all">
+                              拉取失败：{fetchMeta.error || '网关未开放 /models'}（仍可手动填写模型 ID）
+                            </span>
+                          </div>
+                        )
+                      ) : (
+                        '填完接口地址与 API Key 后，拉取可用模型列表直接点选，避免手输拼错。'
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={fetchingModels}
+                      onClick={handleFetchModels}
+                      className="btn btn-sm"
+                    >
+                      {fetchingModels
+                        ? '正在拉取…'
+                        : fetchedModels.length > 0
+                          ? '重新拉取模型'
+                          : '拉取模型列表'}
+                    </button>
+                  </div>
 
-                  <label className="box">
-                    <span>温度（建议 0.1 到 0.2）</span>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="1"
-                      value={draft.temperature}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        const num = Number(raw);
-                        setDraft({ ...draft, temperature: raw === '' || Number.isNaN(num) ? 0 : num });
-                      }}
-                      className="inp"
+                  <div className="box">
+                    <span>对话模型（请求模型 ID）</span>
+                    <ModelComboBox
+                      value={draft.chatModel}
+                      onChange={(chatModel) => setDraft({ ...draft, chatModel })}
+                      models={fetchedModels}
+                      placeholder="deepseek-chat、qwen-plus"
+                      aria-label="对话模型"
                     />
-                  </label>
-                  <label className="box">
-                    <span>超时（秒）</span>
-                    <input
-                      type="number"
-                      min="5"
-                      max="180"
-                      value={draft.timeoutSecs}
-                      onChange={(e) =>
-                        setDraft({ ...draft, timeoutSecs: Number(e.target.value) || 45 })
-                      }
-                      className="inp"
+                  </div>
+                  <div className="box">
+                    <span>看报告的模型（可选，需支持图片）</span>
+                    <ModelComboBox
+                      value={draft.visionModel}
+                      onChange={(visionModel) => setDraft({ ...draft, visionModel })}
+                      models={fetchedModels}
+                      preferVision
+                      menuAlign="right"
+                      placeholder="qwen-vl-max、gemini-2.5-flash"
+                      aria-label="看报告的模型"
                     />
-                  </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:col-span-2 sm:grid-cols-3">
+                    <label className="box">
+                      <span>温度（可选）</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={temperatureText}
+                        onChange={(e) => setTemperatureText(e.target.value)}
+                        placeholder="留空不传"
+                        className="inp"
+                      />
+                      <span className="mt-1">思考模型请留空</span>
+                    </label>
+                    <div className="box">
+                      <span>思考强度（标准）</span>
+                      <SelectMenu
+                        value={draft.reasoningEffort || ''}
+                        options={REASONING_EFFORT_OPTIONS}
+                        onChange={(val) =>
+                          setDraft({ ...draft, reasoningEffort: val as ReasoningEffort })
+                        }
+                        aria-label="思考强度"
+                      />
+                      <span className="mt-1">默认不传，兼容各网关</span>
+                    </div>
+                    <label className="box">
+                      <span>超时（秒）</span>
+                      <input
+                        type="number"
+                        min="5"
+                        max="180"
+                        value={draft.timeoutSecs}
+                        onChange={(e) =>
+                          setDraft({ ...draft, timeoutSecs: Number(e.target.value) || 45 })
+                        }
+                        className="inp"
+                      />
+                      <span className="mt-1">单次请求等待上限</span>
+                    </label>
+                  </div>
                 </div>
 
                 <details key={draft.id} open={moreOpenAtStart} className="mt-6">

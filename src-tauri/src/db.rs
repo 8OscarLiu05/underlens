@@ -141,7 +141,10 @@ pub struct AiProviderProfile {
     pub api_key: String,
     pub chat_model: String,
     pub vision_model: String,
-    pub temperature: f64,
+    #[serde(default)]
+    pub temperature: Option<f64>,
+    #[serde(default)]
+    pub reasoning_effort: String,
     pub timeout_secs: i32,
     pub extra_headers: HashMap<String, String>,
     pub notes: String,
@@ -278,7 +281,8 @@ pub fn init_database(db_path: &Path) -> Result<Connection, String> {
             api_key TEXT NOT NULL DEFAULT '',
             chat_model TEXT NOT NULL,
             vision_model TEXT NOT NULL DEFAULT '',
-            temperature REAL NOT NULL DEFAULT 0.2,
+            temperature REAL,
+            reasoning_effort TEXT NOT NULL DEFAULT '',
             timeout_secs INTEGER NOT NULL DEFAULT 45,
             extra_headers_json TEXT NOT NULL DEFAULT '{}',
             notes TEXT NOT NULL DEFAULT '',
@@ -294,12 +298,76 @@ pub fn init_database(db_path: &Path) -> Result<Connection, String> {
     )
     .map_err(|e| format!("建表失败: {e}"))?;
 
+    migrate_ai_providers_schema(&conn)?;
     seed_products_if_empty(&conn)?;
     seed_rules_if_empty(&conn)?;
     seed_diseases_if_empty(&conn)?;
     seed_providers_and_settings_if_empty(&conn)?;
 
     Ok(conn)
+}
+
+/// 兼容历史数据库：允许 ai_providers.temperature 为 NULL，并补齐 reasoning_effort 列
+fn migrate_ai_providers_schema(conn: &Connection) -> Result<(), String> {
+    let mut stmt = conn
+        .prepare("PRAGMA table_info(ai_providers)")
+        .map_err(|e| format!("读取 ai_providers 表结构失败: {e}"))?;
+    let cols = stmt
+        .query_map([], |r| {
+            Ok((r.get::<_, String>(1)?, r.get::<_, i32>(3)?))
+        })
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    drop(stmt);
+
+    let temp_notnull = cols.iter().any(|(name, notnull)| name == "temperature" && *notnull != 0);
+    let has_reasoning_effort = cols.iter().any(|(name, _)| name == "reasoning_effort");
+    if !temp_notnull && has_reasoning_effort {
+        return Ok(());
+    }
+
+    let reasoning_select = if has_reasoning_effort {
+        "COALESCE(reasoning_effort, '')"
+    } else {
+        "''"
+    };
+
+    let sql = format!(
+        "BEGIN IMMEDIATE;
+         CREATE TABLE ai_providers_migrated (
+             id TEXT PRIMARY KEY,
+             name TEXT NOT NULL,
+             vendor TEXT NOT NULL,
+             base_url TEXT NOT NULL,
+             api_key TEXT NOT NULL DEFAULT '',
+             chat_model TEXT NOT NULL,
+             vision_model TEXT NOT NULL DEFAULT '',
+             temperature REAL,
+             reasoning_effort TEXT NOT NULL DEFAULT '',
+             timeout_secs INTEGER NOT NULL DEFAULT 45,
+             extra_headers_json TEXT NOT NULL DEFAULT '{{}}',
+             notes TEXT NOT NULL DEFAULT '',
+             updated_at TEXT NOT NULL
+         );
+         INSERT INTO ai_providers_migrated (
+             id, name, vendor, base_url, api_key, chat_model, vision_model,
+             temperature, reasoning_effort, timeout_secs, extra_headers_json, notes, updated_at
+         )
+         SELECT
+             id, name, vendor, base_url, api_key, chat_model, vision_model,
+             temperature, {reasoning_select}, timeout_secs, extra_headers_json, notes, updated_at
+         FROM ai_providers;
+         DROP TABLE ai_providers;
+         ALTER TABLE ai_providers_migrated RENAME TO ai_providers;
+         COMMIT;"
+    );
+
+    if let Err(e) = conn.execute_batch(&sql) {
+        let _ = conn.execute_batch("ROLLBACK;");
+        return Err(format!("迁移 ai_providers 表结构失败: {e}"));
+    }
+    Ok(())
 }
 
 fn seed_products_if_empty(conn: &Connection) -> Result<(), String> {
@@ -560,7 +628,7 @@ fn seed_providers_and_settings_if_empty(conn: &Connection) -> Result<(), String>
                 "https://api.deepseek.com/v1",
                 "deepseek-chat",
                 "",
-                0.2_f64,
+                Some(0.2_f64),
                 45_i32,
                 "适合中文多轮核保问询与文本型体检报告抽取；图片体检单建议配合视觉模型使用。",
             ),
@@ -571,7 +639,7 @@ fn seed_providers_and_settings_if_empty(conn: &Connection) -> Result<(), String>
                 "https://dashscope.aliyuncs.com/compatible-mode/v1",
                 "qwen-plus",
                 "qwen-vl-max",
-                0.2_f64,
+                Some(0.2_f64),
                 60_i32,
                 "原生 OpenAI 兼容端点，同时支持对话与体检报告多模态识别。",
             ),
@@ -582,7 +650,7 @@ fn seed_providers_and_settings_if_empty(conn: &Connection) -> Result<(), String>
                 "https://openrouter.ai/api/v1",
                 "google/gemini-2.5-flash",
                 "google/gemini-2.5-flash",
-                0.2_f64,
+                None::<f64>,
                 60_i32,
                 "可任意改为你的第三方聚合站点 Base URL、API Key 与模型 ID。",
             ),
@@ -593,15 +661,15 @@ fn seed_providers_and_settings_if_empty(conn: &Connection) -> Result<(), String>
                 "http://127.0.0.1:8000/v1",
                 "gpt-4o-mini",
                 "gpt-4o-mini",
-                0.2_f64,
+                None::<f64>,
                 45_i32,
                 "支持自建 OneAPI / NewAPI / Ollama / vLLM 等任意 OpenAI 协议接口。",
             ),
         ];
         for p in presets {
             conn.execute(
-                "INSERT INTO ai_providers (id, name, vendor, base_url, api_key, chat_model, vision_model, temperature, timeout_secs, extra_headers_json, notes, updated_at)
-                 VALUES (?1,?2,?3,?4,'',?5,?6,?7,?8,'{}',?9,?10)",
+                "INSERT INTO ai_providers (id, name, vendor, base_url, api_key, chat_model, vision_model, temperature, reasoning_effort, timeout_secs, extra_headers_json, notes, updated_at)
+                 VALUES (?1,?2,?3,?4,'',?5,?6,?7,'',?8,'{}',?9,?10)",
                 params![p.0, p.1, p.2, p.3, p.4, p.5, p.6, p.7, p.8, ts],
             )
             .map_err(|e| e.to_string())?;
@@ -710,11 +778,11 @@ fn query_disease_trees(conn: &Connection) -> Result<Vec<Value>, String> {
 
 fn query_providers(conn: &Connection) -> Result<Vec<AiProviderProfile>, String> {
     let mut stmt = conn
-        .prepare("SELECT id, name, vendor, base_url, api_key, chat_model, vision_model, temperature, timeout_secs, extra_headers_json, notes, updated_at FROM ai_providers ORDER BY id")
+        .prepare("SELECT id, name, vendor, base_url, api_key, chat_model, vision_model, temperature, reasoning_effort, timeout_secs, extra_headers_json, notes, updated_at FROM ai_providers ORDER BY id")
         .map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map([], |r| {
-            let headers_str: String = r.get(9)?;
+            let headers_str: String = r.get(10)?;
             let extra_headers: HashMap<String, String> =
                 serde_json::from_str(&headers_str).unwrap_or_default();
             Ok(AiProviderProfile {
@@ -726,10 +794,11 @@ fn query_providers(conn: &Connection) -> Result<Vec<AiProviderProfile>, String> 
                 chat_model: r.get(5)?,
                 vision_model: r.get(6)?,
                 temperature: r.get(7)?,
-                timeout_secs: r.get(8)?,
+                reasoning_effort: r.get::<_, Option<String>>(8)?.unwrap_or_default(),
+                timeout_secs: r.get(9)?,
                 extra_headers,
-                notes: r.get(10)?,
-                updated_at: r.get(11)?,
+                notes: r.get(11)?,
+                updated_at: r.get(12)?,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -1250,22 +1319,18 @@ pub fn list_providers(state: State<DbState>) -> Result<Vec<AiProviderProfile>, S
     query_providers(&conn)
 }
 
-#[tauri::command]
-pub fn upsert_provider(
-    state: State<DbState>,
-    provider: AiProviderProfile,
-) -> Result<AiProviderProfile, String> {
-    let conn = state.0.lock().map_err(|e| e.to_string())?;
+fn save_provider_row(conn: &Connection, provider: AiProviderProfile) -> Result<AiProviderProfile, String> {
     let ts = now_iso();
     let headers_json = serde_json::to_string(&provider.extra_headers).map_err(|e| e.to_string())?;
     conn.execute(
-        "INSERT INTO ai_providers (id, name, vendor, base_url, api_key, chat_model, vision_model, temperature, timeout_secs, extra_headers_json, notes, updated_at)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
+        "INSERT INTO ai_providers (id, name, vendor, base_url, api_key, chat_model, vision_model, temperature, reasoning_effort, timeout_secs, extra_headers_json, notes, updated_at)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
          ON CONFLICT(id) DO UPDATE SET
             name=excluded.name, vendor=excluded.vendor, base_url=excluded.base_url,
             api_key=excluded.api_key, chat_model=excluded.chat_model, vision_model=excluded.vision_model,
-            temperature=excluded.temperature, timeout_secs=excluded.timeout_secs,
-            extra_headers_json=excluded.extra_headers_json, notes=excluded.notes, updated_at=excluded.updated_at",
+            temperature=excluded.temperature, reasoning_effort=excluded.reasoning_effort,
+            timeout_secs=excluded.timeout_secs, extra_headers_json=excluded.extra_headers_json,
+            notes=excluded.notes, updated_at=excluded.updated_at",
         params![
             provider.id,
             provider.name,
@@ -1275,6 +1340,7 @@ pub fn upsert_provider(
             provider.chat_model,
             provider.vision_model,
             provider.temperature,
+            provider.reasoning_effort,
             provider.timeout_secs,
             headers_json,
             provider.notes,
@@ -1283,6 +1349,15 @@ pub fn upsert_provider(
     )
     .map_err(|e| e.to_string())?;
     Ok(AiProviderProfile { updated_at: ts, ..provider })
+}
+
+#[tauri::command]
+pub fn upsert_provider(
+    state: State<DbState>,
+    provider: AiProviderProfile,
+) -> Result<AiProviderProfile, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    save_provider_row(&conn, provider)
 }
 
 #[tauri::command]
@@ -1367,5 +1442,47 @@ mod tests {
 
         review.case_id = id + 1;
         assert!(apply_case_review(&conn, &review).is_err());
+    }
+
+    #[test]
+    fn migrate_legacy_ai_providers_allows_null_temperature_and_reasoning_effort() {
+        let conn = Connection::open_in_memory().expect("open");
+        conn.execute_batch(
+            "CREATE TABLE ai_providers (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                vendor TEXT NOT NULL,
+                base_url TEXT NOT NULL,
+                api_key TEXT NOT NULL DEFAULT '',
+                chat_model TEXT NOT NULL,
+                vision_model TEXT NOT NULL DEFAULT '',
+                temperature REAL NOT NULL DEFAULT 0.2,
+                timeout_secs INTEGER NOT NULL DEFAULT 45,
+                extra_headers_json TEXT NOT NULL DEFAULT '{}',
+                notes TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
+            INSERT INTO ai_providers VALUES (
+                'legacy-1','旧网关','Custom','https://example.com/v1','sk-test','gpt-4o','',0.2,45,'{}','old','2026-12-10'
+            );",
+        )
+        .expect("seed legacy");
+
+        migrate_ai_providers_schema(&conn).expect("migrate");
+        let list = query_providers(&conn).expect("query");
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].api_key, "sk-test");
+        assert_eq!(list[0].temperature, Some(0.2));
+        assert_eq!(list[0].reasoning_effort, "");
+
+        let updated = AiProviderProfile {
+            temperature: None,
+            reasoning_effort: "low".to_string(),
+            ..list[0].clone()
+        };
+        save_provider_row(&conn, updated).expect("save null temp");
+        let reloaded = query_providers(&conn).expect("reload");
+        assert_eq!(reloaded[0].temperature, None);
+        assert_eq!(reloaded[0].reasoning_effort, "low");
     }
 }

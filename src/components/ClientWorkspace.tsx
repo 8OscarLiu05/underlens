@@ -302,6 +302,7 @@ export function ClientWorkspace({
       fileName: params.fileName,
       extractedPdfText: params.extractedText,
       pageImagesBase64: params.pageImagesBase64,
+      rules,
       loadOfficialSample: params.loadOfficialSample,
     });
 

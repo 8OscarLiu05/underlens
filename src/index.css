@@ -649,6 +649,56 @@
     font-weight: 400;
   }
 
+  .model-combo-toggle {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: calc(34 * var(--u));
+    height: calc(42 * var(--u));
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+
+    &[aria-expanded="true"] .select-caret {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+  }
+
+  .model-combo-menu {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .model-combo-search-wrap {
+    flex-shrink: 0;
+    padding: calc(8 * var(--u)) calc(14 * var(--u));
+    border-bottom: 1px solid var(--line);
+    background-color: var(--color-sheet);
+  }
+
+  .model-combo-search {
+    display: block;
+    width: 100%;
+    height: calc(32 * var(--u));
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    font-size: calc(14 * var(--u));
+    outline: none;
+  }
+
+  .model-combo-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(4 * var(--u)) 0;
+  }
+
   select {
     appearance: none;
     padding-right: calc(20 * var(--u));

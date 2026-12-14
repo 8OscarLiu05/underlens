@@ -1,172 +1,198 @@
-# 核镜（UnderLens）— 研发实施路线、当前状态与交接文档（PLAN）
+# 核镜（UnderLens）— 项目现状快照、工程手册与组员交接指南（PLAN & HANDOFF）
 
 > **最后更新**：2026-12-14  
-> **工程原则**：质量优先、不赶工舍弃质量；确定性裁决与 AI 交互严格解耦；业务逻辑（`src/core/`、`src/services/`、`src-tauri/`）与表现层（`src/components/`）解耦。
+> **文档性质**：**纯组内工程交接与现状快照文档（不作为提交给老师的课程交付物）**  
+> **适用对象**：接棒参与后续精修、测试、文档润色与答辩准备的小组成员（以及辅助协作的 AI Agent）  
+> **核心工程原则**：AI 仅负责自然语言理解、多模态抽槽与交互引导；核保裁决权 100% 锁定在本地确定性规则引擎与可配置规则库；业务逻辑（`src/core/`、`src/services/`、`src-tauri/`）与表现层（`src/components/`）严格解耦。
 
 ---
 
-## 1. 当前状态速览（新窗口接手先看这里）
+## 1. 给接棒组员的一页速览（项目现状快照）
 
-### 已完成并经用户确认
-- **仓库与基线**：GitHub 仓库初始化完成（原始 9 份课程材料位于上级目录两个同级文件夹，严格只读）。
-- **规则库脏数据清洗与双源融合**：[scripts/clean_rules.py](../scripts/clean_rules.py) 将 683 条原始规则清洗并融合《作业材料.xlsx》13 种疾病决策树，产出 677 条零冲突规则、13 棵疾病树、158 条同义词及 88 条审计记录（详见 [CHANGE_LOG.md](./CHANGE_LOG.md)）。
-- **技术栈与模型接入拍板**：采用 **Tauri 2 + React 19 + TypeScript + Tailwind CSS v4 + Rust (`rusqlite` bundled SQLite + `reqwest`)**；模型接入做成**类 CC-Switch 多 Provider Profile 切换中心**（支持任意 OpenAI 兼容 `Base URL` / `API Key` / 对话与视觉模型名 / 自定义请求头 + 离线演示兜底开关）。
-- **桌面端可启动**：修复 Windows Vite 监听 `src-tauri` 触发 `EBUSY` 报错后，`npm run tauri:dev` 已在用户本机成功打开桌面窗口。
+### 1.1 项目现在做到哪了？
+截至 **2026-12-14**，本项目的主干开发、视觉体系重做、真 API Key 实机联调、Windows 安装包打包与课程核心文档初版已全部完成并收敛至单分支 `main`（整体进度约 **95%**）：
 
-### 已完成并经用户实机验收（2026-12-10）
-- **Milestone 1–3 全业务闭环**（58 项 Vitest 单测与 1 项 Rust 数据库测试全绿）：
-  - 确定性核保引擎、混合对话状态机、Excel 10 列模板 & JSON 规则包热替换编解码、17+4 标准报告数据构造。
-  - 客户端闭环（选品 → 混合对话 / 追问树快捷胶囊 / 体检 PDF 解析 → 必经确认卡 → 结论溯源 + 医学科普 + 资料清单 → 可附销售电子名片的咨询单导出）。
-  - 核保后台 4 栏工作台（概览 / 规则库 / 产品管理 / 人工复核台），桌面端 PDF 打印与重启后数据保留均已实机确认。
-- **验收期间的修复与补充**：体检报告误判、对话单位与分级误读、Excel 重复导入、报告与咨询单打印、人工改判条款、自动判拒保或延期时不再带出不适用条款（逐项说明见 [CHANGE_LOG.md](./CHANGE_LOG.md)）。
+- **前端 + 后端全业务闭环（M1–M3，已验收）**：
+  - 677 条清洗融合后的零冲突规则库 + 13 种疾病精细追问树 + 158 条同义词字典；
+  - 客户端闭环：5 款产品选品 → 混合多轮问询 / 追问树快捷胶囊 / PDF 与图片体检报告解析 → 必经确认卡片 → 确定性结论溯源 + 权威出处医学科普 + 核保资料清单 + 可附销售电子名片的咨询单导出；
+  - 核保后台 4 栏：概览点阵图 / 规则库（多维筛选、AND+OR 无代码编辑器、交互式条件自测沙箱、10 列 Excel 模板 & JSON 热替换、重置基线）/ 产品管理 / 核保结论台账（多轮对话回放、人工确认/改判结论与三项条款、1:1 标准 17+4 核保结论 PDF 报告导出）。
+- **全站视觉体系与交互打磨（M3.5，已验收）**：
+  - 以体检「色盲检查图」为意象重做双端界面，自研全套纸面浮层（抽屉、确认纸卡、纸面下拉、可搜索模型选择框），全站 0 处原生 `window.confirm` 与原生 `<select>`，适配 1024×700 至 2K 全屏。
+- **多模型中心与真 API Key 实机联调（M4，已验收）**：
+  - 支持类 CC-Switch 多 OpenAI 兼容网关配置、一键 `GET /models` 拉取模型并搜索点选（保留手填兜底）、温度留空兼容思考模型、标准 `reasoning_effort`、防重复 `Bearer ` 鉴权、`<think>` 块剥离及远端烟酒/癌症去重防线；
+  - 关闭离线兜底接入真实网关（`deepseek/deepseek-v4.1-flash`）实机跑通官方 `体检报告.pdf`、高血压二级 + TI-RADS 4a + 烟酒隔离、意外险怀孕三大核心场景；
+  - 全量质量门禁全绿：**Vitest 70/70 + Rust Cargo 5/5 = 75 项自动化测试全通过**。
+- **桌面端打包（M4，待最后双击验收与发 Release）**：
+  - Windows NSIS 中文安装程序已构建成功：`src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MB），同目录另有便携可执行程序 `src-tauri/target/release/underlens.exe`（19.37 MB）；
+  - 待发起人双击验收 `.exe` 无误后，再打 Git Tag 并发布至 GitHub Releases；
+  - **Android `.apk` 打包暂待**（列为可选加分拓展项，当前未执行，不影响课程主线交付）。
+- **课程文档定稿（M4，初版已成稿）**：
+  - 交付物② [REQUIREMENT.md](./REQUIREMENT.md)（需求规格说明书）与交付物③ [DESIGN.md](./DESIGN.md)（系统设计文档）均已成稿并严格对齐现行代码与数据库。
 
-### 已完成并经用户验收（2026-12-10 ~ 12-13）
-- **Milestone 3.5 全站视觉重构与全量细节打磨**：
-  - 整体视觉语言、动效与交互已获认可（设计语言与必须守住的规矩见第 3 节 Milestone 3.5，后续改界面都要遵守）。
-  - **2026-12-12 全量走查打磨**：替换全站 4 处原生 `window.confirm` 弹窗（并补齐模型删除确认），修复抽屉/浮层露白与滚动截断、产品「行」徽记对比度撞色、按钮/开关/圆点/横线输入居中对齐、结论页滚入详情时顶栏露出半截圆盘，以及 1024×700 最小窗口下规则库裁切、17+4 报告表头折行、咨询单折行与问询消息腰斩等问题。
-  - **2026-12-13 实机反馈二轮打磨**：新增统一纸面下拉组件 [SelectMenu.tsx](../src/components/ui/SelectMenu.tsx)，全站 5 个文件 17 处原生 `<select>` 全部替换完毕；核保后台顶栏按方案 A 重排（左色条仅保留「核镜」与四栏菜单，双端切换精确左对齐主区标题、模型入口右对齐主操作按钮）；并经用户同意将 [stateMachine.ts](../src/core/stateMachine.ts) 两处问询收口提示语由“下方「核保要素确认卡片」”改为“右侧「核保要素确认卡片」”。（详见 [CHANGE_LOG.md](./CHANGE_LOG.md)）
-  - **2026-12-14 后台侧栏留白重心微调**：在 [index.css](../src/index.css) 拆出侧栏独立边距 `--rail-pad`（`28u`）与固定比例宽度 `--rail`（`208u`），消除大屏下左侧导航偏中、右侧紧贴分割线的问题，并保持顶栏双端切换与模型入口 0.0px 精确对齐。
+### 1.2 仓库文档分工（提交作业时切勿混交！）
 
-### 已完成并经用户实机验收（2026-12-14 · Milestone 4 前半段）
-- **模型接入中心升级与真 Key 联调通关**（70 项 Vitest 单测 + 5 项 Rust 单测全绿）：
-  - 支持 `GET /models` 一键拉取远端模型列表并在纸面可搜索浮层中直接点选（保留手填兜底），支持 `temperature` 留空不传与标准 `reasoning_effort` 配置，兼容老 SQLite 库自动无损迁移，修复 Ping 测速与 `<think>` 块剥离以兼容思考/推理模型，补齐浏览器超时与防重复 `Bearer ` 鉴权。
-  - 落实两处核保口径：32 种部位癌症维持归入「除甲癌外的恶性肿瘤」拒保；「右束支传导阻滞 / 不完全性右束支传导阻滞 / 完全性右束支传导阻滞」拆出走转人工，不再连坐「束支传导阻滞」拒保。
-  - 关闭离线兜底接入真 API Key 实机跑通官方 `体检报告.pdf`（精准命中加费 15% + 除外脂肪肝及其并发症 + 建议转人工仅留胰腺回声增强与 QRS 时限增宽）、高血压二级 + TI-RADS 4a + 烟酒隔离抽槽、意外险怀孕（精准除外妊娠期并发症且不再误报未收录妊娠）。
+| 文档路径 | 性质 | 用途与处理方式 |
+| :--- | :---: | :--- |
+| [docs/REQUIREMENT.md](./REQUIREMENT.md) | **课程交付物 ②** | 需求规格说明书，可直接排版导出 Word / PDF 交老师 |
+| [docs/DESIGN.md](./docs/DESIGN.md) | **课程交付物 ③** | 系统设计文档（含架构图、ER 图、DDL、IPC 与 75 项测试报告），可直接排版导出 Word / PDF 交老师 |
+| [docs/PLAN.md](./PLAN.md)（本文档） | **纯组内工程文档** | 项目现状快照、工程手册、换机上手与交接清单，**不交给老师** |
+| [docs/CHANGE_LOG.md](./CHANGE_LOG.md) | **纯组内工程文档** | 88 条规则清洗审计明细与各里程碑开发留痕，供撰写答辩 PPT / 论文素材引用，**不直接交给老师** |
+| [docs/PROJECT_CHARTER.md](./docs/PROJECT_CHARTER.md) | **纯组内立项基线** | 项目立项方案、课程原始 9 份资料索引与黄金剧本基准，**不直接交给老师** |
+| [README.md](../README.md) | 仓库门面 | GitHub 仓库入口、快速启动命令与文档导航 |
 
-### 已完成、待用户最后验收与出样本（2026-12-14 · Milestone 4 收官）
-- **Windows `.exe` 安装包已成功构建**：`npm run tauri:build` 一次通过，产出 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MiB，简体中文安装向导）及便携二进制 `src-tauri/target/release/underlens.exe`，待用户双击实机安装验收与验证打印。
-- **最终课程交付文档已定稿**：产出 [REQUIREMENT.md](./REQUIREMENT.md)（课程交付物②：需求规格说明书）与 [DESIGN.md](./DESIGN.md)（课程交付物③：系统设计文档），均 1:1 对齐真实代码、8 表 DDL、27 个 IPC 命令与 75 项自动化测试证据。
+### 1.3 交给小组成员接棒的清单（剩余 5% 必做 + 开放精修空间）
 
-### 做到一半
-无（功能研发、联调、出包与文档均已收口）。
+#### A. 课程提交必做善后（交作业前必须补齐）
+1. **导出 8 份标准化 17+4 核保结论 PDF 报告样本（课程交付物 ④，占总评 20%）**：
+   - 硬性要求：**寿险 / 健康险 / 重疾险 / 意外险** 4 大险种，每个险种各自提交「**标准体**」与「**非标体**」2 份 PDF 样本（共 8 份），由软件后台「核保结论管理 → 查看报告 → 打印另存为 PDF」真实导出（建议健康险非标体用官方 `体检报告.pdf` 案件，并顺手填好人工复核意见和工单号）。
+2. **排版与美化课程文档导出稿**：
+   - 审阅并按课程格式要求将 [REQUIREMENT.md](./REQUIREMENT.md) 与 [DESIGN.md](./DESIGN.md) 导出为排版精美的 Word / PDF（可插入软件真实运行截图、17+4 报告样张与答辩架构图）。
+3. **答辩 PPT、演示脚本与分工演练**：
+   - 对照 [PROJECT_CHARTER.md](./PROJECT_CHARTER.md) §6 的 **4 条黄金验收剧本** 排练现场演示（答辩前建议打开软件右上角「离线演示」开关作防断网护身符；若演示剧本 D 导入官方 `rule_template_规则模版.xlsx`，须先修改样例数值，因其原 3 条与库内 `UW-CC-666`～`668` 完全一致）。
 
-### 下一步（离彻底交卷仅剩最后 2 步）
-1. 用户双击验收 `UnderLens_0.1.0_x64-setup.exe`（确认桌面端安装启动、离线与真 Key 运行、PDF 打印正常）。
-2. 在软件中导出 4 大险种「标准体 + 非标体」共 8 份 17+4 标准核保结论 PDF 报告样本（课程交付物④），并决定是否将 `docs/m4-requirement-and-design` 文档分支合入 `main` 推送。
+#### B. 欢迎组员大刀阔斧精修 / 扩展的开放方向
+软件现已具备完整可用的底盘，以下方向非常适合组员按自己对保险业务或前端/数据/后端的理解继续打磨或大改：
+- **功能与数据深化**：扩充更多真实险种规则（如防癌险产品落地、`作业材料.xlsx` 之外的慢病追问树）、增强核保后台统计看板（按险种/时间维度趋势分析、案件批量导出 Excel 台账）、补充历史案件导出归档或多人核保角色权限演示。
+- **体验与交互精修**：体检报告多页预览与原文高亮溯源、客户端历史会话回看/续聊、对话过程流式打字机反馈、前端构建产物按需懒加载减包（当前主 JS 约 1.78 MB）。
+- **多端拓展（暂待）**：视时间与兴趣推进 **Android `.apk` 打包**（当前已预留 Tauri 2 移动端入口宏，暂待实施）。
 
-### 等用户提供或拍板
-- 审阅 [REQUIREMENT.md](./REQUIREMENT.md) 与 [DESIGN.md](./DESIGN.md) 并确认是否合并推送至 `main`。
-- 双击验收 Windows `.exe` 安装包，以及导出 8 份全险种 PDF 报告样本（用于课程最终提交物④）。
+---
 
-### 分支与本机文件
-- 2026-12-14 已清理所有已合并的旧本地分支与 `.claude` 旧工作树，本地与 `origin/main` 仅保留 `main` 且完全对齐。
-- 仓库根目录的 `.claude/` 仅余本机工具配置（不入库）；提交时仍不要用 `git add -A`，以免误加。
+## 2. 组员换机 10 分钟上手工程手册
 
-### 用户已拍板的业务规则（2026-12-10）
-| 规则 | 原因 |
+### 2.1 环境前置依赖
+1. **Node.js 20+**（带 `npm`；发起人本机 `pnpm` 缓存异常，项目统一使用 `npm` 和 `package-lock.json`）。
+2. **仅需浏览器调试前端 UI（不改 Rust / 不打 exe）**：只需 Node.js，无需装 Rust！
+3. **需要运行桌面端或打包 `.exe`**：额外安装 Rust（`rustup`）、Visual Studio Build Tools（C++ 桌面开发工具集）及 Windows WebView2（Win10/11 通常自带）。
+
+### 2.2 换电脑后必须注意的一处本地配置！
+> **重要提醒**：`package.json` 中的 `"tauri"` 脚本目前指向发起人本机补丁版 CLI 绝对路径：  
+> `"tauri": "E:/devtools/tauri-cli-src/tauri-cli-2.12.1/target/release/cargo-tauri.exe"`  
+> **组员在自己电脑跑桌面端或打包时**：请安装官方 CLI（`npm i -D @tauri-apps/cli@2` 或 `cargo install tauri-cli@^2`），并将本地 `package.json` 的 `"tauri"` 临时改为 `"tauri"` 即可（切勿将个人绝对路径反向覆盖提交）。
+
+### 2.3 常用开发、测试与打包命令（Windows PowerShell）
+
+```powershell
+# 1. 安装依赖（国内若慢可加 --registry=https://registry.npmmirror.com）
+npm install
+
+# 2. 纯浏览器模式热更新（最快改 UI；数据暂存 localStorage，无需 Rust）
+npm run dev
+
+# 3. 桌面端完整模式（含 Rust 本地 SQLite 与无 CORS AI 代理）
+npm run tauri:dev
+
+# 4. 提交前必跑全套质量门禁（5 项全绿才允许提交）
+npm run typecheck
+npm test
+npm run build
+Set-Location src-tauri; cargo check; cargo test --lib; Set-Location ..
+
+# 5. 打包 Windows 独立安装程序 (.exe)
+#    产出位于 src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe
+npm run tauri:build
+
+# 6. 重跑规则清洗脚本（只读读取上级目录课程原始 Excel，平时无需运行）
+npm run clean:rules
+
+# 7. 重新裁剪界面中文字体（仅扩充生僻字库时需要，依赖 Python fonttools + brotli）
+python scripts/build_fonts.py
+```
+
+### 2.4 本机数据、密钥与原始课程材料位置
+- **桌面端本地 SQLite 文件**：`%LOCALAPPDATA%\com.cufe.underlens\underlens.db`（删除该文件后重启软件即可恢复全新初始数据库）。
+- **大模型 API Key**：点击软件顶栏「接入模型」配置，仅存本机 SQLite，**绝对禁止写入源码或提交 Git**。未配置 Key 时开启「离线演示」可完整走通全流程。
+- **原始只读课程材料**：位于仓库同级上级目录（见 [PROJECT_CHARTER.md §2.3](./PROJECT_CHARTER.md)），清洗脚本已将结果静态产出至 `data/`，平时开发运行软件**不依赖**原始 Excel 文件存在。
+
+---
+
+## 3. 代码地图与技术架构速查
+
+详细架构图、完整 8 表 SQLite DDL、27 个 Tauri IPC 命令及算法细节请直接阅读 [DESIGN.md](./DESIGN.md)，这里列出改代码时最常用的定位索引：
+
+| 你想改什么 | 直接找这些文件 |
 | :--- | :--- |
-| 核保员改判时可一并修改加费比例、除外部位与延期月数；不适用于所选结论的条款清为“-” | 避免报告出现“延期承保却仍加费 15%、延期月数为空”的矛盾 |
-| 自动判拒保不附带任何条款，延期承保只附带延期月数；命中规则明细照常保留 | 同上；保留明细是为了结论可追溯 |
-| M3.5 可以改 `src/App.tsx` 的界面部分，状态与数据处理函数不动 | 顶栏与双端切换写在该文件中 |
-| 离线对话中认不出对应规则的病名一律转人工，常见叫法归入规则库的标准病名 | 漏识别会被当作“无疾病”而误判标准体，演示时很容易露馅 |
-
-“肺癌、胃癌等具体癌症按规则库的‘除甲癌外的恶性肿瘤’拒保”是落实最后一条时的归类做法，用户没有单独确认过。
-
-与改判规则配套的实现约定：只有“人工调整”可以偏离系统结论，改选“已确认”或“退回待复核”即恢复系统原判；系统原判显示在报告签注中；已留痕的历史案件不改写，重新保存复核后才按新规则更新。
-
----
-
-## 2. 拍板技术栈与架构分层
-
-| 层级 | 选型 | 选型理由与工程职责 |
-| :--- | :--- | :--- |
-| **桌面容器 & 原生能力** | **Tauri 2（2.12.1） + Rust** | 复用本机已验证的 Rust/MSVC/NSIS/补丁版 CLI；Windows `.exe` 轻量（~15MB），后续可平滑拓展 Android `.apk`。 |
-| **前端应用层** | **React 19 + TypeScript + Vite 6 + Tailwind CSS v4** | 强类型保证前后端契约一致；`npm run dev` 浏览器热更新与桌面端一致。 |
-| **本地持久化** | **Rust `rusqlite`（bundled 静态编译 SQLite）** | 原生免疫含中文课程路径，单文件零外部服务依赖；纯浏览器开发模式自动降级到 `localStorage` 兼容层。 |
-| **确定性核心引擎** | **纯 TypeScript 领域层（`src/core/`）** | 集中承载 DSL 编解码、AND+OR 求值、同义词归一化、13 病交互树、混合对话状态机、Excel/JSON 编解码、后台统计筛选与 17+4 报告契约；Vitest 独立单测覆盖。 |
-| **多模型接入（类 CC-Switch）** | **多 Provider Profile + Rust `reqwest` 无 CORS 代理** | 支持任意 OpenAI 兼容网关，按对话与视觉分离激活，支持一键 Ping 测速与离线兜底；密钥只存本地 SQLite，严禁写入源码或 Git。 |
-| **体检报告解析** | **`pdfjs-dist`（全页文本层 + 前 4 页高清图）+ VLM/LLM** | 兼顾纯文本 LLM 与多模态 VLM；已离线打包 `pdf.worker.min.mjs`。 |
-| **标准 PDF 报告导出** | **1:1 HTML/CSS 17+4 模板 + WebView2 矢量打印隔离 CSS** | 复刻 `核保结论报告模版.pdf`，中文字体清晰可选中；报告固定用系统微软雅黑，不跟随界面字体。 |
-| **界面字体** | **思源黑体 + 思源宋体的子集（SIL OFL 1.1）** | 随应用打包，共约 4.3 MB，覆盖 GB2312 全部汉字；由 [build_fonts.py](../scripts/build_fonts.py) 从 Windows 自带的 Noto 字体裁剪，授权文本在 `src/assets/fonts/OFL.txt`。 |
-
-### 提交与推送（沿用做法，用户未另行规定）
-提交前跑完 [README](../README.md) 第三节的全部检查；在分支上开发，每次合并到 `main` 与推送 GitHub 前都先征得用户同意，上一次的同意不沿用到下一次。
-
-### SQLite 核心表（`src-tauri/src/db.rs`）
-1. `products`：5 款原型产品（`LIFE-004`、`HEALTH-001`、`CI-001`、`ACC-001`、`LIFE-005`），支持后台 CRUD 与防癌险拓展。
-2. `rules`：首次启动幂等灌入 `data/rules_cleaned.json`（677 条），支持 `and_clauses_json` + `or_clauses_json` 双组与原子热替换。
-3. `disease_trees`：灌入 `data/disease_trees.json`（13 种疾病决策树、科普出处与资料清单）。
-4. `sessions` & `messages`：预核保会话上下文快照与完整消息留痕。
-5. `underwriting_cases`：对齐 17+4 报告字段、命中规则明细、未收录异常及人工复核状态/工单号/批注。
-6. `ai_providers` & `app_settings`：多网关配置档案、当前激活的对话/视觉 Profile ID、离线兜底开关与默认销售电子名片。
+| 顶栏双端切换、全局状态、模型入口 | [src/App.tsx](../src/App.tsx) |
+| 客户端三幕流程（选品 → 问询/上传 → 确认卡 → 结论 → 咨询单） | [src/components/ClientWorkspace.tsx](../src/components/ClientWorkspace.tsx)、`src/components/client/`、[FactsConfirmationCard.tsx](../src/components/FactsConfirmationCard.tsx)、[DecisionResultPanel.tsx](../src/components/DecisionResultPanel.tsx)、[ConsultationExportModal.tsx](../src/components/ConsultationExportModal.tsx) |
+| 核保后台四栏（概览 / 规则库 / 产品 / 人工复核与 17+4 报告） | `src/components/admin/`（[AdminWorkspace.tsx](../src/components/admin/AdminWorkspace.tsx)、[RuleLibraryView.tsx](../src/components/admin/RuleLibraryView.tsx)、[RuleEditorModal.tsx](../src/components/admin/RuleEditorModal.tsx)、[CaseReviewView.tsx](../src/components/admin/CaseReviewView.tsx)、[UnderwritingReportModal.tsx](../src/components/admin/UnderwritingReportModal.tsx)） |
+| 模型接入抽屉、纸面浮层、色盲检查图点阵引擎 | [ProviderSwitchDrawer.tsx](../src/components/ProviderSwitchDrawer.tsx)、`src/components/ui/`、`src/components/plate/`、[src/index.css](../src/index.css) |
+| 确定性规则引擎、DSL、条款汇总、17+4 契约 | [engine.ts](../src/core/engine.ts)、[dsl.ts](../src/core/dsl.ts)、[policyTerms.ts](../src/core/policyTerms.ts)、[reportContract.ts](../src/core/reportContract.ts) |
+| 对话状态机、疾病识别词表与烟酒防线 | [stateMachine.ts](../src/core/stateMachine.ts)、[diseaseMentions.ts](../src/core/diseaseMentions.ts)、[diseaseVocabulary.ts](../src/core/diseaseVocabulary.ts)、[normalizer.ts](../src/core/normalizer.ts) |
+| Excel/JSON 规则热替换、官方体检样本识别 | [excelCodec.ts](../src/core/excelCodec.ts)、[jsonRuleCodec.ts](../src/core/jsonRuleCodec.ts)、[examReport.ts](../src/core/examReport.ts) |
+| 云端大模型 Prompt、抽槽合并、`/models` 拉取、PDF 解包 | [aiClient.ts](../src/services/aiClient.ts)、[pdfExamParser.ts](../src/services/pdfExamParser.ts)、[repository.ts](../src/services/repository.ts) |
+| Rust SQLite 8 表建库/迁移/CRUD 与无 CORS 代理 | [src-tauri/src/db.rs](../src-tauri/src/db.rs)、[src-tauri/src/ai_proxy.rs](../src-tauri/src/ai_proxy.rs)、[src-tauri/src/lib.rs](../src-tauri/src/lib.rs) |
 
 ---
 
-## 3. 分阶段里程碑清单
+## 4. 必须守住的硬规矩、已拍板业务口径与设计红线
 
-### Milestone 1 · 工程脚手架 + SQLite 基座 + 确定性核保核心引擎（已完成）
-- [x] Vite + React + TypeScript + Tailwind v4 + Vitest + Tauri 2（`src-tauri/`）工程骨架与图标。
-- [x] Rust SQLite 6 张业务表 + 2 张配置表自动建表与幂等灌库、完整 CRUD IPC、无 CORS AI 代理与 Ping 测速。
-- [x] `src/core/` 全部确定性引擎模块与 10 项核心单测（覆盖 677 条规则 DSL、脏数据回归与 4 条黄金剧本）。
+### 4.1 工程与合规红线（改代码绝不能破）
+1. **裁决权红线**：大模型只负责抽槽与多模态识别，**严禁让大模型输出或决定核保结论**。
+2. **合规与 17+4 模板红线**：
+   - 必须保留：客户信息确认卡片、固定免责声明、`AI 生成·仅供参考` 微标、人工复核环节、手机号脱敏（`138****0001`）；
+   - 17+4 标准核保报告的字段、白底黑灰表格、微软雅黑字体及打印隔离类名（`print-report-sheet`、`print-keep-together`）不可破坏。
+3. **Git 与协作红线**：
+   - API Key 严禁进代码或 Git；
+   - 提交前禁用 `git add -A`（防止把本机未跟踪的 `.claude/` 等工具目录误提交）；
+   - 在特性分支开发，跑完 5 项质量门禁后再合并至 `main` 并推送。
 
-### Milestone 2 · 类 CC-Switch 模型配置中心 + 客户端完整闭环（已完成，界面已在 M3.5 重做）
-- [x] 顶层双端切换壳层与类 CC-Switch 多网关滑出配置中心（`ProviderSwitchDrawer.tsx`）。
-- [x] 客户端完整链路：险种选品 → 混合对话（官方开场白、`AI 生成·仅供参考`、追问树快捷胶囊、`pdfjs-dist` PDF/图片体检报告解析）→ 核保要素确认卡 → 结论溯源、权威出处医学科普卡、核保资料清单与缺失影响、可附销售电子名片的咨询单导出。
+### 4.2 已拍板的 7 条核心核保业务口径
+| # | 已拍板口径 | 工程原因与防踩坑说明 |
+| :---: | :--- | :--- |
+| 1 | **烟酒生活习惯严格隔离** | 原始规则表 R676–678 误将吸烟/饮酒填进疾病列；本地与远端抽取均严禁把「吸烟/饮酒」塞入 `diseases`（否则健康险按 `UW-CC-661` 直接误拒），且绝不误伤「酒精性脂肪肝」。 |
+| 2 | **自动判拒保/延期不带出不适用条款** | 自动判拒保清掉加费/除外/延期；延期承保只保留延期月数；所有命中规则明细照常保留供追溯。 |
+| 3 | **人工改判条款联动校验** | 仅「人工调整」可偏离系统结论并同步修改加费/除外/延期，不适用项清为 `-`；改选「已确认/退回待复核」自动恢复系统原判；系统原判始终显示在报告签注中。 |
+| 4 | **未收录病名一律转人工** | 规则库以外的病名按原话登记并转人工，结论页与 17+4 报告明确标注「转人工（规则库未收录）」，绝不误写成标准体。 |
+| 5 | **32 种部位恶性肿瘤归类拒保** | 除甲癌与单列癌种外，肺癌/胃癌/肝癌/淋巴瘤等归入「除甲癌外的恶性肿瘤」拒保；原位癌与癌前病变转人工；后台新建具体癌种规则时以具体病名为准；本地与远端合并自动去重。 |
+| 6 | **右束支传导阻滞独立转人工** | 将「右束支 / 不完全性右束支 / 完全性右束支传导阻滞」拆出原名走转人工，不再连坐原表「束支传导阻滞（多束支）」拒保。 |
+| 7 | **孕产与 BMI 覆盖不误报未收录** | 命中 `是否怀孕` / `孕期并发症` 规则时视为已覆盖「妊娠」；已有 `BMI` 数值时「肥胖/超重/体重指数增高」交由 BMI 规则评估，不重复报为未收录临床异常。 |
 
-### Milestone 3 · 核保后台完整闭环 + 标准 17+4 PDF 报告导出（已完成并通过实机验收，界面已在 M3.5 重做）
-- [x] 逻辑抽离：`jsonRuleCodec.ts`、`adminHelpers.ts` 及 4 项后台单测。
-- [x] 4 栏核保后台：`概览`、`规则库`（多维筛选、启停分页、Slide 33 左右双栏 AND/OR 编辑器 + 实时条件自测沙箱、Excel/JSON 热替换、重置基线）、`产品管理`、`核保结论管理`（对话回放、人工确认/改判/工单号）及 1:1 17+4 A4 矢量打印 PDF 预览导出。
-
-### Milestone 3.5 · UI/UX 视觉体系专项重构（已完成并通过实机验收）
-- [x] 双端全部界面重做：选品、问询、确认卡、结论、咨询单、核保后台四个栏目、规则编辑、案件复核、模型接入、报告预览。
-- [x] 对话消息中的 Markdown 加粗正常显示，不再露出 `**`。
-- [x] 两轮全量走查与桌面实机反馈打磨：统一确认纸卡（[ConfirmDialog.tsx](../src/components/ui/ConfirmDialog.tsx)）、自定义纸面下拉（[SelectMenu.tsx](../src/components/ui/SelectMenu.tsx)，全站 0 处原生 `<select>`）、后台顶栏方案 A 精确对齐、1024×700 窄屏适配与确认卡方位文案同步。
-
-**设计语言**（后续改界面都要遵守）
-
+### 4.3 M3.5 视觉语言规矩（后续改界面须遵守）
 | 规矩 | 说明 |
 | :--- | :--- |
-| 意象是体检时的「色盲检查图」 | 一堆圆点里藏着一个字，看清了就看清了，对应预核保“答案一直在指标里”。五款产品各藏一字（家、安、守、行、福），六种结论各有一字一色；后台新增的产品自动取名称的第一个汉字。 |
-| 圆的可以按，方的是纸 | 按钮、选中标记、开关都是圆的；内容直接排在页面或直角的纸上。不用带边框圆角的卡片，不用彩色标签块。 |
-| 颜色表示“正在看什么” | 整块底色随产品、结论或后台栏目切换；正文始终是墨色。不用蓝色。 |
-| 图必须人人看得见 | 图与底要有明度差，不能只靠红绿色相区分，已用红、绿色盲模拟核对。颜色之外一律附文字。 |
-| 圆点承载真实数据 | 问询时按已采集的要素上色；后台概览一颗点就是一条规则，面积比例即条数比例。 |
-| 尺寸随窗口缩放 | 字号与间距都以 `--u` 为单位，默认窗口为 1px，2K 全屏约 1.2px，打印时恒为 1px。新样式用 `text-note`、`text-body` 等字号令牌，不写死像素。 |
-
-**代码位置**：样式与令牌在 [index.css](../src/index.css)；点阵引擎与配色在 `src/components/plate/`；抽屉、确认纸卡、纸面下拉与整屏预览在 `src/components/ui/`；客户端分幕组件在 `src/components/client/`。
-
-**必须保留**：打印用的 `print-report-sheet`、`print-keep-together` 类名；17+4 报表的官方白底黑灰排版与字段；确认卡、免责声明、`AI 生成·仅供参考` 微标与人工复核环节。本里程碑仅经用户同意调整了 [stateMachine.ts](../src/core/stateMachine.ts) 两处确认卡方位提示语，其余 `src/core/`、`src/services/`、`src-tauri/` 均零改动。
-
-### Milestone 4 · 真 Key 实测、桌面打包与课程文档定稿（主体已完成，待最终实机验收与导 8 份样本）
-- [x] 升级类 CC-Switch 模型中心（拉取 `/models` 可搜索选择、温度留空与标准思考强度、老库迁移、远端烟酒过滤与去重、右束支口径拆出）。
-- [x] 接入用户提供的第三方 API Key（关闭离线兜底），实机跑通多轮抽槽、官方 `体检报告.pdf` 多模态抽取、TI-RADS 4a / 高血压二级、意外险怀孕并完成 Prompt 与引擎偏差校准。
-- [x] 执行 `npm run tauri:build` 成功产出 Windows NSIS 安装包 `UnderLens_0.1.0_x64-setup.exe`（8.66 MiB）；待用户双击实机安装验收。
-- [x] 产出最终课程交付文档 [docs/REQUIREMENT.md](./REQUIREMENT.md) 与 [docs/DESIGN.md](./DESIGN.md)。
-- [ ] 由用户导出 4 大险种「标准体 + 非标体」共 8 份 17+4 标准 PDF 报告样本并打包提交四件套。
+| **意象是「色盲检查图」** | 圆点里藏字；五款产品各藏一字（家、安、守、行、福），六种结论各有一字一色；后台新增产品自动取首汉字。 |
+| **圆的可按，方的是纸** | 按钮、选中点、开关皆圆；内容直接排在页面或直角纸面上；不用圆角边框卡片，不用彩色小标签块。 |
+| **颜色表示“正在看什么”** | 整块底色随产品、结论或后台栏目切换；正文恒为墨色，**全站不用蓝色**；前背景明度差符合红绿色盲可辨要求且一律附文字。 |
+| **尺寸随 `--u` 缩放** | 字号与间距一律用 `--u` 和语义字号令牌（`text-fine` / `text-note` / `text-body` 等），不写死像素；打印时 `--u` 恒为 `1px`。 |
+| **浮层与布局铁律** | 外层容器用 `overflow: clip`（不用 `hidden` 防被点阵图顶歪）；抽屉/下拉/弹窗一律 `createPortal` 挂 `body` 并在捕获阶段拦截 `Esc` 分层关闭；自定义样式须放进 `@layer base` / `@layer components`。 |
 
 ---
 
-## 4. 关键环境约定与踩过的坑
+## 5. 环境踩坑速查与已知边界
 
-| 现象 | 根因 | 已落实解法 / 注意事项 |
-| :--- | :--- | :--- |
-| GitHub 推送报 `GH007`（private email） | 本机全局 git 邮箱为私有 Gmail 且账号开启隐私拦截 | 仅在本仓库本地设置 `user.email` 为官方 noreply 地址（`279788387+violetsnowl@users.noreply.github.com`），不动全局配置。 |
-| `npm run tauri:dev` 报 `EBUSY: watch ... underlens_lib.dll` | Vite 默认递归监听项目目录，撞上 Cargo 编译写 DLL 的 Windows 独占锁 | 已在 [vite.config.ts](../vite.config.ts) 配置 `server.watch.ignored: ['**/src-tauri/**']`。 |
-| 本机 `pnpm` 报错 `MODULE_NOT_FOUND` | C 盘全局 `pnpm.CMD` 指向失效缓存目录 | 本项目统一使用 **`npm`**（官方源慢时可加 `--registry=https://registry.npmmirror.com`）。 |
-| `package.json` 的 `"tauri"` 含本机路径 | 遵循本机 `windows-tauri-packaging` 规范指向补丁版 CLI（`E:/devtools/tauri-cli-src/tauri-cli-2.12.1/target/release/cargo-tauri.exe`，规避 WinError 1314 符号链接限制） | 在本机直接跑 `npm run tauri:dev` / `npm run tauri:build` 即可；若换其他电脑开发，将该脚本改为 `tauri` 或装 `@tauri-apps/cli`。 |
-| 他人体检报告被套用官方样本数据，或被读出报告科普段落里的病名 | 旧逻辑只凭文件名含“体检报告”等单一特征认定官方样本；本地兜底又用聊天抽取器读取报告全文 | 官方样本改为按内容识别（机构 + 5 项数值 + 3 项异常全部吻合）；其他报告的本地兜底只读带标签的客观数值，并提示异常项未识别。M4 实测抽取准确率时须先关闭离线兜底，否则远端失败会回落到官方真值。 |
-| 打印报告多出空白页，或弹窗内容被截断、带上灰色遮罩 | 只用 `visibility: hidden` 隐藏其余页面时，它们仍占版面；弹窗的滚动区与固定定位也会截断内容 | 需要打印的内容统一加 `print-report-sheet` 类（样式见 [index.css](../src/index.css)），打印时只排该元素；改动弹窗时须保留此类名。 |
-| 改了 Rust 命令后，桌面端保存时报错 | 前端会热更新，已打开的窗口却仍是旧的 Rust 程序，两边参数对不上 | 改动 `src-tauri/` 后须关闭窗口并重新运行 `npm run tauri:dev`；只改前端时按 `Ctrl+R` 即可。 |
-| 启动时 1420 端口被占用 | Vite 固定使用 1420 端口（`strictPort`），已有的 `npm run dev` 或浏览器预览会占住它 | 先停掉占用该端口的预览或开发服务，再启动桌面端。 |
-| Excel 导回后规则翻倍、加费累加 | 10 列模板不含规则编号 | 导入时按险种、条件、结论和名称匹配现有规则并沿用原编号（`reconcileImportedRules`），不要绕过它直接写库。 |
-| 页面整体被顶歪几十像素 | 点阵图比窗口高，`overflow: hidden` 的容器仍会被 `scrollIntoView` 滚动 | 外层容器一律用 `overflow: clip`。 |
-| 抽屉没有铺满窗口，只盖住内容区 | 祖先元素的位移动画会成为 `position: fixed` 的定位基准 | 抽屉与整屏预览都通过 `createPortal` 挂到 `body`。 |
-| 自定义样式莫名盖过 Tailwind 工具类 | 写在 `@layer` 之外的规则优先级更高 | 全局重置放进 `@layer base`，组件类放进 `@layer components`。 |
-| 自动化走查越跑越慢，每步等几十秒 | 本机无头 Edge 启动约 10 秒后停止产出画面，空白页也一样，与应用无关 | 自动化走查改用 Chrome。 |
-| 规则表 R676–678 把吸烟/饮酒塞入疾病列 | 原始业务规则表上游结构遗留 | 状态机将 `是否吸烟` / `是否饮酒` 严格隔离在生活习惯槽位，严禁直接塞入 `diseases` 数组触发误拒。 |
+### 5.1 已踩过并解决的环境/工程坑
+| 现象 | 根因与解法 / 接手注意事项 |
+| :--- | :--- |
+| 改了 Rust 代码后桌面端报错 | 前端 HMR 不会重编 Rust；改动 `src-tauri/` 后若未自动重启，须关闭窗口重跑 `npm run tauri:dev`。 |
+| 启动报 1420 端口被占用 | Vite 固定 `strictPort: 1420`；先停掉已打开的 `npm run dev` 或预览服务。 |
+| Windows Vite 报 `EBUSY ... underlens_lib.dll` | 已在 [vite.config.ts](../vite.config.ts) 配置 `server.watch.ignored: ['**/src-tauri/**']`，勿删。 |
+| Excel 导回规则翻倍、加费累加 | 10 列模板无编号，导入必须经过 [excelCodec.ts](../src/core/excelCodec.ts) 的 `reconcileImportedRules` 对账沿用原编号，不可绕过直接写库。 |
+| 打印多出空白页或带灰色遮罩 | 依赖 [src/index.css](../src/index.css) 的 `@media print` 与 `.print-report-sheet` 隔离规则，改动预览弹窗时必须保留该类名。 |
+| GitHub 推送报 `GH007`（private email） | 发起人仓库本地设了 GitHub noreply 邮箱；组员如遇同类报错可单独在本仓库配置 `git config --local user.email`。 |
+| 自动化截图走查用 Edge 假死 | 本机无头 Edge 约 10 秒停出图，自动化脚本请使用 Chrome。 |
+
+### 5.2 已知能力边界与待后续优化项
+1. **离线兜底模式识别范围有限**：
+   - 非官方体检单在纯离线（未填 Key）时只读 PDF 带标签的身高/体重/BMI/血压/性别，图片扫描件需接入视觉模型；
+   - 离线对话不识别无典型词尾的罕见说法，近视/散光/失眠/痛经/早产/剖腹产有意忽略；说“我爸有糖尿病”未明说“家族史”时会记在被保人名下（可在确认卡删去）；
+   - 中文数字分级（“高血压二级”）、带字母结节分级（“TI-RADS 4a”）与意外险“怀孕”的 `isPregnant` 槽位在纯离线模式受限，**接入真模型 Key 后均已实测通过**。
+2. **远端模型适配提示**：不同厂商/中转站的视觉模型对非标扫描体检件识别质量有差异；推理/思考模型务必将抽屉内「温度」留空（不传）并将「思考强度」保持默认不传或设为 `none/low`，演示前先点一次「测试对话连通 / 测试看图模型」。
+3. **前端单包体积偏大**：`vite build` 主 JS 约 1.78 MB（含 `xlsx`、`pdfjs-dist` 与静态规则 JSON），另含 4.3 MB 离线字体；桌面端本地加载无明显体感卡顿，后续可做路由与依赖按需分包优化。
+4. **Android `.apk` 暂待**：当前仅产出并验证 Windows `.exe` 安装包，Android `.apk` 打包暂未推进。
 
 ---
 
-## 5. 已知问题与风险清单
+## 6. 里程碑完整完成记录
 
-1. **新界面的逐项走查只在 Chromium 内核中做过**：M3.5 的 57 项端到端走查未在桌面端窗口中执行；低于 1024×700 的窗口未做适配（桌面端最小窗口即为该尺寸）。走查脚本是临时编写的，没有入库，需要时须重写。
-2. **远端大模型已通过真 Key 实测（2026-12-14）**：已使用真实第三方 OpenAI 兼容网关（`deepseek/deepseek-v4.1-flash`）关闭离线兜底实测通过官方 `体检报告.pdf`、高血压二级 + TI-RADS 4a + 烟酒隔离及意外险怀孕场景；`aiClient.ts` 远端烟酒过滤与去重防线均已落地并经单测保护。不同厂商的视觉模型对非标准扫描件的识别表现仍可能因模型能力而异，演示前建议用待演示模型做一次连通测速。
-3. **离线模式的识别范围有限**：
-   - **体检报告**：除官方样本外，本地只读取 PDF 中带标签的身高、体重、BMI、血压和性别，异常结论须用户自行补充；图片与扫描件在未配置 Key 时无法读取。
-   - **对话中的疾病**：规则库病名与常见叫法归入标准病名，其余病名按原话登记并转人工（逻辑见 [diseaseMentions.ts](../src/core/diseaseMentions.ts)，词表见 [diseaseVocabulary.ts](../src/core/diseaseVocabulary.ts)）。**仍可能漏识别**没有“炎、病、癌”等典型词尾的说法；近视、散光、失眠、痛经、早产、剖腹产等轻微或常见情况有意不识别，泛称的“做过手术”也不识别。演示时请在确认卡上核对。
-   - **可能误记**：“我爸有糖尿病”会记到被保人名下（被保人也可能正是父亲，无法可靠区分），只有明说“家族史”才单独登记；含义不明的否定也会保留记录。均须在确认卡上删除。
-   - **分级（离线兜底）**：离线正则对中文数字分级（“高血压二级”）与带字母或用“类”的结节分级（“TI-RADS 4a级”“4a类”）留空不误记；接入真 Key 后已实测可精准抽取 `diseaseGrade=2` 与 `tiRadsGrade=4`。
-   - **怀孕（离线兜底）**：意外险客户说“怀孕”在纯离线时走转人工（因本地不填 `isPregnant`）；接入真 Key 后已实测精准命中 `UW-CC-024` 除外责任且不再误转人工。
-4. **前端构建包体积偏大**：`vite build` 主 JS 产物约 1.78 MB（含 `xlsx`、`pdfjs-dist` 与静态打包的 677 条规则 JSON），另有约 4.3 MB 界面字体，后续可在桌面端做按需分包/懒加载优化。
-5. **出包产物已构建**：`npm run tauri:build` 已成功产出 `src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe`（8.66 MiB），待用户双击安装做最终交付前实机验签。
-6. **课程交付物④待导出**：`docs/REQUIREMENT.md` 与 `docs/DESIGN.md` 已定稿；剩余 4 大险种「标准体 + 非标体」共 8 份 17+4 PDF 报告样本待用户在实机软件中导出存档。
+- [x] **前置 · 数据清洗与双源融合**：683 → 677 条零冲突规则 + 13 病追问树 + 158 条同义词 + 88 条审计事件。
+- [x] **Milestone 1 · 工程脚手架 + SQLite 基座 + 确定性引擎**：Tauri 2 + Rust 8 表建库 + `src/core/` 领域层与核心单测。
+- [x] **Milestone 2 · 多模型配置中心 + 客户端闭环**：选品 → 混合问询/体检解析 → 确认卡 → 结论/科普/资料清单/咨询单导出。
+- [x] **Milestone 3 · 核保后台闭环 + 17+4 标准 PDF 报告**：4 栏工作台、AND/OR 规则编辑器与自测沙箱、Excel/JSON 热替换、人工复核与 17+4 打印。
+- [x] **Milestone 3.5 · 全站视觉重构与多轮细节打磨**：色盲检查图视觉语言、自定义纸面浮层、后台侧栏重心校准、多分辨率与 1024px 适配。
+- [x] **Milestone 4 · 模型中心升级、真 Key 实机联调、Windows `.exe` 出包与课程文档定稿**：
+  - [x] `/models` 拉取可搜索选模、温度留空与标准思考强度、老库无损迁移、远端烟酒过滤与癌症去重、右束支拆出转人工。
+  - [x] 真 API Key（关闭离线兜底）实机跑通官方 `体检报告.pdf`、高血压二级 + TI-RADS 4a、意外险怀孕并完成 Prompt 与引擎校准（75 项单测全绿）。
+  - [x] Windows NSIS 安装包构建完成：`UnderLens_0.1.0_x64-setup.exe`（8.66 MB）。
+  - [x] 课程交付物② [REQUIREMENT.md](./REQUIREMENT.md) 与交付物③ [DESIGN.md](./DESIGN.md) 定稿。
+  - [ ] 发起人验收 `.exe` 后打 Tag 发布至 GitHub Releases。
+  - [ ] 小组成员接棒：导出 4 大险种 8 份 17+4 PDF 报告样本（交付物④）、文档排版美化、答辩演练与后续自由精修（Android `.apk` 暂待）。

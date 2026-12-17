@@ -50,6 +50,17 @@ function primaryReference(refs: MedicalReference[]): { name: string; url: string
   return { name: names.join('；'), url: linked?.url || '' };
 }
 
+/** 追问树疾病的出处：沿用老师材料里的来源，再补上知识库里校验过的可点开链接 */
+export function mergeTreeReferences(tree: DiseaseTreeRecord, kbRefs: MedicalReference[] = []): MedicalReference[] {
+  if (kbRefs.some((r) => r.name === tree.authority_source)) return kbRefs;
+  return [
+    tree.authority_url
+      ? { name: tree.authority_source, url: tree.authority_url, link_type: 'record' }
+      : { name: tree.authority_source },
+    ...kbRefs,
+  ];
+}
+
 /**
  * 评估单条规则（同时支持 AND 条件组 + OR 条件组，供核保引擎与 Slide 33 规则自测复用）
  */
@@ -360,17 +371,9 @@ export function evaluateUnderwriting(params: {
     const tRec = treeIndex.get(key);
     const kb = findKnowledgeEntry(key);
     if (tRec) {
-      // 追问树疾病：正文与资料清单沿用老师作业材料，出处补上知识库里校验过的可点开链接
+      // 追问树疾病：正文与资料清单沿用老师作业材料
       addedPop.add(key);
-      const kbRefs = kb?.references || [];
-      const references: MedicalReference[] = kbRefs.some((r) => r.name === tRec.authority_source)
-        ? kbRefs
-        : [
-            tRec.authority_url
-              ? { name: tRec.authority_source, url: tRec.authority_url, link_type: 'record' }
-              : { name: tRec.authority_source },
-            ...kbRefs,
-          ];
+      const references = mergeTreeReferences(tRec, kb?.references);
       const primary = primaryReference(references);
       popCards.push({
         diseaseName: tRec.name,

@@ -1,5 +1,6 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useMemo, useState, type ReactNode, type Ref } from 'react';
 import { X } from 'lucide-react';
+import { findTopic, type KnowledgeTopic } from '@/core/knowledgeBase';
 import {
   calculateBmi,
   calculateHypertensionGrade,
@@ -8,10 +9,13 @@ import {
 } from '@/core/normalizer';
 import type { CustomerFacts } from '@/core/types';
 import { listFactSlots } from './client/factSlots';
+import { TopicDrawer } from './knowledge/TopicDrawer';
 import { SelectMenu } from './ui/SelectMenu';
 
 interface FactsConfirmationCardProps {
   facts: CustomerFacts;
+  /** 医学科普，登记的疾病能对上时可以当场点开看 */
+  topics: KnowledgeTopic[];
   readyHighlight: boolean;
   confirmButtonRef?: Ref<HTMLButtonElement>;
   onChange: (nextFacts: CustomerFacts) => void;
@@ -101,6 +105,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 
 export function FactsConfirmationCard({
   facts,
+  topics,
   readyHighlight,
   confirmButtonRef,
   onChange,
@@ -109,6 +114,12 @@ export function FactsConfirmationCard({
 }: FactsConfirmationCardProps) {
   const [newDiseaseInput, setNewDiseaseInput] = useState('');
   const norm = normalizeCustomerFacts(facts);
+  const [openTopic, setOpenTopic] = useState<KnowledgeTopic | null>(null);
+  const diseaseKey = norm.diseases.join('、');
+  const explainable = useMemo(
+    () => [...new Set(diseaseKey.split('、').flatMap((d) => (d ? findTopic(topics, d) ?? [] : [])))],
+    [diseaseKey, topics]
+  );
   const autoBmi = norm.bmi ?? calculateBmi(norm.heightCm, norm.weightKg);
   const autoBpGrade =
     norm.diseaseGrade ?? calculateHypertensionGrade(norm.systolicBp, norm.diastolicBp);
@@ -231,6 +242,15 @@ export function FactsConfirmationCard({
                 </li>
               ))}
             </ul>
+          )}
+          {explainable.length > 0 && (
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-note">
+              {explainable.map((t) => (
+                <button key={t.name} type="button" onClick={() => setOpenTopic(t)} className="link">
+                  {t.name}是什么
+                </button>
+              ))}
+            </p>
           )}
           <div className="flex items-end gap-4">
             <input
@@ -407,6 +427,8 @@ export function FactsConfirmationCard({
           结论 100% 由本地规则引擎算出，大模型不参与裁决
         </p>
       </div>
+
+      {openTopic && <TopicDrawer topic={openTopic} onClose={() => setOpenTopic(null)} />}
     </aside>
   );
 }

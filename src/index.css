@@ -1267,6 +1267,213 @@
     }
   }
 
+  /* ---------- 医学科普：和选品、问询共用一张图 ---------- */
+  .stage[data-stage="read"] .stage-field {
+    clip-path: inset(0 0 0 var(--split));
+  }
+
+  /* 翻开一篇后，图缩到右栏上半部，下半部留给资料清单 */
+  .stage[data-stage="read"] .stage-plate {
+    translate: calc((50vw + var(--split-vw) / 2) - 68.5vw) calc(var(--header) + var(--lore-plate) / 2 - 52.5vh);
+    scale: calc(var(--lore-scale));
+  }
+
+  .stage[data-stage="read"] {
+    --split-vw: 61vw;
+    --lore-scale: 0.4;
+    --lore-plate: calc(min(104vh, 66vw) * var(--lore-scale));
+  }
+
+  .lore-browse {
+    position: absolute;
+    top: var(--header);
+    bottom: 0;
+    left: var(--gutter);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: calc(34vw - var(--gutter) + 20 * var(--u));
+    padding: 2.4vh 0 0;
+  }
+
+  .lore-title {
+    font-size: min(8.4vh, 5.8vw);
+  }
+
+  .lore-intro {
+    max-width: 24em;
+    margin-top: 1.8vh;
+    font-size: max(calc(14 * var(--u)), min(1.7vh, 21px));
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  .lore-search {
+    margin-top: 1.6vh;
+
+    & .inp {
+      border-color: var(--ink-2);
+
+      &:focus {
+        border-color: var(--color-ink);
+      }
+    }
+  }
+
+  .lore-filters {
+    margin-top: 1.4vh;
+    font-size: var(--text-note);
+  }
+
+  .lore-list {
+    flex: 1;
+    min-height: 0;
+    margin: 1vh 0 0 calc(-6 * var(--u));
+    padding: 0 0 3vh;
+    overflow-y: auto;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  }
+
+  .lore-item {
+    font-size: max(calc(15.5 * var(--u)), min(2.35vh, 2vw, 32px));
+  }
+
+  .lore-read {
+    position: absolute;
+    top: var(--header);
+    bottom: 0;
+    left: var(--gutter);
+    z-index: 1;
+    width: calc(var(--split) - var(--gutter) - 24 * var(--u));
+    padding: 2.4vh calc(32 * var(--u)) 0 0;
+    overflow-y: auto;
+  }
+
+  .lore-name {
+    margin-top: 2.4vh;
+    font-size: min(7.6vh, 5vw);
+    outline: none;
+  }
+
+  .topic-lead {
+    max-width: 30em;
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 2.6vh, 32px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.6;
+    text-wrap: pretty;
+
+    & strong {
+      font-weight: 900;
+    }
+  }
+
+  /* 纸上的条目：一行一条横线，不用圆点，圆点留给能按的和数据 */
+  .topic-points {
+    max-width: 42em;
+
+    & li {
+      padding: calc(9 * var(--u)) 0;
+      border-bottom: 1px solid var(--line);
+      line-height: 1.65;
+    }
+  }
+
+  .lore-side {
+    position: absolute;
+    top: calc(var(--header) + var(--lore-plate) + 2.4vh);
+    right: calc(var(--gutter) * 0.8);
+    bottom: 0;
+    left: calc(var(--split) + 44 * var(--u));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lore-side-scroll {
+    flex: 1;
+    min-height: 0;
+    margin-right: calc(-14 * var(--u));
+    padding-right: calc(14 * var(--u));
+    padding-bottom: calc(20 * var(--u));
+    overflow-y: auto;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  }
+
+  /* 后台的医学知识库：左边目录跟着走，右边正文随页面滚动 */
+  .lore-desk {
+    display: grid;
+    grid-template-columns: calc(212 * var(--u)) minmax(0, calc(1040 * var(--u)));
+    gap: clamp(28px, 4vw, 72px);
+    align-items: start;
+  }
+
+  .lore-index {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--header) - 4vh);
+  }
+
+  .lore-index-list {
+    flex: 1;
+    min-height: 0;
+    margin-top: calc(10 * var(--u));
+    padding: 0 calc(8 * var(--u)) calc(24 * var(--u)) calc(4 * var(--u));
+    overflow-y: auto;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  }
+
+  .lore-index-item {
+    white-space: normal;
+    text-align: left;
+  }
+
+  .lore-script-card {
+    container-type: inline-size;
+    padding: calc(28 * var(--u)) clamp(20px, 2.4vw, 40px);
+  }
+
+  .lore-script {
+    & > div {
+      display: grid;
+      grid-template-columns: calc(112 * var(--u)) minmax(0, 1fr);
+      gap: calc(18 * var(--u));
+      padding: calc(14 * var(--u)) 0;
+      border-top: 1px solid var(--line);
+    }
+
+    & dt {
+      color: var(--ink-2);
+      line-height: 1.85;
+    }
+
+    & dd {
+      max-width: 40em;
+      margin: 0;
+      font-size: var(--text-lede);
+      line-height: 1.85;
+      text-wrap: pretty;
+    }
+  }
+
+  /* 纸面很窄（小窗口加大字）时，小标题放到正文上面 */
+  @container (max-width: 480px) {
+    .lore-script > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  .lore-more > summary {
+    width: fit-content;
+    cursor: pointer;
+    font-size: var(--text-sub);
+    font-weight: 600;
+  }
+
   /* ---------- 顶栏与核保工作台 ---------- */
   .topbar {
     position: absolute;
@@ -1320,7 +1527,13 @@
   }
 
   .topbar[data-view="admin"] .topbar-elder {
+    flex-shrink: 0;
     margin-left: auto;
+  }
+
+  .topbar[data-view="admin"] nav {
+    flex-shrink: 0;
+    margin-right: calc(20 * var(--u));
   }
 
   /* 桌面端无边框融合标题栏：整条顶栏空白区可直接拖拽与双击最大化 */

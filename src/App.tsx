@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AdminWorkspace, type AdminTabKey } from '@/components/admin/AdminWorkspace';
 import { ClientWorkspace } from '@/components/ClientWorkspace';
+import { ScienceWorkspace } from '@/components/knowledge/ScienceWorkspace';
 import { ProviderSwitchDrawer } from '@/components/ProviderSwitchDrawer';
 import { WindowControls } from '@/components/ui/WindowControls';
 import type {
@@ -68,7 +69,7 @@ const DEFAULT_SALES_CARD: SalesCardConfig = {
 
 export default function App() {
   const [data, setData] = useState<BootstrapData | null>(null);
-  const [view, setView] = useState<'client' | 'admin'>('client');
+  const [view, setView] = useState<'client' | 'science' | 'admin'>('client');
   const [adminInitialTab, setAdminInitialTab] = useState<AdminTabKey>('overview');
   const [adminMountKey, setAdminMountKey] = useState(0);
   const [providerDrawerOpen, setProviderDrawerOpen] = useState(false);
@@ -297,6 +298,7 @@ export default function App() {
 
   const navItems = [
     { key: 'client', label: '预核保', count: 0 },
+    { key: 'science', label: '医学科普', count: 0 },
     { key: 'admin', label: '核保工作台', count: data?.cases.length ?? 0 },
   ] as const;
 
@@ -313,7 +315,7 @@ export default function App() {
         <div data-tauri-drag-region={isTauri ? '' : undefined} className="topbar-brand">
           核镜
         </div>
-        <nav aria-label="工作台切换" className="pointer-events-auto flex items-center gap-[calc(32*var(--u))]">
+        <nav aria-label="工作台切换" className="pointer-events-auto flex items-center gap-[min(calc(32*var(--u)),2.2vw)]">
           {navItems.map((item) => (
             <button
               key={item.key}
@@ -365,22 +367,28 @@ export default function App() {
           </div>
         ) : !data ? (
           <p className="px-[var(--gutter)] pt-[24vh] text-[var(--ink-2)]">正在打开本机规则库…</p>
-        ) : view === 'client' ? (
-          <ClientWorkspace
-            products={data.products}
-            rules={data.rules}
-            diseaseTrees={data.diseaseTrees}
-            activeChatProvider={activeChatProvider}
-            activeVisionProvider={activeVisionProvider}
-            offlineFallbackEnabled={offlineFallbackEnabled}
-            salesCard={salesCard}
-            onSaveSalesCard={handleSaveSalesCard}
-            onCaseCreated={handleCaseCreated}
-            onJumpToAdminCases={jumpToAdminCases}
-            asrModel={asrModel}
-            voiceConsent={voiceConsent}
-            onGrantVoiceConsent={() => handleUpdateSettings({ voice_consent: 'true' })}
-          />
+        ) : view !== 'admin' ? (
+          <>
+            {/* 看科普时只把问询藏起来，不卸载：回来后对话和已填的信息都还在 */}
+            <div className={view === 'client' ? 'h-full' : 'invisible absolute inset-0'} inert={view !== 'client'}>
+              <ClientWorkspace
+                products={data.products}
+                rules={data.rules}
+                diseaseTrees={data.diseaseTrees}
+                activeChatProvider={activeChatProvider}
+                activeVisionProvider={activeVisionProvider}
+                offlineFallbackEnabled={offlineFallbackEnabled}
+                salesCard={salesCard}
+                onSaveSalesCard={handleSaveSalesCard}
+                onCaseCreated={handleCaseCreated}
+                onJumpToAdminCases={jumpToAdminCases}
+                asrModel={asrModel}
+                voiceConsent={voiceConsent}
+                onGrantVoiceConsent={() => handleUpdateSettings({ voice_consent: 'true' })}
+              />
+            </div>
+            {view === 'science' && <ScienceWorkspace diseaseTrees={data.diseaseTrees} salesCard={salesCard} />}
+          </>
         ) : (
           <AdminWorkspace
             key={adminMountKey}
@@ -390,6 +398,7 @@ export default function App() {
             products={data.products}
             diseaseTrees={data.diseaseTrees}
             cases={data.cases}
+            salesCard={salesCard}
             ruleChangeLog={parseRuleChangeLog(data.settings[RULE_CHANGE_LOG_KEY])}
             onSaveRule={handleSaveRule}
             onToggleRule={handleToggleRule}

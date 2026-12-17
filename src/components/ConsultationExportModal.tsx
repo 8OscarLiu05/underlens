@@ -150,10 +150,16 @@ export function ConsultationExportModal({
       label: `医学科普（${decision.popCards.length} 篇）`,
       checked: includePopCards,
       onChange: setIncludePopCards,
+      empty: decision.popCards.length === 0,
     },
-    { label: '要准备的资料', checked: includeDocList, onChange: setIncludeDocList },
+    {
+      label: '要准备的资料',
+      checked: includeDocList,
+      onChange: setIncludeDocList,
+      empty: decision.requiredDocsSummary.length === 0,
+    },
     { label: '附上我的名片', checked: includeSalesCard, onChange: setIncludeSalesCard },
-  ];
+  ].filter((opt) => !opt.empty); // 客户没有疾病时没有科普和资料可附，不摆空选项
 
   const cardFields: Array<{ key: keyof SalesCardConfig; label: string }> = [
     { key: 'name', label: '姓名' },

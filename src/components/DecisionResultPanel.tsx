@@ -4,6 +4,7 @@ import { customerRuleDescription, customerRuleTitle, explainDecisionForCustomer 
 import { isSpeechSynthesisSupported, speak, stopSpeaking } from '@/services/voice';
 import type { UnderwritingCaseRecord, UnderwritingDecision } from '@/core/types';
 import { ConclusionBadge } from './ConclusionBadge';
+import { ReferenceList } from './knowledge/ReferenceList';
 
 interface DecisionResultPanelProps {
   productName: string;
@@ -310,30 +311,9 @@ export function DecisionResultPanel({
                     </p>
                   )}
                   {card.references && card.references.length > 0 ? (
-                    <ul className="mt-3 space-y-1 text-note text-[var(--ink-2)]">
-                      {card.references.map((ref) => (
-                        <li key={ref.name} className="flex flex-wrap items-baseline gap-x-3">
-                          <span>
-                            {ref.link_type === 'article' ? '科普出处' : '相关指南'}：{ref.name}
-                            {ref.reviewed && `（${ref.reviewed.replace('-', ' 年 ').replace(' 0', ' ')} 月更新）`}
-                          </span>
-                          {ref.url && (
-                            <a
-                              href={ref.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="link inline-flex items-center gap-0.5 text-ink"
-                            >
-                              {ref.link_type === 'article' ? '查看原文' : '查看题录'}
-                              <ArrowUpRight className="size-4" strokeWidth={1.8} />
-                            </a>
-                          )}
-                        </li>
-                      ))}
-                      <li>
-                        出处核对日期：{card.updatedAt}。相关指南只核对了名称与刊期，供进一步查阅。
-                      </li>
-                    </ul>
+                    <div className="mt-3">
+                      <ReferenceList references={card.references} checkedAt={card.updatedAt} />
+                    </div>
                   ) : (
                     <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note text-[var(--ink-2)]">
                       <span>参考来源：{card.authoritySource}</span>

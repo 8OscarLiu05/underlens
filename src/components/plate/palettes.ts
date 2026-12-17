@@ -46,6 +46,22 @@ const FERN: PlatePalette = {
   sealInk: '#381530',
 };
 
+const MIST: PlatePalette = {
+  ground: '#CCD8E1',
+  field: ['#8FAEC4', '#A3BED0', '#B5CBDA', '#7F9FB8', '#9CB6C9', '#AEC4D3'],
+  figure: ['#8F3B14', '#A94A1C', '#772E0D', '#C05E2C', '#9C421A'],
+};
+const LAGOON: PlatePalette = {
+  ground: '#C5DAD5',
+  field: ['#86B3AA', '#9BC2BA', '#AFCFC8', '#76A69C', '#92BAB1', '#A5C8C0'],
+  figure: ['#6B1F4A', '#85305E', '#551539', '#9C4674', '#772650'],
+};
+const REED: PlatePalette = {
+  ground: '#DCD9B8',
+  field: ['#B9B67C', '#C6C391', '#D1CEA4', '#ABA86C', '#BFBC88', '#CBC89B'],
+  figure: ['#2B3A6B', '#3D4E84', '#1F2B54', '#56679C', '#344578'],
+};
+
 const PRODUCT_PLATES: Record<string, { glyph: string; palette: PlatePalette }> = {
   'LIFE-004': { glyph: '家', palette: SAGE },
   'HEALTH-001': { glyph: '安', palette: APRICOT },
@@ -68,6 +84,23 @@ export function getProductPlate(product: ProductRecord): { glyph: string; palett
   if (preset) return preset;
   const firstHan = /\p{Script=Han}/u.exec(product.name)?.[0];
   return { glyph: firstHan ?? '保', palette: TYPE_PALETTES[product.productType] ?? FERN };
+}
+
+/** 医学科普按身体系统分色，键与 core/knowledgeBase 的 KNOWLEDGE_SYSTEMS 对应 */
+const KNOWLEDGE_PALETTES: Record<string, PlatePalette> = {
+  heart: ROSE,
+  metabolism: APRICOT,
+  digestive: MUSTARD,
+  lung: MIST,
+  kidney: LAGOON,
+  women: MAUVE,
+  blood: SAGE,
+  mind: FERN,
+  body: REED,
+};
+
+export function getKnowledgePalette(systemKey: string): PlatePalette {
+  return KNOWLEDGE_PALETTES[systemKey] ?? FERN;
 }
 
 export interface ConclusionPlate {
@@ -139,10 +172,11 @@ export function getConclusionPlate(conclusion: string): ConclusionPlate {
   return CONCLUSION_PLATES[conclusion] ?? CONCLUSION_PLATES['转人工'];
 }
 
-/** 后台四个栏目各占一种底色 */
+/** 后台五个栏目各占一种底色 */
 export const ADMIN_GROUNDS = {
   overview: SAGE.ground,
   rules: MUSTARD.ground,
   products: MAUVE.ground,
   cases: APRICOT.ground,
+  knowledge: MIST.ground,
 } as const;

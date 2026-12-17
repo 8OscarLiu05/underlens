@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffFacts } from '@/core/caseAudit';
 import { evaluateUnderwriting } from '@/core/engine';
+import { buildKnowledgeTopics } from '@/core/knowledgeBase';
 import { buildUnderwritingCaseRecord, formatLocalDateTime } from '@/core/reportContract';
 import { OFFICIAL_EXAM_REPORT_TRUTH } from '@/core/seedData';
 import {
@@ -590,6 +591,7 @@ export function ClientWorkspace({
   const verdictPlate = decision ? getConclusionPlate(decision.finalConclusion) : null;
   const palette = stage === 'verdict' && verdictPlate ? verdictPlate.palette : productPlate.palette;
 
+  const topics = useMemo(() => buildKnowledgeTopics(diseaseTrees), [diseaseTrees]);
   const slots = listFactSlots(facts);
   const knownCount = slots.filter((s) => s.known).length;
   const countRules = (productType: string) =>
@@ -678,6 +680,7 @@ export function ClientWorkspace({
           />
           <FactsConfirmationCard
             facts={facts}
+            topics={topics}
             readyHighlight={machineState.stage === 'ready_to_confirm'}
             confirmButtonRef={confirmButtonRef}
             onChange={setFacts}

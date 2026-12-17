@@ -5,15 +5,17 @@ import type {
   DiseaseTreeRecord,
   ProductRecord,
   RuleRecord,
+  SalesCardConfig,
   UnderwritingCaseRecord,
 } from '@/core/types';
 import { ADMIN_GROUNDS } from '../plate/palettes';
 import { AdminOverview } from './AdminOverview';
 import { CaseReviewView } from './CaseReviewView';
+import { KnowledgeView } from './KnowledgeView';
 import { ProductManagerView } from './ProductManagerView';
 import { RuleLibraryView, type RuleLibrarySeed } from './RuleLibraryView';
 
-export type AdminTabKey = 'overview' | 'rules' | 'products' | 'cases';
+export type AdminTabKey = 'overview' | 'rules' | 'products' | 'cases' | 'knowledge';
 
 interface AdminWorkspaceProps {
   initialTab?: AdminTabKey;
@@ -23,6 +25,7 @@ interface AdminWorkspaceProps {
   diseaseTrees: DiseaseTreeRecord[];
   cases: UnderwritingCaseRecord[];
   ruleChangeLog?: RuleChangeEntry[];
+  salesCard: SalesCardConfig;
   onSaveRule: (rule: RuleRecord) => Promise<void>;
   onToggleRule: (ruleCode: string, enabled: boolean) => Promise<void>;
   onDeleteRule: (ruleCode: string) => Promise<void>;
@@ -40,6 +43,7 @@ const NAV_ITEMS: Array<{ key: AdminTabKey; label: string }> = [
   { key: 'rules', label: '规则库' },
   { key: 'products', label: '产品管理' },
   { key: 'cases', label: '核保结论管理' },
+  { key: 'knowledge', label: '医学知识库' },
 ];
 
 export function AdminWorkspace(props: AdminWorkspaceProps) {
@@ -65,7 +69,7 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
         className="rail field-to-rail no-print"
         style={{ backgroundColor: ADMIN_GROUNDS[tab] }}
       />
-      {/* 左侧 4 栏核保后台导航（对齐 Slide 32 / 34） */}
+      {/* 左侧核保后台导航（前 4 栏对齐 Slide 32 / 34） */}
       <aside className="rail-nav no-print">
         <nav aria-label="核保工作台栏目" className="flex flex-col items-start gap-2.5 text-item">
           {NAV_ITEMS.map((item) => (
@@ -137,6 +141,15 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
             onClearInitialCase={() => setJumpCaseNo(null)}
             onUpdateReview={props.onUpdateCaseReview}
             onDeleteCase={props.onDeleteCase}
+          />
+        )}
+
+        {tab === 'knowledge' && (
+          <KnowledgeView
+            rules={props.rules}
+            diseaseTrees={props.diseaseTrees}
+            salesCard={props.salesCard}
+            onOpenRules={openRules}
           />
         )}
       </div>

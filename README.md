@@ -1,7 +1,7 @@
 # 核镜（UnderLens）— 智能预核保工作台
 
 > 《保险运营程序设计与实践》模块 3 · Vibe Coding 实践项目（瑞泰人寿保险有限公司命题）  
-> **当前阶段**：v1.2（2026-12-16）。核保逻辑、核保报告与首页的针对性优化已完成，另新增医学科普与医学知识库页面，前端 204 项测试全部通过；免安装网页版可直接运行。已打包的 `.exe` 为 v0.1.0，不含 v1.1、v1.2，需在装有 Rust 的电脑上重新打包；Android `.apk` 未做。  
+> **当前阶段**：v1.2.0（2026-12-16）。核保逻辑、17+4 核保报告（含可选审核补充开关）与首页的针对性优化已完成，新增医学科普与医学知识库页面、防癌险及 16 条扩展规则，前后端 211 项测试（Vitest 205 + Cargo 6）全部通过；Windows 桌面端安装程序 `UnderLens_1.2.0_x64-setup.exe`（8.71 MiB）与免安装网页版均已就绪，Android `.apk` 未做。  
 > **组员接手请先读**：[docs/PLAN.md](./docs/PLAN.md)（纯组内工程交接与现状快照手册，含换机上手步骤、完整业务口径、代码地图与待接棒清单，**不作为提交给老师的交付物**）。
 
 ---
@@ -63,7 +63,7 @@ python scripts/build_test_pack.py
 python scripts/build_fonts.py
 
 # 7. 打包 Windows 独立安装程序 (.exe)
-#    产出：src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe（8.67 MB）
+#    产出：src-tauri/target/release/bundle/nsis/UnderLens_1.2.0_x64-setup.exe（8.71 MiB）
 #    注：Android .apk 暂待，当前未打包
 npm run tauri:build
 ```

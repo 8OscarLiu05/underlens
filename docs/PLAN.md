@@ -10,7 +10,7 @@
 ## 1. 给接棒组员的一页速览（项目现状快照）
 
 ### 1.1 项目现在做到哪了？
-> 本节是 12 月 14 日交接时的快照，之后的变化见本节末尾的 C（v1.1）与 D（v1.2）：现在是 6 款产品、693 条规则、21 棵追问树、19 套 205 项前端测试 + 6 项 Rust 测试；已打包的 `.exe` 仍是 v0.1.0，待合入 v1.2 后重新打包。
+> 本节是 12 月 14 日交接时的快照，之后的变化见本节末尾的 C（v1.1）与 D（v1.2）：现在是 6 款产品、693 条规则、21 棵追问树、19 套 205 项前端测试 + 6 项 Rust 测试；Windows 新基线安装包已升级并重新打包为 `UnderLens_1.2.0_x64-setup.exe`（8.71 MiB，对应 `v1.2.0` Tag）。
 
 截至 **2026-12-14**，本项目的主干开发、视觉体系重做、真 API Key 实机联调、Windows 安装包打包与课程核心文档初版已全部完成并收敛至单分支 `main`（整体进度约 **95%**）：
 
@@ -61,11 +61,11 @@
 #### D. 2026-12-16 针对性优化已完成（v1.2）
 
 - 已完成：核保覆盖判断与转人工原因、核保报告审核补充内容、首页产品名称、客户更正与口语识别、大模型返回内容白名单、5 险种 10 份样例报告、测试记录。详见 [CHANGE_LOG.md](./CHANGE_LOG.md) 与 [DESIGN.md §9](./DESIGN.md)。
-- **还要做**：填好密钥后跑 `scripts/eval_extraction.ts -- --llm` 得到大模型抽取准确率；在装有 Rust 的电脑上重新打包桌面版；真人测试语音与朗读。
+- **还要做**：填好密钥后跑 `scripts/eval_extraction.ts -- --llm` 得到大模型抽取准确率；真人实测桌面版语音与朗读（Windows `v1.2.0` 安装包已于 2026-12-16 重新打包完成）。
 
 #### C. 2026-12-14 接棒升级已完成（v1.1）
 - 已完成：同病种规则冲突消解、医学知识库（42 种 + 出处联网校验）、8 棵高频病追问树与通用追问模板、16 条补充规则与防癌险产品、规则修改记录、结论页“说人话”、大字模式、职业点选、语音输入与朗读、国产模型（阿里云百炼）接入与看图模型实测选型。详见 [CHANGE_LOG.md](./CHANGE_LOG.md) 与 [DESIGN.md §8](./DESIGN.md)。
-- **仍需在装有 Rust 的电脑上补做**：`cargo check`、`cargo test --lib` 已于 2026-12-16 PR #1 评审补跑全绿（6/6），且 `db.rs` 已升级为启动自动同步全部 21 棵追问树（老库权威出处同步刷新）；剩余 `npm run tauri:build` 重新打包新版安装程序，并实测桌面版麦克风授权与朗读。
+- **Rust 端补跑与打包结果**：`cargo check`、`cargo test --lib`（6/6）与 `npm run tauri:build`（`UnderLens_1.2.0_x64-setup.exe`，8.71 MiB）已于 2026-12-16 全部完成，且 `db.rs` 已升级为启动自动同步全部 21 棵追问树（老库权威出处同步刷新）；剩余项仅真人实测桌面版麦克风授权与朗读。
 - **推荐模型配置**：在「接入模型」里选「阿里云百炼 / 通义千问」，对话模型 `qwen3.8-flash`、看报告模型 `qwen3.8-max`、思考强度设为“关闭”；语音模型留空即默认 `qwen3-asr-flash`。
 
 ---
@@ -101,7 +101,7 @@ npm run build
 Set-Location src-tauri; cargo check; cargo test --lib; Set-Location ..
 
 # 5. 打包 Windows 独立安装程序 (.exe)
-#    产出位于 src-tauri/target/release/bundle/nsis/UnderLens_0.1.0_x64-setup.exe
+#    产出位于 src-tauri/target/release/bundle/nsis/UnderLens_1.2.0_x64-setup.exe
 npm run tauri:build
 
 # 6. 重跑规则清洗脚本（只读读取上级目录课程原始 Excel，平时无需运行）

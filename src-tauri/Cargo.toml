@@ -1,6 +1,6 @@
 [package]
 name = "underlens"
-version = "0.1.0"
+version = "1.2.0"
 description = "核镜（UnderLens）— 智能预核保工作台"
 authors = ["UnderLens Team"]
 edition = "2021"

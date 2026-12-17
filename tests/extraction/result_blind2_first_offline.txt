@@ -1,0 +1,40 @@
+抽取方式：本地离线抽取；用例 25 条
+合计 63/77 = 81.8%
+blind2 组 63/77 = 81.8%
+
+按字段：
+  age                      5/7 = 71.4%
+  gender                   4/6 = 66.7%
+  occupationClass          7/7 = 100.0%
+  heightCm                 6/6 = 100.0%
+  weightKg                 6/7 = 85.7%
+  smoking                  4/4 = 100.0%
+  drinking                 2/4 = 50.0%
+  hasMedicalHistory        1/4 = 25.0%
+  onMedication             2/3 = 66.7%
+  hasComplications         1/1 = 100.0%
+  systolicBp               3/3 = 100.0%
+  diastolicBp              3/3 = 100.0%
+  fastingGlucose           2/2 = 100.0%
+  tiRadsGrade              1/1 = 100.0%
+  noduleMaxDiameterMm      0/1 = 0.0%
+  diseaseSeverity          1/1 = 100.0%
+  diagnosisYears           1/1 = 100.0%
+  isPregnant               1/1 = 100.0%
+  diseases                 13/15 = 86.7%
+
+抽错的：
+  C01【一句话说全】hasMedicalHistory：应为 false，抽到 （无）
+  C02【一句话说全】drinking：应为 否，抽到 （无）
+  C03【一句话说全】gender：应为 女，抽到 （无）
+  C04【口语数字】age：应为 43，抽到 40
+  C04【口语数字】weightKg：应为 85，抽到 170
+  C06【口语数字】age：应为 70，抽到 （无）
+  C08【否定】hasMedicalHistory：应为 false，抽到 （无）
+  C10【家人病史】hasMedicalHistory：应为 false，抽到 true
+  C10【家人病史】diseases：应为 （无），抽到 除甲癌外的恶性肿瘤
+  C15【疾病指标】noduleMaxDiameterMm：应为 5，抽到 4
+  C16【疾病指标】diseases：应为 （无），抽到 糖尿病
+  C18【用药】onMedication：应为 是，抽到 （无）
+  C23【怀孕】gender：应为 女，抽到 （无）
+  C24【逐句回答】drinking：应为 是，抽到 （无）

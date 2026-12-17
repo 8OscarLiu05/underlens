@@ -1,0 +1,46 @@
+抽取方式：本地离线抽取；用例 30 条
+合计 88/105 = 83.8%
+blind3 组 88/105 = 83.8%
+
+按字段：
+  age                      8/9 = 88.9%
+  gender                   7/8 = 87.5%
+  occupationClass          7/8 = 87.5%
+  heightCm                 7/8 = 87.5%
+  weightKg                 8/8 = 100.0%
+  smoking                  5/6 = 83.3%
+  drinking                 6/7 = 85.7%
+  hasMedicalHistory        2/4 = 50.0%
+  onMedication             4/5 = 80.0%
+  hasComplications         1/1 = 100.0%
+  systolicBp               3/4 = 75.0%
+  diastolicBp              3/4 = 75.0%
+  fastingGlucose           2/2 = 100.0%
+  tiRadsGrade              2/2 = 100.0%
+  noduleMaxDiameterMm      2/2 = 100.0%
+  hbvStatus                1/1 = 100.0%
+  liverFunctionNormal      1/1 = 100.0%
+  diseaseSeverity          1/1 = 100.0%
+  diagnosisYears           1/2 = 50.0%
+  isPregnant               1/1 = 100.0%
+  pregnancyComplications   1/1 = 100.0%
+  diseases                 15/20 = 75.0%
+
+抽错的：
+  E01【一句话说全】hasMedicalHistory：应为 false，抽到 （无）
+  E03【一句话说全】gender：应为 女，抽到 （无）
+  E04【一句话说全】heightCm：应为 164，抽到 （无）
+  E05【口语数字】age：应为 50，抽到 （无）
+  E06【口语数字】systolicBp：应为 158，抽到 （无）
+  E06【口语数字】diastolicBp：应为 97，抽到 （无）
+  E12【家人病史】diseases：应为 （无），抽到 高血压
+  E13【家人病史】hasMedicalHistory：应为 false，抽到 true
+  E13【家人病史】diseases：应为 （无），抽到 甲状腺功能亢进
+  E15【更正】diseases：应为 （无），抽到 冠心病
+  E16【更正】drinking：应为 是，抽到 否
+  E18【疾病指标】diseases：应为 甲状腺结节，抽到 （无）
+  E18【疾病指标】diseases：应为 （无），抽到 右叶结节
+  E22【用药】occupationClass：应为 （无），抽到 3
+  E22【用药】onMedication：应为 否，抽到 （无）
+  E23【用药】diagnosisYears：应为 6，抽到 0
+  E29【逐句回答】smoking：应为 是，抽到 （无）

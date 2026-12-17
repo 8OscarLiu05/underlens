@@ -45,3 +45,7 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
+
+# 测试包：老师给的体检报告样本与生成的表格不进仓库
+scripts/testpack/materials/
+scripts/testpack/*.xlsx

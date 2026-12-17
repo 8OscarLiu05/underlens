@@ -1,0 +1,34 @@
+抽取方式：本地离线抽取；用例 132 条
+合计 412/413 = 99.8%
+dev 组 94/94 = 100.0%
+holdout 组 68/68 = 100.0%
+blind 组 75/76 = 98.7%
+blind2 组 75/75 = 100.0%
+blind3 组 100/100 = 100.0%
+
+按字段：
+  age                      38/38 = 100.0%
+  gender                   34/35 = 97.1%
+  occupationClass          36/36 = 100.0%
+  heightCm                 33/33 = 100.0%
+  weightKg                 33/33 = 100.0%
+  smoking                  27/27 = 100.0%
+  drinking                 27/27 = 100.0%
+  hasMedicalHistory        17/17 = 100.0%
+  onMedication             19/19 = 100.0%
+  hasComplications         6/6 = 100.0%
+  systolicBp               15/15 = 100.0%
+  diastolicBp              15/15 = 100.0%
+  fastingGlucose           7/7 = 100.0%
+  tiRadsGrade              6/6 = 100.0%
+  noduleMaxDiameterMm      6/6 = 100.0%
+  hbvStatus                3/3 = 100.0%
+  liverFunctionNormal      3/3 = 100.0%
+  diseaseSeverity          4/4 = 100.0%
+  diagnosisYears           6/6 = 100.0%
+  isPregnant               4/4 = 100.0%
+  pregnancyComplications   2/2 = 100.0%
+  diseases                 71/71 = 100.0%
+
+抽错的：
+  B25【怀孕】gender：应为 （无），抽到 女

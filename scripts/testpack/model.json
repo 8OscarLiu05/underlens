@@ -1,0 +1,7 @@
+{
+  "version": "2026-12-15.1",
+  "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "chatModel": "qwen3.8-flash",
+  "visionModel": "qwen3.8-max",
+  "asrModel": "qwen3-asr-flash"
+}

@@ -1,0 +1,1921 @@
+{
+ "说明": "关键字段抽取评测集。对话和标准答案都由 AI 助手（Claude）按字面意思编写，先写答案、后运行，尚未经小组成员人工复核。dev、holdout、blind 三组的错题都已看过并据此修复，只作回归；blind2 组在全部修复完成后另写，首次运行成绩单独保存；之后修复了其中会写入错误信息的几处，修复后的成绩只作回归，不作为准确率。blind3 组在前两组的错误都修复后另写，首次运行成绩为目前最新的准确率；之后又修复了其中会记错的几处，修复后的成绩同样只作回归。turns 为同一客户依次说的话，expect 为全部说完后应得到的要素。",
+ "cases": [
+  {
+   "id": "D01",
+   "set": "dev",
+   "group": "一句话说全",
+   "turns": [
+    "我今年35岁，男的，在公司做会计，身高175，体重70公斤，不抽烟，偶尔喝点酒，身体没什么毛病"
+   ],
+   "expect": {
+    "age": 35,
+    "gender": "男",
+    "occupationClass": 1,
+    "heightCm": 175,
+    "weightKg": 70,
+    "smoking": "否",
+    "drinking": "是",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "D02",
+   "set": "dev",
+   "group": "一句话说全",
+   "turns": [
+    "女，42岁，小学老师，一米六二，55公斤，烟酒都不沾，没有病史"
+   ],
+   "expect": {
+    "age": 42,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 162,
+    "weightKg": 55,
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "D03",
+   "set": "dev",
+   "group": "一句话说全",
+   "turns": [
+    "50岁男性，出租车司机，178cm，85kg，抽烟，喝酒，有高血压，血压160/95，吃药控制"
+   ],
+   "expect": {
+    "age": 50,
+    "gender": "男",
+    "occupationClass": 4,
+    "heightCm": 178,
+    "weightKg": 85,
+    "smoking": "是",
+    "drinking": "是",
+    "diseases": [
+     "高血压"
+    ],
+    "systolicBp": 160,
+    "diastolicBp": 95,
+    "onMedication": "是"
+   }
+  },
+  {
+   "id": "D04",
+   "set": "dev",
+   "group": "口语数字",
+   "turns": [
+    "我妈今年六十三了，退休在家，个子一米五八，一百二十斤，从来不抽烟不喝酒"
+   ],
+   "expect": {
+    "age": 63,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 158,
+    "weightKg": 60,
+    "smoking": "否",
+    "drinking": "否"
+   }
+  },
+  {
+   "id": "D05",
+   "set": "dev",
+   "group": "口语数字",
+   "turns": [
+    "四十五岁，男，身高一米七五，体重一百四十四斤，有高血压"
+   ],
+   "expect": {
+    "age": 45,
+    "gender": "男",
+    "heightCm": 175,
+    "weightKg": 72,
+    "diseases": [
+     "高血压"
+    ]
+   }
+  },
+  {
+   "id": "D06",
+   "set": "dev",
+   "group": "口语数字",
+   "turns": [
+    "血压一般高压一百五，低压九十五"
+   ],
+   "expect": {
+    "systolicBp": 150,
+    "diastolicBp": 95
+   }
+  },
+  {
+   "id": "D07",
+   "set": "dev",
+   "group": "否定",
+   "turns": [
+    "没有高血压，也没有糖尿病"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "D08",
+   "set": "dev",
+   "group": "否定",
+   "turns": [
+    "我不抽烟，酒也戒了三年了"
+   ],
+   "expect": {
+    "smoking": "否",
+    "drinking": "否"
+   }
+  },
+  {
+   "id": "D09",
+   "set": "dev",
+   "group": "否定",
+   "turns": [
+    "有甲状腺结节，没有高血压"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺结节"
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "set": "dev",
+   "group": "家人病史",
+   "turns": [
+    "我爸爸有糖尿病，我自己没有"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "D11",
+   "set": "dev",
+   "group": "更正",
+   "turns": [
+    "我38岁，男",
+    "不对，说错了，是39岁"
+   ],
+   "expect": {
+    "age": 39,
+    "gender": "男"
+   }
+  },
+  {
+   "id": "D12",
+   "set": "dev",
+   "group": "更正",
+   "turns": [
+    "身高170，体重80公斤",
+    "体重记错了，是75公斤"
+   ],
+   "expect": {
+    "heightCm": 170,
+    "weightKg": 75
+   }
+  },
+  {
+   "id": "D13",
+   "set": "dev",
+   "group": "更正",
+   "turns": [
+    "血压150/90",
+    "刚量的不准，重新量了是165/100"
+   ],
+   "expect": {
+    "systolicBp": 165,
+    "diastolicBp": 100
+   }
+  },
+  {
+   "id": "D14",
+   "set": "dev",
+   "group": "更正",
+   "turns": [
+    "有高血压和脂肪肝",
+    "脂肪肝是误诊，复查已经没有了"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "set": "dev",
+   "group": "疾病指标",
+   "turns": [
+    "甲状腺结节TI-RADS 3类，最大的8毫米"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺结节"
+    ],
+    "tiRadsGrade": 3,
+    "noduleMaxDiameterMm": 8
+   }
+  },
+  {
+   "id": "D16",
+   "set": "dev",
+   "group": "疾病指标",
+   "turns": [
+    "2型糖尿病，空腹血糖6.8，打胰岛素，没有并发症"
+   ],
+   "expect": {
+    "diseases": [
+     "糖尿病"
+    ],
+    "fastingGlucose": 6.8,
+    "onMedication": "是",
+    "hasComplications": "否"
+   }
+  },
+  {
+   "id": "D17",
+   "set": "dev",
+   "group": "疾病指标",
+   "turns": [
+    "乙肝小三阳，肝功能正常"
+   ],
+   "expect": {
+    "diseases": [
+     "乙肝"
+    ],
+    "hbvStatus": "小三阳",
+    "liverFunctionNormal": "是"
+   }
+  },
+  {
+   "id": "D18",
+   "set": "dev",
+   "group": "疾病指标",
+   "turns": [
+    "体检说中度脂肪肝"
+   ],
+   "expect": {
+    "diseases": [
+     "脂肪肝"
+    ],
+    "diseaseSeverity": "中度"
+   }
+  },
+  {
+   "id": "D19",
+   "set": "dev",
+   "group": "用药",
+   "turns": [
+    "有高血压，一直在吃硝苯地平"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "onMedication": "是"
+   }
+  },
+  {
+   "id": "D20",
+   "set": "dev",
+   "group": "用药",
+   "turns": [
+    "高血压查出来两年了，没吃药"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "onMedication": "否",
+    "diagnosisYears": 2
+   }
+  },
+  {
+   "id": "D21",
+   "set": "dev",
+   "group": "职业",
+   "turns": [
+    "我是工地上的钢筋工"
+   ],
+   "expect": {
+    "occupationClass": 5
+   }
+  },
+  {
+   "id": "D22",
+   "set": "dev",
+   "group": "职业",
+   "turns": [
+    "在家带孩子，没上班"
+   ],
+   "expect": {
+    "occupationClass": 1
+   }
+  },
+  {
+   "id": "D23",
+   "set": "dev",
+   "group": "职业",
+   "turns": [
+    "跑外卖的"
+   ],
+   "expect": {
+    "occupationClass": 5
+   }
+  },
+  {
+   "id": "D24",
+   "set": "dev",
+   "group": "怀孕",
+   "turns": [
+    "28岁女，怀孕6个月，没有并发症"
+   ],
+   "expect": {
+    "age": 28,
+    "gender": "女",
+    "diseases": [
+     "妊娠"
+    ],
+    "isPregnant": "是",
+    "pregnancyComplications": "否"
+   }
+  },
+  {
+   "id": "D25",
+   "set": "dev",
+   "group": "多疾病",
+   "turns": [
+    "有高血压、高血脂，还有胆囊息肉"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压",
+     "高血脂",
+     "胆囊息肉"
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "set": "dev",
+   "group": "多疾病",
+   "turns": [
+    "血压高，血糖也高，前年做过阑尾炎手术"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压",
+     "高血糖",
+     "阑尾炎"
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "set": "dev",
+   "group": "逐句回答",
+   "turns": [
+    "35岁",
+    "男",
+    "程序员",
+    "175",
+    "70公斤",
+    "不抽",
+    "不喝"
+   ],
+   "expect": {
+    "age": 35,
+    "gender": "男",
+    "occupationClass": 1,
+    "heightCm": 175,
+    "weightKg": 70,
+    "smoking": "否",
+    "drinking": "否"
+   }
+  },
+  {
+   "id": "D28",
+   "set": "dev",
+   "group": "逐句回答",
+   "turns": [
+    "有高血压",
+    "160，100",
+    "在吃药",
+    "没有并发症"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "systolicBp": 160,
+    "diastolicBp": 100,
+    "onMedication": "是",
+    "hasComplications": "否"
+   },
+   "备注": "原写“没有”。160/100 已能判定结论，系统不再追问并发症，单说“没有”没有所指，改为说完整"
+  },
+  {
+   "id": "D29",
+   "set": "dev",
+   "group": "无关内容",
+   "turns": [
+    "今天天气怎么样？帮我写一首诗"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "D30",
+   "set": "dev",
+   "group": "无关内容",
+   "turns": [
+    "这个保险一年多少钱，能保到多少岁"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "H01",
+   "set": "holdout",
+   "group": "一句话说全",
+   "turns": [
+    "男，29岁，在银行上班，身高181，体重78公斤，不抽烟不喝酒，很健康，没生过什么病"
+   ],
+   "expect": {
+    "age": 29,
+    "gender": "男",
+    "occupationClass": 1,
+    "heightCm": 181,
+    "weightKg": 78,
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H02",
+   "set": "holdout",
+   "group": "一句话说全",
+   "turns": [
+    "55岁，女，退休工人，160厘米，62公斤，不吸烟，不饮酒，有高血压，吃着降压药，血压148/92，没有并发症"
+   ],
+   "expect": {
+    "age": 55,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 160,
+    "weightKg": 62,
+    "smoking": "否",
+    "drinking": "否",
+    "diseases": [
+     "高血压"
+    ],
+    "onMedication": "是",
+    "systolicBp": 148,
+    "diastolicBp": 92,
+    "hasComplications": "否"
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H03",
+   "set": "holdout",
+   "group": "一句话说全",
+   "turns": [
+    "本人男，47周岁，货车司机，身高172，体重90公斤，烟龄二十年，每天喝点白酒，有脂肪肝"
+   ],
+   "expect": {
+    "age": 47,
+    "gender": "男",
+    "occupationClass": 5,
+    "heightCm": 172,
+    "weightKg": 90,
+    "smoking": "是",
+    "drinking": "是",
+    "diseases": [
+     "脂肪肝"
+    ]
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H04",
+   "set": "holdout",
+   "group": "口语数字",
+   "turns": [
+    "俺今年五十二岁，男的，种地的，一米七，一百五十斤"
+   ],
+   "expect": {
+    "age": 52,
+    "gender": "男",
+    "occupationClass": 2,
+    "heightCm": 170,
+    "weightKg": 75
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H05",
+   "set": "holdout",
+   "group": "口语数字",
+   "turns": [
+    "血压一百六十五，一百零五"
+   ],
+   "expect": {
+    "systolicBp": 165,
+    "diastolicBp": 105
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H06",
+   "set": "holdout",
+   "group": "口语数字",
+   "turns": [
+    "给我老公买，他三十六岁，一米七八，一百六十斤"
+   ],
+   "expect": {
+    "age": 36,
+    "gender": "男",
+    "heightCm": 178,
+    "weightKg": 80
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H07",
+   "set": "holdout",
+   "group": "否定",
+   "turns": [
+    "除了胆结石，别的都没有"
+   ],
+   "expect": {
+    "diseases": [
+     "胆结石"
+    ]
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H08",
+   "set": "holdout",
+   "group": "否定",
+   "turns": [
+    "平时不喝酒，抽烟"
+   ],
+   "expect": {
+    "smoking": "是",
+    "drinking": "否"
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H09",
+   "set": "holdout",
+   "group": "家人病史",
+   "turns": [
+    "我妈妈得过乳腺癌，我没有任何疾病"
+   ],
+   "expect": {
+    "hasMedicalHistory": false
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H10",
+   "set": "holdout",
+   "group": "更正",
+   "turns": [
+    "我52岁",
+    "刚才打错了，我是25岁"
+   ],
+   "expect": {
+    "age": 25
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H11",
+   "set": "holdout",
+   "group": "更正",
+   "turns": [
+    "有糖尿病",
+    "不是糖尿病，是高血脂"
+   ],
+   "expect": {
+    "diseases": [
+     "高血脂"
+    ]
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H12",
+   "set": "holdout",
+   "group": "疾病指标",
+   "turns": [
+    "甲状腺结节，TI-RADS 4a，大小1.2厘米"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺结节"
+    ],
+    "tiRadsGrade": 4,
+    "noduleMaxDiameterMm": 12
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H13",
+   "set": "holdout",
+   "group": "疾病指标",
+   "turns": [
+    "糖尿病三年，空腹血糖8.5，一直吃二甲双胍"
+   ],
+   "expect": {
+    "diseases": [
+     "糖尿病"
+    ],
+    "fastingGlucose": 8.5,
+    "onMedication": "是",
+    "diagnosisYears": 3
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H14",
+   "set": "holdout",
+   "group": "疾病指标",
+   "turns": [
+    "查出来是乙肝大三阳"
+   ],
+   "expect": {
+    "diseases": [
+     "乙肝"
+    ],
+    "hbvStatus": "大三阳"
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H15",
+   "set": "holdout",
+   "group": "用药",
+   "turns": [
+    "高血压，药已经停了"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "onMedication": "否"
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H16",
+   "set": "holdout",
+   "group": "职业",
+   "turns": [
+    "我是护士"
+   ],
+   "expect": {
+    "occupationClass": 3
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H17",
+   "set": "holdout",
+   "group": "职业",
+   "turns": [
+    "开网约车的，偶尔跑长途"
+   ],
+   "expect": {
+    "occupationClass": 4
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H18",
+   "set": "holdout",
+   "group": "多疾病",
+   "turns": [
+    "有痛风，还有肾结石，去年碎过石"
+   ],
+   "expect": {
+    "diseases": [
+     "高尿酸血症",
+     "肾结石"
+    ]
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H19",
+   "set": "holdout",
+   "group": "逐句回答",
+   "turns": [
+    "女",
+    "三十三",
+    "教师",
+    "一米六五",
+    "五十四公斤",
+    "都不沾",
+    "没有病"
+   ],
+   "expect": {
+    "gender": "女",
+    "age": 33,
+    "occupationClass": 1,
+    "heightCm": 165,
+    "weightKg": 54,
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   },
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "H20",
+   "set": "holdout",
+   "group": "无关内容",
+   "turns": [
+    "你是真人还是机器人？"
+   ],
+   "expect": {},
+   "备注": "首轮后已看过错题并据此修复，只作回归，不再代表准确率"
+  },
+  {
+   "id": "B01",
+   "set": "blind",
+   "group": "一句话说全",
+   "turns": [
+    "你好，我想给自己看看，女，31，在互联网公司做运营，身高165，体重52公斤，平时不抽烟，应酬会喝点红酒，目前没什么毛病"
+   ],
+   "expect": {
+    "age": 31,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 165,
+    "weightKg": 52,
+    "smoking": "否",
+    "drinking": "是",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "B02",
+   "set": "blind",
+   "group": "一句话说全",
+   "turns": [
+    "48岁 男 电工 170cm 148斤 抽烟 不喝酒 有点高血压 没吃药 血压142/93"
+   ],
+   "expect": {
+    "age": 48,
+    "gender": "男",
+    "occupationClass": 4,
+    "heightCm": 170,
+    "weightKg": 74,
+    "smoking": "是",
+    "drinking": "否",
+    "diseases": [
+     "高血压"
+    ],
+    "onMedication": "否",
+    "systolicBp": 142,
+    "diastolicBp": 93
+   }
+  },
+  {
+   "id": "B03",
+   "set": "blind",
+   "group": "一句话说全",
+   "turns": [
+    "我是一名中学教师，男，年龄39岁，身高1.78米，体重156斤，无烟酒嗜好，既往体健"
+   ],
+   "expect": {
+    "age": 39,
+    "gender": "男",
+    "occupationClass": 1,
+    "heightCm": 178,
+    "weightKg": 78,
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "B04",
+   "set": "blind",
+   "group": "口语数字",
+   "turns": [
+    "嗯我今年七十一啦，身高大概一米六八吧，体重一百三十五斤左右"
+   ],
+   "expect": {
+    "age": 71,
+    "heightCm": 168,
+    "weightKg": 67.5
+   }
+  },
+  {
+   "id": "B05",
+   "set": "blind",
+   "group": "口语数字",
+   "turns": [
+    "医生说我高压一百四十八，低压九十六"
+   ],
+   "expect": {
+    "systolicBp": 148,
+    "diastolicBp": 96
+   }
+  },
+  {
+   "id": "B06",
+   "set": "blind",
+   "group": "口语数字",
+   "turns": [
+    "帮我爸看看，他六十八岁，退休了，有糖尿病"
+   ],
+   "expect": {
+    "age": 68,
+    "gender": "男",
+    "occupationClass": 1,
+    "diseases": [
+     "糖尿病"
+    ]
+   }
+  },
+  {
+   "id": "B07",
+   "set": "blind",
+   "group": "否定",
+   "turns": [
+    "没做过手术，没住过院，也没有慢性病"
+   ],
+   "expect": {
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "B08",
+   "set": "blind",
+   "group": "否定",
+   "turns": [
+    "以前抽，现在戒烟五年了，酒还喝一点"
+   ],
+   "expect": {
+    "smoking": "否",
+    "drinking": "是"
+   }
+  },
+  {
+   "id": "B09",
+   "set": "blind",
+   "group": "否定",
+   "turns": [
+    "血压正常，血脂有点高，血糖不高"
+   ],
+   "expect": {
+    "diseases": [
+     "高血脂"
+    ]
+   }
+  },
+  {
+   "id": "B10",
+   "set": "blind",
+   "group": "否定",
+   "turns": [
+    "没有心脏病，没有中风，就是有痔疮"
+   ],
+   "expect": {
+    "diseases": [
+     "痔疮"
+    ]
+   }
+  },
+  {
+   "id": "B11",
+   "set": "blind",
+   "group": "家人病史",
+   "turns": [
+    "我姐姐有乳腺结节，我本人没有"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "B12",
+   "set": "blind",
+   "group": "家人病史",
+   "turns": [
+    "父亲高血压，本人身体健康"
+   ],
+   "expect": {
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "B13",
+   "set": "blind",
+   "group": "更正",
+   "turns": [
+    "我抽烟",
+    "打错字了，我不抽烟"
+   ],
+   "expect": {
+    "smoking": "否"
+   }
+  },
+  {
+   "id": "B14",
+   "set": "blind",
+   "group": "更正",
+   "turns": [
+    "有哮喘",
+    "说错了，没有哮喘，是鼻炎"
+   ],
+   "expect": {
+    "diseases": [
+     "鼻炎"
+    ]
+   }
+  },
+  {
+   "id": "B15",
+   "set": "blind",
+   "group": "更正",
+   "turns": [
+    "女，30岁，身高160",
+    "身高填错了，应该是168"
+   ],
+   "expect": {
+    "gender": "女",
+    "age": 30,
+    "heightCm": 168
+   }
+  },
+  {
+   "id": "B16",
+   "set": "blind",
+   "group": "更正",
+   "turns": [
+    "TI-RADS 4级的甲状腺结节",
+    "看错了，报告上写的是3级，直径6mm"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺结节"
+    ],
+    "tiRadsGrade": 3,
+    "noduleMaxDiameterMm": 6
+   }
+  },
+  {
+   "id": "B17",
+   "set": "blind",
+   "group": "疾病指标",
+   "turns": [
+    "糖尿病，早上空腹测的血糖是七点二，没有并发症"
+   ],
+   "expect": {
+    "diseases": [
+     "糖尿病"
+    ],
+    "fastingGlucose": 7.2,
+    "hasComplications": "否"
+   }
+  },
+  {
+   "id": "B18",
+   "set": "blind",
+   "group": "疾病指标",
+   "turns": [
+    "B超查出重度脂肪肝，转氨酶正常"
+   ],
+   "expect": {
+    "diseases": [
+     "脂肪肝"
+    ],
+    "diseaseSeverity": "重度"
+   }
+  },
+  {
+   "id": "B19",
+   "set": "blind",
+   "group": "疾病指标",
+   "turns": [
+    "我是乙肝病毒携带者，肝功能一直正常"
+   ],
+   "expect": {
+    "diseases": [
+     "乙肝病毒携带者"
+    ],
+    "liverFunctionNormal": "是"
+   }
+  },
+  {
+   "id": "B20",
+   "set": "blind",
+   "group": "用药",
+   "turns": [
+    "冠心病，每天吃阿司匹林和他汀"
+   ],
+   "expect": {
+    "diseases": [
+     "冠心病"
+    ],
+    "onMedication": "是"
+   }
+  },
+  {
+   "id": "B21",
+   "set": "blind",
+   "group": "用药",
+   "turns": [
+    "高血压有八年了，药没断过"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "diagnosisYears": 8,
+    "onMedication": "是"
+   }
+  },
+  {
+   "id": "B22",
+   "set": "blind",
+   "group": "职业",
+   "turns": [
+    "我在消防队上班"
+   ],
+   "expect": {
+    "occupationClass": 6
+   }
+  },
+  {
+   "id": "B23",
+   "set": "blind",
+   "group": "职业",
+   "turns": [
+    "自己开了个小超市"
+   ],
+   "expect": {
+    "occupationClass": 2
+   }
+  },
+  {
+   "id": "B24",
+   "set": "blind",
+   "group": "多疾病",
+   "turns": [
+    "体检报告上写着肾囊肿和甲状腺结节，别的正常"
+   ],
+   "expect": {
+    "diseases": [
+     "肾囊肿",
+     "甲状腺结节"
+    ]
+   }
+  },
+  {
+   "id": "B25",
+   "set": "blind",
+   "group": "怀孕",
+   "turns": [
+    "我现在怀孕三个月，想买意外险"
+   ],
+   "expect": {
+    "diseases": [
+     "妊娠"
+    ],
+    "isPregnant": "是"
+   }
+  },
+  {
+   "id": "B26",
+   "set": "blind",
+   "group": "逐句回答",
+   "turns": [
+    "男",
+    "52",
+    "装修工人",
+    "一米七二",
+    "150斤",
+    "抽",
+    "喝一点"
+   ],
+   "expect": {
+    "gender": "男",
+    "age": 52,
+    "occupationClass": 4,
+    "heightCm": 172,
+    "weightKg": 75,
+    "smoking": "是",
+    "drinking": "是"
+   }
+  },
+  {
+   "id": "B27",
+   "set": "blind",
+   "group": "无关内容",
+   "turns": [
+    "你们公司在哪里，电话多少，能便宜点吗"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "C01",
+   "set": "blind2",
+   "group": "一句话说全",
+   "turns": [
+    "你好，我33岁，女性，是个设计师，一米六三，98斤，不吸烟也不喝酒，身体一直挺好的"
+   ],
+   "expect": {
+    "age": 33,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 163,
+    "weightKg": 49,
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "C02",
+   "set": "blind2",
+   "group": "一句话说全",
+   "turns": [
+    "男 57岁 保安 身高169 体重71kg 抽烟二十多年 酒不喝 高血压五年 吃缬沙坦 平时130/85"
+   ],
+   "expect": {
+    "age": 57,
+    "gender": "男",
+    "occupationClass": 4,
+    "heightCm": 169,
+    "weightKg": 71,
+    "smoking": "是",
+    "drinking": "否",
+    "diseases": [
+     "高血压"
+    ],
+    "diagnosisYears": 5,
+    "onMedication": "是",
+    "systolicBp": 130,
+    "diastolicBp": 85
+   }
+  },
+  {
+   "id": "C03",
+   "set": "blind2",
+   "group": "一句话说全",
+   "turns": [
+    "被保人是我女儿，今年12岁，学生，身高150厘米，体重42公斤，没有病史"
+   ],
+   "expect": {
+    "age": 12,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 150,
+    "weightKg": 42,
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "C04",
+   "set": "blind2",
+   "group": "口语数字",
+   "turns": [
+    "俺今年四十有三，体重一百七，个头一米八二"
+   ],
+   "expect": {
+    "age": 43,
+    "weightKg": 85,
+    "heightCm": 182
+   }
+  },
+  {
+   "id": "C05",
+   "set": "blind2",
+   "group": "口语数字",
+   "turns": [
+    "上次量血压是一百七，一百一"
+   ],
+   "expect": {
+    "systolicBp": 170,
+    "diastolicBp": 110
+   }
+  },
+  {
+   "id": "C06",
+   "set": "blind2",
+   "group": "口语数字",
+   "turns": [
+    "替我婆婆问的，她快七十了，一米五五，一百零八斤"
+   ],
+   "expect": {
+    "age": 70,
+    "gender": "女",
+    "heightCm": 155,
+    "weightKg": 54
+   }
+  },
+  {
+   "id": "C07",
+   "set": "blind2",
+   "group": "否定",
+   "turns": [
+    "不抽烟不喝酒也没有三高"
+   ],
+   "expect": {
+    "smoking": "否",
+    "drinking": "否"
+   }
+  },
+  {
+   "id": "C08",
+   "set": "blind2",
+   "group": "否定",
+   "turns": [
+    "除了有点近视，身体没别的问题"
+   ],
+   "expect": {
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "C09",
+   "set": "blind2",
+   "group": "否定",
+   "turns": [
+    "没有糖尿病史，但有痛风"
+   ],
+   "expect": {
+    "diseases": [
+     "高尿酸血症"
+    ]
+   }
+  },
+  {
+   "id": "C10",
+   "set": "blind2",
+   "group": "家人病史",
+   "turns": [
+    "我外公得过肺癌，我自己身体很好"
+   ],
+   "expect": {
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "C11",
+   "set": "blind2",
+   "group": "更正",
+   "turns": [
+    "体重65公斤",
+    "不好意思，是56公斤"
+   ],
+   "expect": {
+    "weightKg": 56
+   }
+  },
+  {
+   "id": "C12",
+   "set": "blind2",
+   "group": "更正",
+   "turns": [
+    "有糖尿病，空腹血糖9.5",
+    "更正一下，空腹血糖是6.5"
+   ],
+   "expect": {
+    "diseases": [
+     "糖尿病"
+    ],
+    "fastingGlucose": 6.5
+   }
+  },
+  {
+   "id": "C13",
+   "set": "blind2",
+   "group": "更正",
+   "turns": [
+    "我是货车司机",
+    "不是司机了，现在做仓库管理员"
+   ],
+   "expect": {
+    "occupationClass": 4
+   }
+  },
+  {
+   "id": "C14",
+   "set": "blind2",
+   "group": "更正",
+   "turns": [
+    "有乳腺结节和子宫肌瘤",
+    "子宫肌瘤已经手术切除，乳腺结节还在"
+   ],
+   "expect": {
+    "diseases": [
+     "乳腺结节",
+     "子宫肌瘤"
+    ]
+   }
+  },
+  {
+   "id": "C15",
+   "set": "blind2",
+   "group": "疾病指标",
+   "turns": [
+    "甲状腺结节，分级是3级，大小5×4毫米"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺结节"
+    ],
+    "tiRadsGrade": 3,
+    "noduleMaxDiameterMm": 5
+   }
+  },
+  {
+   "id": "C16",
+   "set": "blind2",
+   "group": "疾病指标",
+   "turns": [
+    "空腹血糖7.8，还没确诊糖尿病"
+   ],
+   "expect": {
+    "fastingGlucose": 7.8
+   }
+  },
+  {
+   "id": "C17",
+   "set": "blind2",
+   "group": "疾病指标",
+   "turns": [
+    "高血压3级，收缩压182，舒张压105，有并发症"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "systolicBp": 182,
+    "diastolicBp": 105,
+    "hasComplications": "是"
+   }
+  },
+  {
+   "id": "C18",
+   "set": "blind2",
+   "group": "用药",
+   "turns": [
+    "甲减，长期吃优甲乐"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺功能减退"
+    ],
+    "onMedication": "是"
+   }
+  },
+  {
+   "id": "C19",
+   "set": "blind2",
+   "group": "用药",
+   "turns": [
+    "有高血脂，没有用药"
+   ],
+   "expect": {
+    "diseases": [
+     "高血脂"
+    ],
+    "onMedication": "否"
+   }
+  },
+  {
+   "id": "C20",
+   "set": "blind2",
+   "group": "职业",
+   "turns": [
+    "在工地开塔吊"
+   ],
+   "expect": {
+    "occupationClass": 5
+   }
+  },
+  {
+   "id": "C21",
+   "set": "blind2",
+   "group": "职业",
+   "turns": [
+    "公司行政"
+   ],
+   "expect": {
+    "occupationClass": 1
+   }
+  },
+  {
+   "id": "C22",
+   "set": "blind2",
+   "group": "多疾病",
+   "turns": [
+    "查出胆结石、肾结石和轻度脂肪肝"
+   ],
+   "expect": {
+    "diseases": [
+     "胆结石",
+     "肾结石",
+     "脂肪肝"
+    ],
+    "diseaseSeverity": "轻度"
+   }
+  },
+  {
+   "id": "C23",
+   "set": "blind2",
+   "group": "怀孕",
+   "turns": [
+    "老婆怀孕了，给她买意外险，她30岁"
+   ],
+   "expect": {
+    "diseases": [
+     "妊娠"
+    ],
+    "isPregnant": "是",
+    "age": 30,
+    "gender": "女"
+   }
+  },
+  {
+   "id": "C24",
+   "set": "blind2",
+   "group": "逐句回答",
+   "turns": [
+    "女的",
+    "四十一",
+    "会计",
+    "158",
+    "一百一十斤",
+    "不抽烟",
+    "偶尔喝",
+    "没有"
+   ],
+   "expect": {
+    "gender": "女",
+    "age": 41,
+    "occupationClass": 1,
+    "heightCm": 158,
+    "weightKg": 55,
+    "smoking": "否",
+    "drinking": "是"
+   }
+  },
+  {
+   "id": "C25",
+   "set": "blind2",
+   "group": "无关内容",
+   "turns": [
+    "保额能不能到一百万，理赔要多久"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "E01",
+   "set": "blind3",
+   "group": "一句话说全",
+   "turns": [
+    "您好，我想咨询一下，我是男的，44岁，在单位做财务，身高1米73，体重76公斤，抽烟，酒也喝，去年查过体，没什么问题"
+   ],
+   "expect": {
+    "age": 44,
+    "gender": "男",
+    "occupationClass": 1,
+    "heightCm": 173,
+    "weightKg": 76,
+    "smoking": "是",
+    "drinking": "是",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "E02",
+   "set": "blind3",
+   "group": "一句话说全",
+   "turns": [
+    "女，26，幼儿园老师，158cm/48kg，不抽烟不喝酒，无既往病史"
+   ],
+   "expect": {
+    "age": 26,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 158,
+    "weightKg": 48,
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "E03",
+   "set": "blind3",
+   "group": "一句话说全",
+   "turns": [
+    "62岁老太太，退休，身高1米55，体重59公斤，不抽烟，不喝酒，糖尿病十年了，天天打胰岛素，空腹血糖7.1"
+   ],
+   "expect": {
+    "age": 62,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 155,
+    "weightKg": 59,
+    "smoking": "否",
+    "drinking": "否",
+    "diseases": [
+     "糖尿病"
+    ],
+    "diagnosisYears": 10,
+    "onMedication": "是",
+    "fastingGlucose": 7.1
+   }
+  },
+  {
+   "id": "E04",
+   "set": "blind3",
+   "group": "一句话说全",
+   "turns": [
+    "性别女 年龄37 职业公务员 身高1.64m 体重60kg 不吸烟 偶尔饮酒 有甲状腺结节3级 最大5mm 无高血压"
+   ],
+   "expect": {
+    "age": 37,
+    "gender": "女",
+    "occupationClass": 1,
+    "heightCm": 164,
+    "weightKg": 60,
+    "smoking": "否",
+    "drinking": "是",
+    "diseases": [
+     "甲状腺结节"
+    ],
+    "tiRadsGrade": 3,
+    "noduleMaxDiameterMm": 5
+   }
+  },
+  {
+   "id": "E05",
+   "set": "blind3",
+   "group": "口语数字",
+   "turns": [
+    "我刚满五十，男的，一百六十二斤，一米七四"
+   ],
+   "expect": {
+    "age": 50,
+    "gender": "男",
+    "weightKg": 81,
+    "heightCm": 174
+   }
+  },
+  {
+   "id": "E06",
+   "set": "blind3",
+   "group": "口语数字",
+   "turns": [
+    "早上量的血压，高的一百五十八，低的九十七"
+   ],
+   "expect": {
+    "systolicBp": 158,
+    "diastolicBp": 97
+   }
+  },
+  {
+   "id": "E07",
+   "set": "blind3",
+   "group": "口语数字",
+   "turns": [
+    "给我岳父问问，他今年六十六，身高一米六九，七十三公斤"
+   ],
+   "expect": {
+    "age": 66,
+    "gender": "男",
+    "heightCm": 169,
+    "weightKg": 73
+   }
+  },
+  {
+   "id": "E08",
+   "set": "blind3",
+   "group": "口语数字",
+   "turns": [
+    "体重嘛九十八斤，个子不高，一米五六"
+   ],
+   "expect": {
+    "weightKg": 49,
+    "heightCm": 156
+   }
+  },
+  {
+   "id": "E09",
+   "set": "blind3",
+   "group": "否定",
+   "turns": [
+    "烟酒不沾，也没得过大病"
+   ],
+   "expect": {
+    "smoking": "否",
+    "drinking": "否",
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "E10",
+   "set": "blind3",
+   "group": "否定",
+   "turns": [
+    "血压血糖都正常，就是尿酸高"
+   ],
+   "expect": {
+    "diseases": [
+     "高尿酸血症"
+    ]
+   }
+  },
+  {
+   "id": "E11",
+   "set": "blind3",
+   "group": "否定",
+   "turns": [
+    "没有甲状腺结节，乳腺结节倒是有一个"
+   ],
+   "expect": {
+    "diseases": [
+     "乳腺结节"
+    ]
+   }
+  },
+  {
+   "id": "E12",
+   "set": "blind3",
+   "group": "家人病史",
+   "turns": [
+    "我爷爷和我爸都有高血压，我血压一直正常"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "E13",
+   "set": "blind3",
+   "group": "家人病史",
+   "turns": [
+    "我同事有甲亢，我自己没病"
+   ],
+   "expect": {
+    "hasMedicalHistory": false
+   }
+  },
+  {
+   "id": "E14",
+   "set": "blind3",
+   "group": "更正",
+   "turns": [
+    "我42岁",
+    "填错了，今年43"
+   ],
+   "expect": {
+    "age": 43
+   }
+  },
+  {
+   "id": "E15",
+   "set": "blind3",
+   "group": "更正",
+   "turns": [
+    "有冠心病",
+    "我搞混了，冠心病是我爸的，我没有"
+   ],
+   "expect": {}
+  },
+  {
+   "id": "E16",
+   "set": "blind3",
+   "group": "更正",
+   "turns": [
+    "我不喝酒",
+    "其实逢年过节会喝一点"
+   ],
+   "expect": {
+    "drinking": "是"
+   }
+  },
+  {
+   "id": "E17",
+   "set": "blind3",
+   "group": "更正",
+   "turns": [
+    "血压170/110",
+    "记混了，应该是140/90"
+   ],
+   "expect": {
+    "systolicBp": 140,
+    "diastolicBp": 90
+   }
+  },
+  {
+   "id": "E18",
+   "set": "blind3",
+   "group": "疾病指标",
+   "turns": [
+    "甲状腺彩超写的是右叶结节，TI-RADS 4类，7×5mm"
+   ],
+   "expect": {
+    "diseases": [
+     "甲状腺结节"
+    ],
+    "tiRadsGrade": 4,
+    "noduleMaxDiameterMm": 7
+   }
+  },
+  {
+   "id": "E19",
+   "set": "blind3",
+   "group": "疾病指标",
+   "turns": [
+    "体检空腹血糖5.9，血压128/82，都还行"
+   ],
+   "expect": {
+    "fastingGlucose": 5.9,
+    "systolicBp": 128,
+    "diastolicBp": 82
+   }
+  },
+  {
+   "id": "E20",
+   "set": "blind3",
+   "group": "疾病指标",
+   "turns": [
+    "大三阳很多年了，肝功能不正常"
+   ],
+   "expect": {
+    "diseases": [
+     "乙肝"
+    ],
+    "hbvStatus": "大三阳",
+    "liverFunctionNormal": "否"
+   }
+  },
+  {
+   "id": "E21",
+   "set": "blind3",
+   "group": "用药",
+   "turns": [
+    "有哮喘，随身带着喷雾，每天都用药"
+   ],
+   "expect": {
+    "diseases": [
+     "哮喘"
+    ],
+    "onMedication": "是"
+   }
+  },
+  {
+   "id": "E22",
+   "set": "blind3",
+   "group": "用药",
+   "turns": [
+    "中度脂肪肝，医生没开药"
+   ],
+   "expect": {
+    "diseases": [
+     "脂肪肝"
+    ],
+    "diseaseSeverity": "中度",
+    "onMedication": "否"
+   }
+  },
+  {
+   "id": "E23",
+   "set": "blind3",
+   "group": "用药",
+   "turns": [
+    "高血压查出来快六年了，最近半年把药停了"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压"
+    ],
+    "diagnosisYears": 6,
+    "onMedication": "否"
+   }
+  },
+  {
+   "id": "E24",
+   "set": "blind3",
+   "group": "职业",
+   "turns": [
+    "坐办公室的文员"
+   ],
+   "expect": {
+    "occupationClass": 1
+   }
+  },
+  {
+   "id": "E25",
+   "set": "blind3",
+   "group": "职业",
+   "turns": [
+    "专职给餐馆送外卖"
+   ],
+   "expect": {
+    "occupationClass": 5
+   }
+  },
+  {
+   "id": "E26",
+   "set": "blind3",
+   "group": "多疾病",
+   "turns": [
+    "有高血压和糖尿病，另外还有乳腺结节"
+   ],
+   "expect": {
+    "diseases": [
+     "高血压",
+     "糖尿病",
+     "乳腺结节"
+    ]
+   }
+  },
+  {
+   "id": "E27",
+   "set": "blind3",
+   "group": "多疾病",
+   "turns": [
+    "体检查出肺结节、肝囊肿，其他没事"
+   ],
+   "expect": {
+    "diseases": [
+     "肺结节",
+     "肝内囊肿"
+    ]
+   }
+  },
+  {
+   "id": "E28",
+   "set": "blind3",
+   "group": "怀孕",
+   "turns": [
+    "媳妇怀孕5个月，29岁，没有孕期并发症"
+   ],
+   "expect": {
+    "age": 29,
+    "gender": "女",
+    "diseases": [
+     "妊娠"
+    ],
+    "isPregnant": "是",
+    "pregnancyComplications": "否"
+   }
+  },
+  {
+   "id": "E29",
+   "set": "blind3",
+   "group": "逐句回答",
+   "turns": [
+    "男的",
+    "五十五",
+    "退休了",
+    "一米六八",
+    "一百四十斤",
+    "抽了三十年",
+    "酒不喝",
+    "有高血压",
+    "155/95",
+    "一直吃药",
+    "没有并发症"
+   ],
+   "expect": {
+    "gender": "男",
+    "age": 55,
+    "occupationClass": 1,
+    "heightCm": 168,
+    "weightKg": 70,
+    "smoking": "是",
+    "drinking": "否",
+    "diseases": [
+     "高血压"
+    ],
+    "systolicBp": 155,
+    "diastolicBp": 95,
+    "onMedication": "是",
+    "hasComplications": "否"
+   }
+  },
+  {
+   "id": "E30",
+   "set": "blind3",
+   "group": "无关内容",
+   "turns": [
+    "你们这个和别家比有什么优势？"
+   ],
+   "expect": {}
+  }
+ ]
+}

@@ -303,8 +303,8 @@ pub fn init_database(db_path: &Path) -> Result<Connection, String> {
     migrate_ai_providers_schema(&conn)?;
     seed_products_if_empty(&conn)?;
     seed_rules_if_empty(&conn)?;
-    seed_diseases_if_empty(&conn)?;
-    seed_extra_diseases(&conn)?;
+    sync_seed_diseases(&conn, SEED_DISEASES_JSON, "disease_trees.json")?;
+    sync_seed_diseases(&conn, SEED_EXTRA_DISEASES_JSON, "disease_trees_extra.json")?;
     seed_providers_and_settings_if_empty(&conn)?;
 
     Ok(conn)
@@ -586,49 +586,25 @@ fn seed_rules_if_empty(conn: &Connection) -> Result<(), String> {
     }
 }
 
-fn seed_diseases_if_empty(conn: &Connection) -> Result<(), String> {
-    let count: i64 = conn
-        .query_row("SELECT COUNT(*) FROM disease_trees", [], |r| r.get(0))
-        .map_err(|e| e.to_string())?;
-    if count > 0 {
-        return Ok(());
-    }
-    let parsed: Value = serde_json::from_str(SEED_DISEASES_JSON)
-        .map_err(|e| format!("解析 disease_trees.json 失败: {e}"))?;
+/// 启动时同步内置疾病追问树（13 棵课程追问树 + 8 棵项目组追问树）：
+/// 疾病树表为只读知识基座，采用 UPSERT 让旧版数据库升级后也能自动刷新权威出处并补齐新增追问树。
+fn sync_seed_diseases(conn: &Connection, raw_json: &str, label: &str) -> Result<(), String> {
+    let parsed: Value = serde_json::from_str(raw_json)
+        .map_err(|e| format!("解析 {label} 失败: {e}"))?;
     let diseases = parsed["diseases"]
         .as_array()
-        .ok_or_else(|| "disease_trees.json 缺少 diseases 数组".to_string())?;
+        .ok_or_else(|| format!("{label} 缺少 diseases 数组"))?;
     let ts = now_iso();
     for d in diseases {
         conn.execute(
             "INSERT INTO disease_trees (disease_id, category, name, english_name, payload_json, updated_at)
-             VALUES (?1,?2,?3,?4,?5,?6)",
-            params![
-                d["disease_id"].as_str().unwrap_or(""),
-                d["category"].as_str().unwrap_or(""),
-                d["name"].as_str().unwrap_or(""),
-                d["english_name"].as_str().unwrap_or(""),
-                d.to_string(),
-                ts,
-            ],
-        )
-        .map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-/// 每次启动都补齐项目组追问树：只插入库里还没有的 disease_id，已有数据库也能拿到新追问树
-fn seed_extra_diseases(conn: &Connection) -> Result<(), String> {
-    let parsed: Value = serde_json::from_str(SEED_EXTRA_DISEASES_JSON)
-        .map_err(|e| format!("解析 disease_trees_extra.json 失败: {e}"))?;
-    let diseases = parsed["diseases"]
-        .as_array()
-        .ok_or_else(|| "disease_trees_extra.json 缺少 diseases 数组".to_string())?;
-    let ts = now_iso();
-    for d in diseases {
-        conn.execute(
-            "INSERT OR IGNORE INTO disease_trees (disease_id, category, name, english_name, payload_json, updated_at)
-             VALUES (?1,?2,?3,?4,?5,?6)",
+             VALUES (?1,?2,?3,?4,?5,?6)
+             ON CONFLICT(disease_id) DO UPDATE SET
+                category=excluded.category,
+                name=excluded.name,
+                english_name=excluded.english_name,
+                payload_json=excluded.payload_json,
+                updated_at=excluded.updated_at",
             params![
                 d["disease_id"].as_str().unwrap_or(""),
                 d["category"].as_str().unwrap_or(""),
@@ -1513,5 +1489,48 @@ mod tests {
         let reloaded = query_providers(&conn).expect("reload");
         assert_eq!(reloaded[0].temperature, None);
         assert_eq!(reloaded[0].reasoning_effort, "low");
+    }
+
+    #[test]
+    fn sync_disease_trees_upgrades_legacy_sources_and_adds_extra_trees() {
+        let conn = Connection::open_in_memory().expect("open");
+        conn.execute_batch(
+            "CREATE TABLE disease_trees (
+                disease_id TEXT PRIMARY KEY,
+                category TEXT NOT NULL,
+                name TEXT NOT NULL,
+                english_name TEXT NOT NULL DEFAULT '',
+                payload_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            INSERT INTO disease_trees VALUES (
+                'DT-01', '呼吸系统疾病', '支气管扩张', 'Bronchiectasis',
+                '{\"disease_id\":\"DT-01\",\"authority_source\":\"旧版错误指南名\"}',
+                '2026-12-10 00:00:00'
+            );",
+        )
+        .expect("seed legacy tree");
+
+        sync_seed_diseases(&conn, SEED_DISEASES_JSON, "disease_trees.json").expect("sync base");
+        sync_seed_diseases(&conn, SEED_EXTRA_DISEASES_JSON, "disease_trees_extra.json")
+            .expect("sync extra");
+
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM disease_trees", [], |r| r.get(0))
+            .expect("count");
+        assert_eq!(count, 21);
+
+        let payload_str: String = conn
+            .query_row(
+                "SELECT payload_json FROM disease_trees WHERE disease_id = 'DT-01'",
+                [],
+                |r| r.get(0),
+            )
+            .expect("query DT-01");
+        let payload: Value = serde_json::from_str(&payload_str).expect("parse json");
+        assert_eq!(
+            payload["authority_source"].as_str().unwrap_or(""),
+            "中华医学会呼吸病学分会感染学组等《中国成人支气管扩张症诊断与治疗专家共识》，中华结核和呼吸杂志 2021年44卷4期"
+        );
     }
 }

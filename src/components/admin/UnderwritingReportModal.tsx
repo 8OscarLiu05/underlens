@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { buildReportDocument, renderReportHtml } from '@/core/reportDocument';
+import { buildReportDocument, hasAuditSupplements, renderReportHtml } from '@/core/reportDocument';
 import type { UnderwritingCaseRecord } from '@/core/types';
 import { getConclusionPlate } from '../plate/palettes';
 import { FormSheet } from '../ui/FormSheet';
@@ -14,9 +14,16 @@ interface UnderwritingReportModalProps {
 
 export function UnderwritingReportModal({ open, record, onClose }: UnderwritingReportModalProps) {
   const [includeSignoff, setIncludeSignoff] = useState(record.reviewStatus !== '待复核');
-  const doc = useMemo(() => buildReportDocument(record, { includeSignoff }), [record, includeSignoff]);
+  const [includeAudit, setIncludeAudit] = useState(true);
+  const options = { includeSignoff, includeAudit };
+  const doc = useMemo(
+    () => buildReportDocument(record, { includeSignoff, includeAudit }),
+    [record, includeSignoff, includeAudit]
+  );
 
   if (!open) return null;
+
+  const showAuditToggle = hasAuditSupplements(record);
 
   return (
     <PaperDesk
@@ -27,16 +34,31 @@ export function UnderwritingReportModal({ open, record, onClose }: UnderwritingR
       onClose={onClose}
       controls={
         <>
-          {record.reviewStatus !== '待复核' && (
-            <label className="mt-7 flex w-fit items-center gap-3 text-item">
-              <input
-                type="checkbox"
-                className="tick"
-                checked={includeSignoff}
-                onChange={(e) => setIncludeSignoff(e.target.checked)}
-              />
-              附上人工复核签注
-            </label>
+          {(showAuditToggle || record.reviewStatus !== '待复核') && (
+            <div className="mt-7 flex flex-col gap-3">
+              {showAuditToggle && (
+                <label className="flex w-fit items-center gap-3 text-item">
+                  <input
+                    type="checkbox"
+                    className="tick"
+                    checked={includeAudit}
+                    onChange={(e) => setIncludeAudit(e.target.checked)}
+                  />
+                  附上审核补充（风险点、缺失项、问答和修改记录）
+                </label>
+              )}
+              {record.reviewStatus !== '待复核' && (
+                <label className="flex w-fit items-center gap-3 text-item">
+                  <input
+                    type="checkbox"
+                    className="tick"
+                    checked={includeSignoff}
+                    onChange={(e) => setIncludeSignoff(e.target.checked)}
+                  />
+                  附上人工复核签注
+                </label>
+              )}
+            </div>
           )}
           <div className="mt-8 flex flex-col items-start gap-3">
             <PaperActions
@@ -44,7 +66,7 @@ export function UnderwritingReportModal({ open, record, onClose }: UnderwritingR
               file={{
                 label: '导出 HTML 归档',
                 name: `核保结论报告-${record.productCode}-${record.finalConclusion}-${record.caseNo}.html`,
-                render: () => renderReportHtml(record, { includeSignoff }),
+                render: () => renderReportHtml(record, options),
               }}
             />
           </div>

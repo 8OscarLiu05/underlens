@@ -24,7 +24,7 @@ import { FEEDBACK_KEY, parseFeedback, type CaseFeedback } from '@/core/feedback'
 import { formatLocalDateTime } from '@/core/localTime';
 import { buildNotices, NOTICES_READ_KEY, parseReadNotices } from '@/core/notices';
 import { getPersona, PERSONA_SETTING_KEY } from '@/core/persona';
-import { planProjectSeed } from '@/core/projectSeed';
+import { planProjectSeed, PROJECT_EXTRA_RULES } from '@/core/projectSeed';
 import { parseReminders, REMINDERS_KEY, upsertReminder, type Reminder } from '@/core/reminders';
 import {
   appendRuleChanges,
@@ -284,9 +284,15 @@ export default function App() {
 
   const handleResetRulesSeed = async () => {
     const before = data?.rules ?? [];
-    const restored = await repository.resetRulesToSeed();
+    const restoredBase = await repository.resetRulesToSeed();
+    // 同步恢复项目组扩展规则（含防癌险规则），避免重置后「康宁防癌保」规则真空
+    await repository.importRulesMerge(PROJECT_EXTRA_RULES);
+    const restored = [...restoredBase, ...PROJECT_EXTRA_RULES];
     await recordRuleChanges([
-      buildRuleChange({ action: 'reset', summary: `重置为初始规则库：${summarizeBulkChange(before, restored)}` }),
+      buildRuleChange({
+        action: 'reset',
+        summary: `重置为初始规则库（${restoredBase.length} 条清洗规则 + ${PROJECT_EXTRA_RULES.length} 条项目组规则）：${summarizeBulkChange(before, restored)}`,
+      }),
     ]);
     setData((prev) => (prev ? { ...prev, rules: restored } : prev));
   };

@@ -8,7 +8,7 @@ import type { AppSettingsMap, ProductRecord, RuleRecord } from './types';
  * 不并进老师的初始规则库：每个版本启动时处理一次（记在设置 project_seed_version）：
  * 第一次启动补入全部条目；升级时只补入这个版本新增的条目（since 晚于上次补过的版本），
  * 并把内容仍与旧版完全一致的规则更新到新版。核保师删除或修改过的规则都不会被覆盖。
- * 「重置为初始规则库」只恢复老师的 677 条，项目组规则可在同一菜单里单独补回。
+ * 后台「恢复初始规则库」会把老师的规则和项目组规则一并恢复，避免防癌险没有规则可用。
  */
 interface RawExtraRule {
   rule_code: string;

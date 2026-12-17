@@ -371,7 +371,7 @@
 - **改动**：
   - [src-tauri/tauri.conf.json](../src-tauri/tauri.conf.json) 与 [src-tauri/capabilities/default.json](../src-tauri/capabilities/default.json)：启用无边框带阴影窗口（`decorations: false`、`shadow: true`），补齐 `core:window:allow-minimize / maximize / unmaximize / toggle-maximize / close / start-dragging` 最小窗口控制权限。
   - 新增 [src/components/ui/WindowControls.tsx](../src/components/ui/WindowControls.tsx) 并接入 [src/App.tsx](../src/App.tsx) 与 [src/index.css](../src/index.css)：将窗口拖拽区（`data-tauri-drag-region`，支持按住拖动、Windows 贴边分屏与双击最大化）与最小化 / 最大化还原 / 关闭三个圆形细线控制按钮无感融入既有顶栏（不增加额外高度；客户端采用半透明纸雾圆胶囊与右下角呼应、核保后台采用 1px 淡竖线与模型入口分隔，关闭按钮悬停呈现专属告警红）；纯浏览器开发模式下自动隐藏。
-- **验证证据**：`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；Chrome 实测客户端与核保后台 1380×880 / 1024×700 双分辨率排版与零重叠校验通过；重新执行 `npm run tauri:build` 产出新版 Windows 安装包待实机验收。
+- **验证证据**：`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；Chrome 实测客户端与核保后台 1380×880 / 1024×700 双分辨率排版与零重叠校验通过；重新执行 `npm run tauri:build` 产出新版 Windows 安装包，并已由用户实机验收通过。
 
 ---
 
@@ -477,6 +477,18 @@
 
 ---
 
+## [2026-12-16] PR #1 评审收尾、桌面端老库升级与 17+4 报告开关
+
+- **背景**：对队友提交的 v1.2 PR #1 进行完整代码审查、补跑 Rust 编译与单测，并逐项落实评审拍板结论（无边框桌面顶栏实机验收通过、放行 `MIST` / `REED` 扩展色板、保留防癌险与 16 条扩展规则及评测日志目录）。
+- **改动**：
+  1. **核保报告审核补充可选开关**：[reportDocument.ts](../src/core/reportDocument.ts) 新增 `includeAudit`（默认 `true`）与 `hasAuditSupplements`，[UnderwritingReportModal.tsx](../src/components/admin/UnderwritingReportModal.tsx) 预览左侧新增「附上审核补充（风险点 / 缺失项 / 问答摘要）」复选框，取消勾选后 PDF 打印与 HTML 归档均严格回归原始 17+4 单页模板（仍可独立控制人工复核签注）。
+  2. **修复重置规则库导致防癌险规则真空**：[App.tsx](../src/App.tsx) 的 `handleResetRulesSeed` 在恢复 677 条课程清洗规则后，同步恢复 16 条项目组扩展规则（共 693 条）；同步更新 [RuleLibraryView.tsx](../src/components/admin/RuleLibraryView.tsx) 提示文案与 [projectSeed.ts](../src/core/projectSeed.ts) 说明。
+  3. **桌面端老库追问树自动同步**：[src-tauri/src/db.rs](../src-tauri/src/db.rs) 将 `seed_diseases_if_empty` 与 `seed_extra_diseases` 合并为幂等 UPSERT `sync_seed_diseases`，确保旧版桌面端 SQLite 升级启动时，既补齐 8 棵新追问树，也自动将 13 棵课程追问树的权威出处名称刷新为最新核对版本。
+  4. **文档口径同步**：刷新上文无边框安装包实机验收状态，并在 [PLAN.md](./PLAN.md) 同步扩展色板口径与 Rust 门禁状态。
+- **验证证据**：新增前端报告开关测试（[caseAudit.test.ts](../src/core/__tests__/caseAudit.test.ts)）与 Rust 老库追问树升级单测（[db.rs](../src-tauri/src/db.rs)）；`npm run typecheck`、`npm test`（205/205）、`npm run build`、`cargo check`、`cargo test --lib`（6/6）全部通过；版本号同步升至 `1.2.0` 并执行 `npm run tauri:build` 成功产出新版 Windows 安装程序 `src-tauri/target/release/bundle/nsis/UnderLens_1.2.0_x64-setup.exe`（8.71 MiB），合入 `main`、推送 `v1.2.0` Tag 并已完成 GitHub Release 正式发布。
+
+---
+
 ## [2026-12-17] v1.3 陪伴小宠物、职业选择、类似情况对比、多次核保、保单式单证与手机页面
 
 - **背景**：使用者反馈六点：缺少陪伴感；看不懂“一类、二类”职业；多次转人工却没有参考；需要手机页面；核保只能做一次、后台不能改；导出的 PDF 不像标准单证。设计见 [DESIGN.md §10](./DESIGN.md)。
@@ -493,6 +505,8 @@
 - **未改动**：`engine.ts`、`src-tauri/`、老师的 677 条规则与知识库。
 - **验证证据**：`npm run typecheck`、`npm test`（24 套 229 项）、`npm run build` 通过；离线抽取回归 412/413，与 v1.2 相同（回归结果，不是新的盲测准确率）。用无界面 Chrome 走完 9 个案件、六种结论，结论页、意见书、我的记录、后台台账、核保报告五处一致；改信息再算、换产品、后台修改与复核同步均通过。首页在 4 种窗口 × 标准/大字下产品说明完整；390×844 手机尺寸下 18 个画面没有横向溢出。
 - **未验证**：真实手机（只用手机尺寸模拟，并在本机通过局域网地址打开）；v1.3 没有用真实大模型重测；桌面版（没有 Rust，后台修改在桌面版用“删旧存新”实现，未实机运行）；真实打印机。
+
+---
 
 ## [2026-12-17] v1.3 补充核保规则 198 条，修复医学科普列表自动滚动
 
@@ -523,6 +537,8 @@
 - **验证证据**：`npm run typecheck`、`npm test`（25 套 243 项）、`npm run build` 通过。新增测试逐一核对 5 个险种 × 全部病名：没有漏掉的病、没有落空的档位、不与老师规则重复、老师规则已有的结论不变；老师示例（寿险，高血压 160/100）仍为加费承保、不转人工。891 条规则全量评估平均约 1.5 毫秒。离线抽取回归 412/413、8 类客户对话结果与补充前相同。在浏览器里走过旧库升级、意外险出结论、恢复初始规则再补回、科普列表返回后滚动四条流程。
 - **未验证**：规则内容未经核保人员审核；桌面版没有编译运行；没有用真实大模型重测。
 
+---
+
 ## [2026-12-17] v1.3 “我的”页面、助手说话风格、使用前同意，修复点了没反应的链接
 
 - **背景**：使用者反馈医学科普页底部的“查看原文 / 查看题录”点了没反应，要求连同类似问题一起修；希望对话能选助手的说话风格；并对照老师原型补齐咨询记录、消息通知等基本功能。设计见 [DESIGN.md §10.8–10.11](./DESIGN.md)。
@@ -546,6 +562,8 @@
 - **验证证据**：`npm run typecheck`、`npm test`（27 套 269 项）、`npm run build` 通过；离线抽取回归 412/413、8 类客户对话的结论与改动前相同。用脚本把各页面的按钮逐个点过一遍，没有点了没反应的（当前所在的导航、已选中的筛选除外）。用本机假模型服务核对了发送内容：没同意时一条都不发，同意后发出的内容里没有完整手机号，改写不合格会换回写好的话。375×812 手机尺寸下 16 个画面没有横向溢出。
 - **未验证**：五种风格没有用真实大模型试过；桌面版打开链接的改动没有编译运行；没有用真实手机；《中华医学期刊网》的链接会先出现人工验证，脚本打不开，需要真人点开确认。
 
+---
+
 ## [2026-12-17] v1.3 高级功能：补资料往来、以后怎样会更好、家人档案、改规则先看影响；“我的”换成核镜自己的画法
 
 - **背景**：使用者说明“我的”页面对照老师原型是为了丰富功能，不是照着图做，风格要保持原系统；并要求先做高级功能。选题依据是课程材料里写明的难处：核保照会反复下发、沟通成本高；延期的人不知道什么时候能再申请；同样的病为什么结论不同；规则要可解释、可审计。设计见 [DESIGN.md §10.9、10.12–10.16](./DESIGN.md)。
@@ -564,3 +582,14 @@
 - **未改动**：`engine.ts`、Rust 代码、891 条规则、数据库表。新数据放在案件的审核信息（`audit.exchanges`）和设置项（`recheck_reminders`、`family_members`）里。
 - **验证证据**：`npm run typecheck`、`npm test`（28 套 293 项）、`npm run build` 通过；离线抽取回归 412/413、8 类客户对话的结论与改动前相同。用本机假模型服务核对：没同意时上传的复查报告没有发出去，同意后才发；案件里没有存原文件。测试用的规则改动都在临时浏览器里做，没有动规则库文件。
 - **未验证**：桌面版没有编译运行；没有用真实手机和真实大模型；日历文件按标准格式生成并由测试检查，没有逐个日历软件试过。
+
+---
+
+## [2026-12-17] v1.3 合并 v1.2.0 正式版
+
+- **合并内容**：把主线上评审 PR #1 后的改动（报告审核补充开关、重置规则库、老库追问树同步、版本号）并入 v1.3。
+- **恢复初始规则库**：采用主线的做法，老师 677 条与项目组 214 条一并恢复，共 891 条。被单独删除的项目组规则仍可在“导入导出”里补回。前文 v1.3 各节写的“只恢复 677 条”以本条为准。
+- **报告开关**：接到 v1.3 的保单式版式上；取消勾选后，客户信息修改记录和补充资料记录也一并不打印。
+- **版本号**：前端与桌面端统一为 1.3.0。桌面端没有在本机编译，v1.3 安装包还未打包。
+- **测试包**：测试方案表更新按钮名称，并补充 11 条 v1.3 用例。
+- **验证证据**：`npm run typecheck`、`npm test`（28 套 294 项）、`npm run build` 通过。

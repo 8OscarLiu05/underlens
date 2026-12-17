@@ -8,9 +8,10 @@ import {
 } from '@/core/excelCodec';
 import { exportRulesToJsonPack, parseRulesFromJsonText } from '@/core/jsonRuleCodec';
 import { formatLocalDateTime } from '@/core/localTime';
-import { missingProjectRules } from '@/core/projectSeed';
+import { missingProjectRules, PROJECT_EXTRA_RULES } from '@/core/projectSeed';
 import type { RuleChangeEntry } from '@/core/ruleChangeLog';
 import { describeImpact, previewRuleImpact } from '@/core/ruleImpact';
+import { getSeedRules } from '@/core/seedData';
 import type { DiseaseTreeRecord, RuleRecord, UnderwritingCaseRecord } from '@/core/types';
 import { RuleChangeLogDrawer } from './RuleChangeLogDrawer';
 import { ConclusionBadge } from '../ConclusionBadge';
@@ -43,6 +44,7 @@ interface RuleLibraryViewProps {
 }
 
 const PAGE_SIZE = 20;
+const INITIAL_RULES = `老师的 ${getSeedRules().length} 条规则和 ${PROJECT_EXTRA_RULES.length} 条项目组规则`;
 
 export function RuleLibraryView({
   rules,
@@ -358,7 +360,7 @@ export function RuleLibraryView({
                       setPendingConfirm({ kind: 'reset' });
                     }}
                   >
-                    恢复为 677 条初始规则
+                    恢复为初始规则库
                   </button>
                   {missingExtra.length > 0 && (
                     <button type="button" className="link mt-2 block text-left" onClick={handleRestoreExtra}>
@@ -671,7 +673,7 @@ export function RuleLibraryView({
         title={pendingConfirm?.kind === 'reset' ? '恢复初始规则库' : '删除核保规则'}
         description={
           pendingConfirm?.kind === 'reset'
-            ? '确认把规则库恢复为 677 条初始规则吗？项目组补充的规则和所有手工修改、新增、导入的规则都会被清除；项目组规则之后可以在“导入导出”里补回。'
+            ? `确认把规则库恢复为初始状态（${INITIAL_RULES}）吗？所有手工修改、新增和导入的规则都会被清除。`
             : pendingConfirm?.kind === 'delete'
               ? `确认删除规则 ${pendingConfirm.rule.ruleCode}（${pendingConfirm.rule.ruleName}）吗？删除后立即生效。${deleteImpact}。`
               : ''
@@ -684,7 +686,7 @@ export function RuleLibraryView({
           setPendingConfirm(null);
           if (action.kind === 'reset') {
             await onResetSeed();
-            setFeedback({ ok: true, text: '已恢复为 677 条初始规则。' });
+            setFeedback({ ok: true, text: `已恢复为初始规则库（${INITIAL_RULES}）。` });
           } else {
             await onDeleteRule(action.rule.ruleCode);
             setFeedback({

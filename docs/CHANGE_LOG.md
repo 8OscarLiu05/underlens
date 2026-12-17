@@ -372,3 +372,88 @@
   - [src-tauri/tauri.conf.json](../src-tauri/tauri.conf.json) 与 [src-tauri/capabilities/default.json](../src-tauri/capabilities/default.json)：启用无边框带阴影窗口（`decorations: false`、`shadow: true`），补齐 `core:window:allow-minimize / maximize / unmaximize / toggle-maximize / close / start-dragging` 最小窗口控制权限。
   - 新增 [src/components/ui/WindowControls.tsx](../src/components/ui/WindowControls.tsx) 并接入 [src/App.tsx](../src/App.tsx) 与 [src/index.css](../src/index.css)：将窗口拖拽区（`data-tauri-drag-region`，支持按住拖动、Windows 贴边分屏与双击最大化）与最小化 / 最大化还原 / 关闭三个圆形细线控制按钮无感融入既有顶栏（不增加额外高度；客户端采用半透明纸雾圆胶囊与右下角呼应、核保后台采用 1px 淡竖线与模型入口分隔，关闭按钮悬停呈现专属告警红）；纯浏览器开发模式下自动隐藏。
 - **验证证据**：`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；Chrome 实测客户端与核保后台 1380×880 / 1024×700 双分辨率排版与零重叠校验通过；重新执行 `npm run tauri:build` 产出新版 Windows 安装包待实机验收。
+
+---
+
+## [2026-12-14] 接棒阶段一 · 修正演示中会出错的 5 处结论与界面问题
+
+- **背景**：接棒后实机试跑两个案例，发现结论与交互上的 5 处问题，均会在现场演示时暴露。
+- **改动**：
+  1. **同病种具体规则优先**（新增业务口径 #8，见 [PLAN.md §4.2](./PLAN.md)）：甲状腺结节 TI-RADS 3 级、8mm 投健康险，原先同时命中 `UW-CC-003`（除外）与 `UW-CC-278`（患有即拒保），按最严取拒保，追问的分级与尺寸形同虚设。现由 [engine.ts](../src/core/engine.ts) 的 `supersedeGenericRules` 让具体规则取代同病种笼统规则，结论为「除外责任（甲状腺癌及其转移）」；被取代的规则写入 `MatchedRuleDetail.overriddenRules`，经 [reportContract.ts](../src/core/reportContract.ts) 的 `formatHitEvidence` 统一显示在结论页、复核页、咨询单与 17+4 报告「命中要素」列。
+  2. **“最大结节 8 毫米”不再被登记成新病名**：[diseaseVocabulary.ts](../src/core/diseaseVocabulary.ts) 的 `DESCRIPTIVE_PREFIX` 补充「最大 / 最小 / 较大 / 其中 / 两个…」等尺寸、数量与指代前缀，补充已登记病灶细节时不再误报「规则库未收录的临床异常」并转人工。
+  3. **单独追问「是否有并发症 / 是否服药 / 肝功能正常」时，“否”“没有”与快捷按钮能落到对应字段**：原先只认“没有并发症”这类完整说法，点「否」按钮后仍提示缺少该指标。[stateMachine.ts](../src/core/stateMachine.ts) 新增 `DialogMachineState.pendingYesNoSlot` 与 `bindPendingYesNoAnswer`，[ClientWorkspace.tsx](../src/components/ClientWorkspace.tsx) 在抽取后合并该答复。
+  4. **高血压 1 级在服药、无并发症投健康险**：规则库没有对应档位（`UW-CC-001` 限未服药，`UW-CC-002` 限 ≥160/100）。修复第 3 项后，系统明确提示「未落入当前险种自动化规则覆盖区间，建议转人工」，不再误报缺信息；是否补充该档位规则留待阶段二按公开资料出处统一扩充。
+  5. **结论页下滑时海报文字与透明顶栏重叠**：[DecisionResultPanel.tsx](../src/components/DecisionResultPanel.tsx) 与 [index.css](../src/index.css) 的 `.verdict-top-veil` 改为一离开顶部即以海报底色垫底，进入详情区再换纸色。
+- **验证证据**：新增 [phase1Fixes.test.ts](../src/core/__tests__/phase1Fixes.test.ts) 10 项；`npm run typecheck`、`npm test`（80/80）、`npm run build` 全部通过；浏览器模式 1366×800 重跑甲状腺结节与高血压两个案例，结论、确认卡、复核页留痕与顶栏均符合预期。本机未安装 Rust，`cargo check` / `cargo test --lib` 未执行（本次未改动 `src-tauri/`）。
+
+---
+
+## [2026-12-14] 接棒阶段二至四 · 知识库、追问树、规则扩充、结论页、适老化与语音
+
+- **背景**：队友交付信息列出的未完成项（后端规则库扩充、疾病追问收敛树、结论页医学科普）及组内商定的升级方案（结论页“说人话”、长辈模式、语音输入），模型改用阿里云百炼。
+- **改动**（设计细节见 [DESIGN.md §8](./DESIGN.md)，需求见 [REQUIREMENT.md §4.4](./REQUIREMENT.md)）：
+  1. **国产模型接入与校验**：文字 `qwen3.8-flash`（思考强度关闭）、看报告 `qwen3.8-max`、语音 `qwen3-asr-flash`；用模糊照片对比 5 个看图模型后选定 `qwen3.8-max`。「测试看图模型」改为真的发图（[aiClient.ts](../src/services/aiClient.ts) `pingVisionProvider`）；报告识别新增病名原文依据防线（`keepDiseasesBackedByReport`），并去掉提示词里会被照抄的示例病名。
+  2. **医学知识库**：[medical_knowledge.json](../data/medical_knowledge.json) 42 种疾病 + 13 种追问树疾病出处；[verify_knowledge_links.py](../scripts/verify_knowledge_links.py) 联网校验，38 条正文链接有效、30 条改为站内检索链接（当时只核对了链接能否打开，正文与指南名称的核对见下一条记录）；原写死在 `engine.ts` 的 8 篇科普迁入知识库。
+  3. **追问树与通用追问**：[build_extra_trees.py](../scripts/build_extra_trees.py) 生成 8 棵高频病追问树（[disease_trees_extra.json](../data/disease_trees_extra.json)），桌面端 [db.rs](../src-tauri/src/db.rs) `seed_extra_diseases` 启动补入；其余疾病走通用追问模板。
+  4. **规则扩充与修改记录**：[rules_extra.json](../data/rules_extra.json) 16 条 `UW-PX-*` 规则与防癌险「康宁防癌保」，[projectSeed.ts](../src/core/projectSeed.ts) 启动只补一次；同病种多条加费取最高（业务口径 #9）；[ruleChangeLog.ts](../src/core/ruleChangeLog.ts) + 规则库「修改记录」抽屉。
+  5. **结论页**：[customerExplain.ts](../src/core/customerExplain.ts) 生成一句话解释与下一步建议，只显示适用条款，内部规则信息折叠为“核保依据”。
+  6. **适老化与语音**：顶栏「大字模式」；职业快捷按钮与“退休 / 个体经营”等说法换算；[voice.ts](../src/services/voice.ts) 录音转 16kHz WAV 后经 `transcribeAudioWithProvider` 识别、填入输入框由客户核对；首次使用弹窗授权、录音不保存；助手回复与结论页可朗读。
+  7. **顺带修复**：“体重 130 斤”被当成 130 公斤（BMI 翻倍）；“一米六 / 血压 155、95”等口语无法离线解析。
+- **验证证据**：前端 `npm run typecheck`、`npm test`（120/120）、`npm run build` 通过；浏览器版接入真实百炼密钥重跑三个核心场景，结论与 DeepSeek 实测一致；用合成语音模拟麦克风走通“授权 → 录音 → 识别 → 填入输入框 → 抽取”全链路。本机未安装 Rust，`cargo check` / `cargo test --lib` 与桌面端麦克风授权均未验证，需在装有 Rust 的电脑上补跑。
+
+---
+
+## [2026-12-15] 内容核对 · 科普正文、指南名称、规则依据与文档表述
+
+- **背景**：阶段二至四的科普、指南名称与补充规则写完后只检查过链接能否打开，没有对照原文，文档却写成“依据公开权威资料整理”。本次逐条核对并改正。
+- **改动**：
+  1. **出处**：30 条站内检索链接中 29 条换成讲这种病的正文页，肝内钙化斑没有找到合适的正文页，去掉链接、只列相关指南；国内指南核对名称、发布单位与刊期并更新到较新版本（哮喘 2024 年版、糖尿病 2024 版等），查不到的不再使用。
+  2. **科普正文**：对照原文后改写 27 篇，去掉没有依据或过于绝对的说法；窦性心动过缓补充国内 2020 年共识的 50 次/分，BMI 改用国内 24 / 28 标准，空腹血糖受损注明国内外标准差异。
+  3. **13 种老师追问树疾病的出处**：原名称是组内填写的，其中《上尿路梗阻与肾积水诊疗共识》《心电图诊断标准专家共识》《心律失常诊疗指南》《腹部超声检查规范指南》查不到，已替换；其余改正发布单位与版本。同步修改 [clean_rules.py](../scripts/clean_rules.py) 与 [disease_trees.json](../data/disease_trees.json)，疾病定义与结论未动。
+  4. **规则改错**：`UW-PX-108` 把慢阻肺列为防癌险标准体，与“慢阻肺患者肺癌风险较高”相矛盾，现移出，转人工核保。其余补充规则的描述把“公开依据”与“模拟口径”分开写。
+  5. **规则升级**：[projectSeed.ts](../src/core/projectSeed.ts) 支持版本升级，只更新没人改过的旧版规则，保留停用状态。
+  6. **文档**：改正剧本 E 的验证状态、看图模型对比的样本量说明与测试项数；新增 [DESIGN.md §8.8](./DESIGN.md) 说明每类内容的来源与核对程度。
+  7. **顺带修复**：结论页把“甲状腺结节TI-RADS3级除外规则”的标题截断成“甲状腺结节TI”。
+- **验证证据**：`npm run typecheck`、`npm test`（124/124）、`npm run build` 通过；链接核对 101 条，通过 100 条，1 条网页标题只有刊名，人工核对正文无误；浏览器版用离线模式从问询走到结论页，出处显示正确，并实测旧版规则自动升级。注意：已装过旧版桌面程序的电脑，数据库里 13 种老师追问树的出处名称不会自动更新，需用新数据库才会显示新名称。未验证：桌面版（未安装 Rust）、真人麦克风与朗读声音、千问模式下走到结论页。
+
+---
+
+## [2026-12-15] 免安装测试包与测试前自查修复
+
+- **背景**：交给组员做真人测试，需要免安装、能自动接好模型，并附测试方案。编写测试用例时在软件里实际跑了一遍，发现 4 处问题。
+- **改动**：
+  1. **免安装测试包**：新增 [build_test_pack.py](../scripts/build_test_pack.py)、`scripts/testpack/`（启动程序、说明、测试方案表）与 [localConfig.ts](../src/services/localConfig.ts)，设计与安全措施见 [DESIGN.md §8.9](./DESIGN.md)。
+  2. **没答全就说“已采集齐备”**：原来每项基础信息只问一次，客户一句一句回答时，没问到身高体重和病史就收口，还会给出“标准体、没有附加条件”。现在有进展就继续问剩下的，连续两次没有补充才收口，并写明还缺什么；结论页在信息不全时提示“补全后结论可能会变”。
+  3. **“想买保险”被当成保险从业（2 类职业）**，“医生说我血压高”被当成医生（3 类）：[normalizer.ts](../src/core/normalizer.ts) 排除这类说法。
+  4. **离线模式认不出正在怀孕**：意外险怀孕案例离线时转人工，现与联网时一致，为除外妊娠期并发症。
+  5. **离线模式认不出“TI-RADS 三级”这类中文数字分级**，现已识别。
+- **验证证据**：`npm run typecheck`、`npm test`（132/132）、`npm run build` 通过；测试包解压到空目录后用自带启动程序运行，测试表里 13 条“问询与结论”用例中除“随便聊别的”外的 12 条、一句一句回答、改规则即时生效、人工复核与导出报告均与预期一致（离线模式）。未验证：真实密钥下的整包运行、真人麦克风、朗读声音、在别人电脑上解压运行。
+
+---
+
+## [2026-12-16] v1.2 针对性优化 · 核保逻辑冲突、核保报告、首页名称与全面回归
+
+- **背景**：以课程验收要求为准做针对性优化，优先保证核保逻辑准确、流程稳定、报告规范。设计见 [DESIGN.md §9](./DESIGN.md)。
+- **核保逻辑**
+  1. 高血压命中「收缩压≥160 或 舒张压≥100」并加费 20% 后，又提示未覆盖并转人工：引擎只看规则有没有「疾病」字段。新增 [ruleAssociation.ts](../src/core/ruleAssociation.ts)、[riskAssessment.ts](../src/core/riskAssessment.ts)，按规则实际关联的疾病判断。寿险、意外险都受影响，已一并修复；规则数据未改。
+  2. 「标准体承保」与「转人工」同时出现（如寿险高血压没说血压）：还有人工判断事项时结论改为「转人工」。
+  3. 血压 170/110、空腹血糖 11 但客户没说有病，直接判标准体：改为转人工并说明原因。
+  4. 寿险「乙肝」对不上规则库的「乙型病毒性肝炎」，误报未收录：补同义词。
+  5. 意外险客户说有高血压时不问血压、信息够了还继续问并发症：改为只问会影响结论的指标。
+  6. BMI 32.5 落在 27–32 与 33 以上两档之间，直接判标准体：改为转人工。
+- **信息采集**
+  7. 更正血压后高血压分级不更新；“不是糖尿病，是高血脂”撤不掉糖尿病：已修复，大模型路径同样支持。
+  8. “TI-RADS 3 类”被当成 3 类职业；“我爸有糖尿病，我自己没有”“还没确诊糖尿病”被记成本人患病；“体重一百七”（斤）被当成 170 公斤：已修复。
+  9. 中文数字的年龄、体重、血压，以及“都不沾”“药没断过”等说法离线读不出来：已补充。
+  10. 大模型返回空值会冲掉已采集信息、返回约定外字段会混进案件：新增 [remoteFacts.ts](../src/core/remoteFacts.ts) 白名单。
+  11. 问到轮次上限时谎称“已收集到足够信息”：改为列出没问到的内容。
+  12. 第三组盲测又发现几处会记错的说法，已修复：“医生没开药”被当成职业是医生；“我同事有甲亢，我自己没病”“冠心病是我爸的，我没有”记到客户头上；“我不喝酒”之后再说“其实会喝一点”改不过来；“查出来快六年了，最近半年停药”被记成确诊不到 1 年。
+- **报告与咨询单**
+  13. 核保报告增加风险点标注、缺失信息与转人工原因、问答摘要；预览与 HTML 归档共用 [reportDocument.ts](../src/core/reportDocument.ts)；优化 A4 分页。
+  14. 客户咨询单去掉规则编号、命中要素与内部口径说明，补上需核保员确认的原因。
+  15. 复核页列出转人工原因与缺失信息，与报告同源。
+- **首页**
+  16. 窗口较窄时产品名称出现省略号：字号随宽度调整，放不下则换行；顺带修复窄窗口「开始预核保」文字超出圆钮、最小窗口产品说明被遮挡。
+- **测试工具**：新增 [eval_extraction.ts](../scripts/eval_extraction.ts)（抽取准确率）与 [eval_dialogue.ts](../scripts/eval_dialogue.ts)（对话轮次）。
+- **验证证据**：`npm run typecheck`、`npm test`（185/185）、`npm run build` 通过；用最终构建在 Chrome 里走完 22 个案件并核对四处一致，测试改判、改规则、停用规则、导出，全部通过，控制台无报错；10 份样例的 17+4 字段逐项与案件数据核对一致。离线抽取三组盲测首次成绩 85.3%、81.8%、83.8%，未达到 90%。
+- **未验证**：真实大模型（没有可用密钥）、桌面版（没有 Rust）、真人麦克风与朗读声音。

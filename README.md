@@ -1,7 +1,7 @@
 # 核镜（UnderLens）— 智能预核保工作台
 
 > 《保险运营程序设计与实践》模块 3 · Vibe Coding 实践项目（瑞泰人寿保险有限公司命题）  
-> **当前阶段**：v1.2（2026-12-16）。核保逻辑、核保报告与首页的针对性优化已完成，前端 185 项测试全部通过；免安装网页版可直接运行。已打包的 `.exe` 为 v0.1.0，不含 v1.1、v1.2，需在装有 Rust 的电脑上重新打包；Android `.apk` 未做。  
+> **当前阶段**：v1.2（2026-12-16）。核保逻辑、核保报告与首页的针对性优化已完成，另新增医学科普与医学知识库页面，前端 204 项测试全部通过；免安装网页版可直接运行。已打包的 `.exe` 为 v0.1.0，不含 v1.1、v1.2，需在装有 Rust 的电脑上重新打包；Android `.apk` 未做。  
 > **组员接手请先读**：[docs/PLAN.md](./docs/PLAN.md)（纯组内工程交接与现状快照手册，含换机上手步骤、完整业务口径、代码地图与待接棒清单，**不作为提交给老师的交付物**）。
 
 ---
@@ -37,7 +37,7 @@
 # 1. 安装前端依赖（本机请用 npm；若官方源慢可加 --registry=https://registry.npmmirror.com）
 npm install
 
-# 2. 浏览器热更新开发（纯前端快速调试 UI，数据暂存 localStorage）
+# 2. 浏览器热更新开发（纯前端快速调试 UI，数据暂存 localStorage）；联网模式见下方说明
 npm run dev
 
 # 3. 桌面端完整开发模式（含本地 Rust SQLite 与无 CORS AI 代理）
@@ -56,7 +56,7 @@ npm run clean:rules
 npx vite-node scripts/eval_extraction.ts
 npx vite-node scripts/eval_dialogue.ts
 
-# 生成免安装网页版测试包（先 npm run build）
+# 生成免安装网页版测试包（先 npm run build）；加 --with-key 另外生成带密钥的队友包，只能私下发
 python scripts/build_test_pack.py
 
 # 6. 重新裁剪界面字体（仅在需要扩充字库时运行，依赖 fonttools 与 brotli）
@@ -67,6 +67,15 @@ python scripts/build_fonts.py
 #    注：Android .apk 暂待，当前未打包
 npm run tauri:build
 ```
+
+### 队友怎么用上联网模式（不是离线演示）
+
+仓库是公开的，所以**密钥不在仓库里**，请向组长单独要一把阿里云百炼的密钥（`sk-` 开头）。两种用法任选：
+
+- **不装任何软件**：向组长要“核镜队友包（含密钥，勿公开）.zip”，解压后双击“双击启动.bat”。
+- **运行源码**（需要 Node.js 20 以上）：把 `.env.example` 复制一份，改名为 `.env.local`，在 `DASHSCOPE_API_KEY=` 后面粘贴密钥，再运行 `npm install`、`npm run dev`，打开 http://127.0.0.1:1420 。
+
+右上角显示「模型：阿里云百炼 / 通义千问」就是联网模式；显示「离线演示中」说明没读到密钥。发一句话后，如果输入框下方出现“调用失败，已自动回退本地抽取”，说明密钥无效、欠费或网络不通。
 
 > **环境与安全提醒**：
 > - `package.json` 的 `"tauri"` 脚本默认指向本机补丁版 Tauri CLI（`E:/devtools/tauri-cli-src/tauri-cli-2.12.1/target/release/cargo-tauri.exe`），用于规避 Windows 非开发者模式下的符号链接限制；在其他电脑开发时改为 `tauri` 即可。

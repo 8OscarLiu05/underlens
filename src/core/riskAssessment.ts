@@ -81,15 +81,29 @@ interface IndicatorSign {
   finding: string;
 }
 
+/** 本人患有：“高血压家族史”说的是家人，不算 */
+function hasDisease(facts: CustomerFacts, ...keywords: string[]): boolean {
+  return facts.diseases.some((d) => !d.endsWith('家族史') && keywords.some((k) => d.includes(k)));
+}
+
+/** 这个险种的规则写明了该异常，而且都按标准体承保（如意外险对检查单上的心电图描述） */
+function isHarmlessByRule(term: string, activeRules: RuleRecord[]): boolean {
+  const name = normalizeDiseaseName(term);
+  const related = activeRules.filter(
+    (r) => [...r.andClauses, ...r.orClauses].every((c) => c.field === '疾病') && diseasesTargetedByRule(r).includes(name)
+  );
+  return related.length > 0 && related.every((r) => r.conclusion === '标准体承保');
+}
+
 /** 血压按《中国高血压防治指南》分级；空腹血糖 ≥7.0 达到糖尿病诊断切点，6.1–6.9 为空腹血糖受损 */
 function findIndicatorSigns(facts: CustomerFacts): IndicatorSign[] {
   const signs: IndicatorSign[] = [];
   const grade = calculateHypertensionGrade(facts.systolicBp, facts.diastolicBp);
-  if (grade && !facts.diseases.some((d) => d.includes('高血压'))) {
+  if (grade && !hasDisease(facts, '高血压')) {
     signs.push({ disease: '高血压', fields: ['收缩压', '舒张压'], finding: `血压达到高血压 ${grade} 级标准` });
   }
   const glucose = facts.fastingGlucose;
-  if (glucose !== undefined && glucose >= 6.1 && !facts.diseases.some((d) => d.includes('糖尿病') || d.includes('血糖受损'))) {
+  if (glucose !== undefined && glucose >= 6.1 && !hasDisease(facts, '糖尿病', '血糖受损')) {
     signs.push({
       disease: '糖尿病',
       fields: ['空腹血糖'],
@@ -347,6 +361,10 @@ export function assessRisks(params: {
     if (!term || handled.has(term) || handled.has(normalizeDiseaseName(term))) continue;
     if (facts.bmi !== undefined && (isBmiDescriptiveTerm(term) || term.includes('超重') || term.includes('肥胖'))) continue;
     if (['脂肪肝', '高血压'].some((d) => term.includes(d) && handled.has(d))) continue;
+    if (isHarmlessByRule(term, activeRules)) {
+      riskPoints.push({ subject: term, data: ['体检报告检出'], ruleCodes: [], outcome: '不影响结论', status: '已确认' });
+      continue;
+    }
     unmatchedAnomalies.push(term);
     const minor = isVisionOnly(term);
     riskPoints.push({

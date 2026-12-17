@@ -150,6 +150,21 @@ export function inferOccupationClass(occupationText?: string): number | undefine
 }
 
 /**
+ * 客户话里的职业叫什么，用来显示和写进单证：短句就用原话（去掉“我是”“在做”），长句只取认出来的那个词
+ */
+export function extractOccupationName(text: string): string | undefined {
+  const own = text.replace(NOT_OWN_OCCUPATION, '');
+  for (const group of OCCUPATION_KEYWORDS) {
+    const keyword = group.keywords.find((kw) => own.includes(kw));
+    if (!keyword) continue;
+    const clause = own.split(/[\s，,。；;、]/).find((c) => c.includes(keyword)) ?? keyword;
+    const name = clause.replace(/^(?:其实)?(?:我|他|她)?(?:现在|目前|平时)?(?:的?职业)?(?:是|做|当|在)?(?:个|一名|一个)?/, '');
+    return name.length <= 8 && !/[\d是了在]/.test(name) ? name : keyword;
+  }
+  return undefined;
+}
+
+/**
  * 对客户事实对象执行全量确定性补算与规范化（纯函数，不修改原对象）
  */
 export function normalizeCustomerFacts(input: CustomerFacts): CustomerFacts {
@@ -249,4 +264,16 @@ export function maskPhoneNumber(phone?: string): string {
     return '-';
   }
   return phone.trim();
+}
+
+/** 一句话里的手机号，中间可以有空格或短横 */
+const PHONE_IN_TEXT = /(?<!\d)1[3-9]\d[- ]?\d{4}[- ]?\d{4}(?!\d)/g;
+
+export function findPhoneNumber(text: string): string | undefined {
+  return text.match(PHONE_IN_TEXT)?.[0].replace(/\D/g, '');
+}
+
+/** 把话里的手机号换成 138****8000：存下来的对话、发给模型的文字都用这个 */
+export function maskPhonesInText(text: string): string {
+  return text.replace(PHONE_IN_TEXT, (p) => maskPhoneNumber(p));
 }

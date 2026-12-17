@@ -1,4 +1,5 @@
 import { formatGroupsToDsl, parseConditionExpr } from './dsl';
+import { formatLocalDateTime } from './localTime';
 import type { DslClause, RuleRecord } from './types';
 
 export interface RulePackJson {
@@ -61,7 +62,7 @@ export function parseRulesFromJsonText(rawText: string): JsonRuleImportResult {
     };
   }
 
-  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const now = formatLocalDateTime();
   const rules: RuleRecord[] = [];
   const errors: Array<{ index: number; message: string }> = [];
 

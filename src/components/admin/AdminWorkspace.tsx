@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import type { CaseFeedback } from '@/core/feedback';
 import type { RuleChangeEntry } from '@/core/ruleChangeLog';
 import type {
   CaseReviewUpdate,
+  CustomerFacts,
   DiseaseTreeRecord,
   ProductRecord,
   RuleRecord,
@@ -10,6 +12,7 @@ import type {
 } from '@/core/types';
 import { ADMIN_GROUNDS } from '../plate/palettes';
 import { AdminOverview } from './AdminOverview';
+import type { AskDraft } from './CaseExchangePanel';
 import { CaseReviewView } from './CaseReviewView';
 import { KnowledgeView } from './KnowledgeView';
 import { ProductManagerView } from './ProductManagerView';
@@ -24,10 +27,13 @@ interface AdminWorkspaceProps {
   products: ProductRecord[];
   diseaseTrees: DiseaseTreeRecord[];
   cases: UnderwritingCaseRecord[];
+  /** 客户评价，按案件编号 */
+  feedback: Record<string, CaseFeedback>;
   ruleChangeLog?: RuleChangeEntry[];
   salesCard: SalesCardConfig;
-  onSaveRule: (rule: RuleRecord) => Promise<void>;
-  onToggleRule: (ruleCode: string, enabled: boolean) => Promise<void>;
+  /** 返回一句话：谁的结论会变 */
+  onSaveRule: (rule: RuleRecord) => Promise<string>;
+  onToggleRule: (ruleCode: string, enabled: boolean) => Promise<string>;
   onDeleteRule: (ruleCode: string) => Promise<void>;
   onImportRulesMerge: (rules: RuleRecord[]) => Promise<void>;
   onReplaceAllRules: (rules: RuleRecord[]) => Promise<void>;
@@ -35,6 +41,9 @@ interface AdminWorkspaceProps {
   onSaveProduct: (product: ProductRecord) => Promise<void>;
   onDeleteProduct: (id: string) => Promise<void>;
   onUpdateCaseReview: (review: CaseReviewUpdate) => Promise<void>;
+  onReviseCase: (record: UnderwritingCaseRecord, facts: CustomerFacts, by: string, reason: string) => Promise<void>;
+  onAskCustomer: (record: UnderwritingCaseRecord, ask: AskDraft) => Promise<void>;
+  onWithdrawAsk: (record: UnderwritingCaseRecord) => Promise<void>;
   onDeleteCase: (caseId: number) => Promise<void>;
 }
 
@@ -104,6 +113,7 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
             products={props.products}
             diseaseTrees={props.diseaseTrees}
             cases={props.cases}
+            feedback={props.feedback}
             onNavigateTab={setTab}
             onOpenRules={openRules}
             onInspectCase={handleInspectCase}
@@ -114,6 +124,8 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
           <RuleLibraryView
             key={JSON.stringify(ruleSeed)}
             rules={props.rules}
+            cases={props.cases}
+            diseaseTrees={props.diseaseTrees}
             seed={ruleSeed}
             onSaveRule={props.onSaveRule}
             onToggleRule={props.onToggleRule}
@@ -137,9 +149,15 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
         {tab === 'cases' && (
           <CaseReviewView
             cases={props.cases}
+            feedback={props.feedback}
             initialSelectedCaseNo={jumpCaseNo}
             onClearInitialCase={() => setJumpCaseNo(null)}
+            rules={props.rules}
+            diseaseTrees={props.diseaseTrees}
             onUpdateReview={props.onUpdateCaseReview}
+            onReviseCase={props.onReviseCase}
+            onAskCustomer={props.onAskCustomer}
+            onWithdrawAsk={props.onWithdrawAsk}
             onDeleteCase={props.onDeleteCase}
           />
         )}

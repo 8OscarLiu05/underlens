@@ -102,7 +102,7 @@ describe('医学知识库：讲解词', () => {
 describe('医学知识库：各险种可能的结果', () => {
   it('停用或修改规则后，这里跟着变', () => {
     const before = outcomesForTopic(topic('脂肪肝'), RULES).find((o) => o.productType === '健康险')!;
-    expect(before.conclusions).toEqual(['除外责任']);
+    expect(before.conclusions).toEqual(['除外责任', '延期承保']);
     const disabled = RULES.map((r) => (before.ruleCodes.includes(r.ruleCode) ? { ...r, enabled: false } : r));
     expect(outcomesForTopic(topic('脂肪肝'), disabled).some((o) => o.productType === '健康险')).toBe(false);
   });

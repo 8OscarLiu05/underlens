@@ -103,6 +103,28 @@ export function getKnowledgePalette(systemKey: string): PlatePalette {
   return KNOWLEDGE_PALETTES[systemKey] ?? FERN;
 }
 
+/** 「我的」每一项各有一张图，藏的字取自它自己的名字 */
+const MY_PLATES = {
+  records: { glyph: '记', palette: APRICOT },
+  supplement: { glyph: '补', palette: ROSE },
+  reminders: { glyph: '查', palette: MIST },
+  family: { glyph: '家', palette: SAGE },
+  notices: { glyph: '知', palette: MUSTARD },
+  feedback: { glyph: '评', palette: MAUVE },
+  help: { glyph: '帮', palette: LAGOON },
+  version: { glyph: '新', palette: REED },
+  privacy: { glyph: '私', palette: FERN },
+  disclaimer: { glyph: '责', palette: APRICOT },
+  consent: { glyph: '同', palette: MIST },
+  clear: { glyph: '清', palette: ROSE },
+} satisfies Record<string, { glyph: string; palette: PlatePalette }>;
+
+export type MySection = keyof typeof MY_PLATES;
+
+export function getMyPlate(section: MySection): { glyph: string; palette: PlatePalette } {
+  return MY_PLATES[section];
+}
+
 export interface ConclusionPlate {
   glyph: string;
   /** 列表、图例里代表该结论的单点颜色 */

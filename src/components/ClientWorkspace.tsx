@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffFacts } from '@/core/caseAudit';
+import { hintForQuestion, lineForConclusion, lineForProgress, type CompanionMood } from '@/core/companionLines';
+import { hostOf, mayUseRemote, needsConsent, type HealthConsent } from '@/core/consent';
 import { evaluateUnderwriting } from '@/core/engine';
+import type { CaseFeedback } from '@/core/feedback';
 import { buildKnowledgeTopics } from '@/core/knowledgeBase';
-import { buildUnderwritingCaseRecord, formatLocalDateTime } from '@/core/reportContract';
+import { formatLocalDateTime } from '@/core/localTime';
+import { maskPhonesInText } from '@/core/normalizer';
+import { styleGreeting, styleReply, type Persona } from '@/core/persona';
+import { buildUnderwritingCaseRecord, maskFactsPhone } from '@/core/reportContract';
+import { buildRuleLadders, compareProducts, findPastCases } from '@/core/similarCases';
 import { OFFICIAL_EXAM_REPORT_TRUTH } from '@/core/seedData';
 import {
   bindPendingYesNoAnswer,
@@ -11,6 +18,7 @@ import {
   createInitialDialogState,
   createInitialFacts,
   mergeCustomerFacts,
+  type NextDialogAction,
 } from '@/core/stateMachine';
 import type {
   AiProviderProfile,
@@ -29,6 +37,7 @@ import { MEDICAL_KNOWLEDGE } from '@/core/seedData';
 import {
   extractExamReportWithProvider,
   extractSlotsWithProvider,
+  restyleReplyWithProvider,
   transcribeAudioWithProvider,
 } from '@/services/aiClient';
 import { parseUploadedExamFile } from '@/services/pdfExamParser';
@@ -38,18 +47,48 @@ import {
   startVoiceRecording,
   type VoiceRecording,
 } from '@/services/voice';
+import { Companion } from './client/Companion';
+import { ConsentDialog } from './client/ConsentDialog';
 import { ConsultThread, type VoiceInputState } from './client/ConsultThread';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { listFactSlots } from './client/factSlots';
+import { PersonaPicker } from './client/PersonaPicker';
 import { ProductPicker } from './client/ProductPicker';
 import { ConsultationExportModal } from './ConsultationExportModal';
 import { DecisionResultPanel } from './DecisionResultPanel';
 import { FactsConfirmationCard } from './FactsConfirmationCard';
+import type { FamilyMember } from '@/core/family';
+import { findImprovements } from '@/core/improvement';
+import type { Reminder } from '@/core/reminders';
 import { getConclusionPlate, getProductPlate } from './plate/palettes';
 import { Plate } from './plate/Plate';
 import { loadPlateGlyphs, warmPlates, type PlateHole } from './plate/plateEngine';
 
+/** 从「我的」回来：接着改这一次、带着信息去算（没指定产品就先挑），或者把没聊完的聊完 */
+export type ResumeTarget =
+  | { mode: 'edit'; record: UnderwritingCaseRecord }
+  | { mode: 'carry'; facts: CustomerFacts; from: string; product?: ProductRecord }
+  | { mode: 'continue'; session: SessionRecord };
+export type ResumeRequest = ResumeTarget & { key: number };
+
+/** 要先征得同意才能做的事：同意后接着做，不用客户再点一遍 */
+type Gated =
+  | { kind: 'start'; product: ProductRecord; carry: CarriedFacts | null }
+  | { kind: 'turn'; text: string; isTreeOption: boolean }
+  | { kind: 'file'; file: File }
+  | { kind: 'sample' }
+  | { kind: 'evaluate' };
+
+/** 换产品时带过去的信息，以及它来自哪一次咨询 */
+interface CarriedFacts {
+  facts: CustomerFacts;
+  from: string;
+}
+
 interface ClientWorkspaceProps {
+  /** 本机台账，用来找复核过的类似案件、同步核保员的复核结果 */
+  cases: UnderwritingCaseRecord[];
+  resume: ResumeRequest | null;
   products: ProductRecord[];
   rules: RuleRecord[];
   diseaseTrees: DiseaseTreeRecord[];
@@ -65,6 +104,21 @@ interface ClientWorkspaceProps {
   /** 客户是否已同意把语音发送到识别服务 */
   voiceConsent?: boolean;
   onGrantVoiceConsent?: () => Promise<void>;
+  /** 助手的说话风格 */
+  persona: Persona;
+  onPersonaChange: (persona: Persona) => Promise<void>;
+  consent: HealthConsent | null;
+  /** remote 为 null 表示现在没接模型，没有问 */
+  onSaveConsent: (remote: boolean | null, hosts: string[]) => Promise<void>;
+  feedback: Record<string, CaseFeedback>;
+  onSaveFeedback: (caseNo: string, feedback: CaseFeedback) => Promise<void>;
+  /** 刚在「我的」里删掉的咨询：正开着的就收起来，免得又存回去 */
+  closedSessionId: string | null;
+  reminders: Reminder[];
+  onSaveReminder: (reminder: Reminder) => Promise<void>;
+  onRemoveReminder: (id: string) => Promise<void>;
+  family: FamilyMember[];
+  onSaveMember: (relation: string, facts: CustomerFacts) => Promise<void>;
 }
 
 /** 语音识别的专业词上下文：知识库里的病名与核保常用词 */
@@ -93,6 +147,8 @@ function makeId(prefix: string): string {
 }
 
 export function ClientWorkspace({
+  cases,
+  resume,
   products,
   rules,
   diseaseTrees,
@@ -106,8 +162,30 @@ export function ClientWorkspace({
   asrModel = '',
   voiceConsent = false,
   onGrantVoiceConsent,
+  persona,
+  onPersonaChange,
+  consent,
+  onSaveConsent,
+  feedback,
+  onSaveFeedback,
+  closedSessionId,
+  reminders,
+  onSaveReminder,
+  onRemoveReminder,
+  family,
+  onSaveMember,
 }: ClientWorkspaceProps) {
   const [category, setCategory] = useState<string>('全部');
+  const [productQuery, setProductQuery] = useState('');
+  const [gated, setGated] = useState<Gated | null>(null);
+  const [personaOpen, setPersonaOpen] = useState(false);
+
+  // 没同意发送之前，接了模型也只在本机识别
+  const remoteProviders = [activeChatProvider, activeVisionProvider].filter((p) => p?.apiKey.trim());
+  const remoteHosts = remoteProviders.map((p) => hostOf(p!.baseUrl));
+  const remoteOk = mayUseRemote(consent, remoteHosts);
+  const chatProvider = remoteOk ? activeChatProvider : null;
+  const visionProvider = remoteOk ? activeVisionProvider : null;
   const [voiceState, setVoiceState] = useState<VoiceInputState>('idle');
   const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
   const recordingRef = useRef<VoiceRecording | null>(null);
@@ -128,14 +206,22 @@ export function ClientWorkspace({
   const [savedCase, setSavedCase] = useState<UnderwritingCaseRecord | null>(null);
   const [rightTab, setRightTab] = useState<'confirm' | 'result'>('confirm');
   const [exportOpen, setExportOpen] = useState(false);
+  /** 手机上对话和信息卡一次只显示一个；电脑上并排，不受影响 */
+  const [panel, setPanel] = useState<'chat' | 'card'>('chat');
+  const [carried, setCarried] = useState<CarriedFacts | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  const visibleProducts = useMemo(
-    () => products.filter((p) => p.enabled && (category === '全部' || p.productType === category)),
-    [products, category]
-  );
+  const visibleProducts = useMemo(() => {
+    const word = productQuery.trim().toLowerCase();
+    return products.filter(
+      (p) =>
+        p.enabled &&
+        (category === '全部' || p.productType === category) &&
+        `${p.name} ${p.productType} ${p.summary} ${p.code}`.toLowerCase().includes(word)
+    );
+  }, [products, category, productQuery]);
 
   useEffect(() => {
     const glyphs = visibleProducts.map((p) => getProductPlate(p).glyph);
@@ -150,26 +236,72 @@ export function ClientWorkspace({
     };
   }, [visibleProducts]);
 
-  const startNewSession = async (product: ProductRecord) => {
+  /** 助手这一句的附带信息；ask 留着给客户换风格时重说 */
+  const replyMeta = (action: NextDialogAction, before: CustomerFacts, after: CustomerFacts): MessageRecord['meta'] => ({
+    aiTag: true,
+    quickOptions: action.quickOptions,
+    activeDiseaseTree: action.activeDiseaseTree || undefined,
+    activeTreeQuestion: action.activeTreeQuestion || undefined,
+    showConfirmCard: action.showConfirmCard,
+    factChanges: diffFacts(before, after),
+    ask: { ...action.ask, standard: action.assistantPrompt },
+  });
+
+  const startNewSession = async (product: ProductRecord, carry: CarriedFacts | null = null) => {
     const newSessionId = makeId('SES');
-    const initFacts = createInitialFacts();
-    const initState = createInitialDialogState();
+    const initFacts = carry?.facts ?? createInitialFacts();
+    // 带着信息换产品：先看看新产品还缺什么，缺的才问
+    const action = carry
+      ? computeNextDialogAction({
+          productType: product.productType,
+          facts: initFacts,
+          state: createInitialDialogState(),
+          turnCount: 0,
+          rules,
+          diseaseTrees,
+        })
+      : null;
+    const initState = action?.nextState ?? createInitialDialogState();
     const now = formatLocalDateTime();
     const greeting: MessageRecord = {
       id: makeId('MSG'),
       sessionId: newSessionId,
       role: 'assistant',
-      content: buildOpeningGreeting(product.name),
+      content: styleGreeting(persona, buildOpeningGreeting(product.name)),
       meta: { aiTag: true },
       createdAt: now,
     };
+    const opening: MessageRecord[] = [greeting];
+    if (carry && action) {
+      opening.push(
+        {
+          id: makeId('MSG'),
+          sessionId: newSessionId,
+          role: 'user',
+          content: `沿用「${carry.from}」填过的信息`,
+          meta: {},
+          createdAt: now,
+        },
+        {
+          id: makeId('MSG'),
+          sessionId: newSessionId,
+          role: 'assistant',
+          content: `之前填的信息都带过来了。\n${styleReply(persona, action.ask, action.assistantPrompt)}`,
+          meta: replyMeta(action, createInitialFacts(), initFacts),
+          createdAt: now,
+        }
+      );
+    }
 
+    setCarried(null);
+    setPanel('chat');
+    setInputText('');
     setSelectedProduct(product);
     setSessionId(newSessionId);
     setFacts(initFacts);
     setMachineState(initState);
     setTurnCount(0);
-    setMessages([greeting]);
+    setMessages(opening);
     setDecision(null);
     setSavedCase(null);
     setRightTab('confirm');
@@ -190,8 +322,81 @@ export function ClientWorkspace({
       updatedAt: now,
     };
     await repository.upsertSession(sessionRec);
-    await repository.appendMessage(greeting);
+    for (const msg of opening) await repository.appendMessage(msg);
   };
+
+  /** 接着以前的一次咨询改信息：还是同一次咨询，重新确认后记作下一次 */
+  const reopenRecord = async (record: UnderwritingCaseRecord) => {
+    const product = products.find((p) => p.code === record.productCode);
+    if (!product) return;
+    const history = await repository.listMessages(record.sessionId);
+    const note: MessageRecord = {
+      id: makeId('MSG'),
+      sessionId: record.sessionId,
+      role: 'assistant',
+      content: '上次的信息都在。哪里变了，直接在信息卡上改，或者告诉我都行。\n改好后点**确认无误并获取预核保结论**，就会再算一次。',
+      meta: { aiTag: true, showConfirmCard: true },
+      createdAt: formatLocalDateTime(),
+    };
+    setCarried(null);
+    setInputText('');
+    setSelectedProduct(product);
+    setSessionId(record.sessionId);
+    setFacts(record.facts);
+    setMachineState({ ...createInitialDialogState(), stage: 'ready_to_confirm' });
+    setTurnCount(0);
+    setMessages([...history, note]);
+    setDecision(null);
+    setSavedCase(null);
+    setRightTab('confirm');
+    setPanel('card');
+    setProviderNotice(null);
+    await repository.appendMessage(note);
+  };
+
+  /** 把没聊完的接着聊：对话、已填的信息、问到哪一步都还在 */
+  const continueSession = async (session: SessionRecord) => {
+    const product = products.find((p) => p.code === session.productCode);
+    if (!product) return;
+    const history = await repository.listMessages(session.id);
+    setCarried(null);
+    setInputText('');
+    setSelectedProduct(product);
+    setSessionId(session.id);
+    setFacts(session.facts);
+    setMachineState(session.state);
+    setTurnCount(session.turnCount);
+    setMessages(history);
+    setDecision(null);
+    setSavedCase(null);
+    setRightTab('confirm');
+    setPanel('chat');
+    setProviderNotice(null);
+  };
+
+  useEffect(() => {
+    if (!closedSessionId || closedSessionId !== sessionId) return;
+    setSelectedProduct(null);
+    setSessionId('');
+    setCarried(null);
+  }, [closedSessionId, sessionId]);
+
+  const resumeKey = resume?.key;
+  useEffect(() => {
+    if (!resume) return;
+    if (resume.mode === 'continue') {
+      void continueSession(resume.session);
+    } else if (resume.mode === 'edit') {
+      void reopenRecord(resume.record);
+    } else {
+      const carry = { facts: resume.facts, from: resume.from };
+      setCarried(carry);
+      setSelectedProduct(null);
+      if (resume.product) gate({ kind: 'start', product: resume.product, carry });
+    }
+    // 只在客户从「我的」点过来时执行一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeKey]);
 
   const persistSessionProgress = async (
     product: ProductRecord,
@@ -208,15 +413,35 @@ export function ClientWorkspace({
       productName: product.name,
       productType: product.productType,
       customerName: nextFacts.customerName || '匿名客户',
-      customerPhone: nextFacts.customerPhone || '',
+      customerPhone: maskFactsPhone(nextFacts).customerPhone || '',
       status,
       turnCount: nextTurn,
-      facts: nextFacts,
+      facts: maskFactsPhone(nextFacts),
       state: nextState,
       createdAt: now,
       updatedAt: now,
     });
   };
+
+  // 在信息卡上手动改的也记下来，没聊完就离开时不丢
+  useEffect(() => {
+    if (!selectedProduct || !sessionId || turnCount === 0 || savedCase) return;
+    const timer = window.setTimeout(
+      () =>
+        void persistSessionProgress(
+          selectedProduct,
+          sessionId,
+          facts,
+          machineState,
+          turnCount,
+          machineState.stage === 'ready_to_confirm' ? 'confirming' : 'collecting'
+        ),
+      800
+    );
+    return () => window.clearTimeout(timer);
+    // 对话推进时已经各自存过，这里只管信息卡上的改动
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facts, savedCase]);
 
   const handleSendUserTurn = async (text: string, isTreeOptionClick = false) => {
     if (!selectedProduct || !text.trim() || busyText) return;
@@ -227,7 +452,7 @@ export function ClientWorkspace({
       id: makeId('MSG'),
       sessionId,
       role: 'user',
-      content: cleanText,
+      content: maskPhonesInText(cleanText),
       meta: {},
       createdAt: now,
     };
@@ -252,7 +477,7 @@ export function ClientWorkspace({
         setProviderNotice('精细核保决策树确定性推进');
       } else {
         const extracted = await extractSlotsWithProvider({
-          profile: activeChatProvider,
+          profile: chatProvider,
           offlineFallbackEnabled,
           userText: cleanText,
           currentFacts: facts,
@@ -285,15 +510,17 @@ export function ClientWorkspace({
         id: makeId('MSG'),
         sessionId,
         role: 'assistant',
-        content: action.assistantPrompt,
-        meta: {
-          aiTag: true,
-          quickOptions: action.quickOptions,
-          activeDiseaseTree: action.activeDiseaseTree || undefined,
-          activeTreeQuestion: action.activeTreeQuestion || undefined,
-          showConfirmCard: action.showConfirmCard,
-          factChanges: diffFacts(facts, nextFacts),
-        },
+        content: isTreeOptionClick
+          ? // 点选项要立刻有下一题，不等模型改写
+            styleReply(persona, action.ask, action.assistantPrompt)
+          : await restyleReplyWithProvider({
+              profile: chatProvider,
+              persona,
+              ask: action.ask,
+              standardText: action.assistantPrompt,
+              customerText: cleanText,
+            }),
+        meta: replyMeta(action, facts, nextFacts),
         createdAt: formatLocalDateTime(),
       };
 
@@ -340,7 +567,7 @@ export function ClientWorkspace({
     await repository.appendMessage(userMsg);
 
     const extracted = await extractExamReportWithProvider({
-      profile: activeVisionProvider || activeChatProvider,
+      profile: visionProvider || chatProvider,
       offlineFallbackEnabled,
       fileName: params.fileName,
       extractedPdfText: params.extractedText,
@@ -378,7 +605,7 @@ export function ClientWorkspace({
       // 远端识别成功但有被拦下的内容（如报告里找不到依据的病名）时，让客户也看得到
       extracted.usedRemoteAi && extracted.warning ? `· 提示：${extracted.warning}` : null,
       '',
-      action.assistantPrompt,
+      styleReply(persona, action.ask, action.assistantPrompt),
     ]
       .filter((l) => l !== null)
       .join('\n');
@@ -388,14 +615,7 @@ export function ClientWorkspace({
       sessionId,
       role: 'assistant',
       content: highlightLines,
-      meta: {
-        aiTag: true,
-        quickOptions: action.quickOptions,
-        activeDiseaseTree: action.activeDiseaseTree || undefined,
-        activeTreeQuestion: action.activeTreeQuestion || undefined,
-        showConfirmCard: action.showConfirmCard,
-        factChanges: diffFacts(facts, nextFacts),
-      },
+      meta: replyMeta(action, facts, nextFacts),
       createdAt: formatLocalDateTime(),
     };
 
@@ -498,7 +718,6 @@ export function ClientWorkspace({
       setProviderNotice(`文件解析失败：${msg}`);
     } finally {
       setBusyText(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -575,6 +794,49 @@ export function ClientWorkspace({
     await persistSessionProgress(selectedProduct, sessionId, facts, doneState, turnCount, 'completed');
   };
 
+  /** 换个助手：马上用新的口气把眼下这一问重说一遍，问的内容和选项不变 */
+  const handlePersonaChange = async (next: Persona) => {
+    setPersonaOpen(false);
+    if (next.key === persona.key) return;
+    await onPersonaChange(next);
+    const last = messages[messages.length - 1];
+    if (!sessionId || !last || last.role !== 'assistant') return;
+    const ask = last.meta.ask;
+    const note: MessageRecord = {
+      id: makeId('MSG'),
+      sessionId,
+      role: 'assistant',
+      content: [next.hello, ask ? styleReply(next, ask, ask.standard) : last.meta.decisionSnapshot ? '' : '想从哪里说起都可以。']
+        .filter(Boolean)
+        .join('\n'),
+      meta: { ...last.meta, aiTag: true, factChanges: undefined, decisionSnapshot: undefined },
+      createdAt: formatLocalDateTime(),
+    };
+    setMessages((prev) => [...prev, note]);
+    await repository.appendMessage(note);
+  };
+
+  // ---------- 健康信息同意：没同意过、或者接了新的模型服务，先问再做 ----------
+  const askConsent = needsConsent(consent, remoteHosts);
+  const run = (g: Gated) => {
+    if (g.kind === 'start') void startNewSession(g.product, g.carry);
+    else if (g.kind === 'turn') void handleSendUserTurn(g.text, g.isTreeOption);
+    else if (g.kind === 'file') void handleFileChange(g.file);
+    else if (g.kind === 'sample') void handleLoadOfficialSample();
+    else void handleConfirmEvaluate();
+  };
+  const gate = (g: Gated) => {
+    if (askConsent) setGated(g);
+    else run(g);
+  };
+  useEffect(() => {
+    if (!gated || askConsent) return;
+    setGated(null);
+    run(gated);
+    // 只在客户刚同意时接着做
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consent]);
+
   // ============================================================================
   // 舞台：选品、问询、结论三幕共用同一张点阵图，靠底色与位置切换
   // ============================================================================
@@ -597,6 +859,61 @@ export function ClientWorkspace({
   const countRules = (productType: string) =>
     rules.filter((r) => r.enabled && r.productType === productType).length;
 
+  // 现在确认会转人工、但原因只是信息不全：提前告诉客户补什么就能直接出结论
+  const factsReady = machineState.stage === 'ready_to_confirm' || knownCount === slots.length;
+  const fillable = useMemo(() => {
+    if (!selectedProduct || !factsReady) return [];
+    const { transferItems } = evaluateUnderwriting({ productType: selectedProduct.productType, facts, rules, diseaseTrees });
+    if (transferItems.length === 0 || transferItems.some((t) => t.kind !== 'missing_info')) return [];
+    return transferItems.map((t) => t.text.split('，')[0]);
+  }, [selectedProduct, factsReady, facts, rules, diseaseTrees]);
+
+  const similar = useMemo(() => {
+    if (!decision || !selectedProduct) return null;
+    return {
+      products: compareProducts({ facts, products, currentProductId: selectedProduct.id, rules, diseaseTrees }),
+      ladders: buildRuleLadders({ facts, productType: selectedProduct.productType, rules, diseaseTrees }),
+      past: findPastCases({ facts, productType: selectedProduct.productType, sessionId, cases }),
+    };
+  }, [decision, selectedProduct, facts, products, rules, diseaseTrees, sessionId, cases]);
+
+  // 以后怎样会更好：已经是标准体就没有这一章
+  const improvements = useMemo(() => {
+    if (!decision || !selectedProduct) return null;
+    if (decision.finalConclusion === '标准体承保' && !decision.transferToHuman) return null;
+    return findImprovements({ facts, productType: selectedProduct.productType, rules, diseaseTrees });
+  }, [decision, selectedProduct, facts, rules, diseaseTrees]);
+
+  // 核保员在后台复核过之后，结论页跟着更新
+  const liveCase = savedCase && (cases.find((c) => c.caseNo === savedCase.caseNo) ?? savedCase);
+
+  const lastMessage = messages[messages.length - 1];
+  const companionLine = (() => {
+    if (stage === 'pick') {
+      return carried
+        ? { id: 'carry', text: '信息我都带着呢，挑一款就能接着算。' }
+        : { id: 'pick', text: '先挑一款想看的。选错了也没事，换产品不用重新填。' };
+    }
+    if (stage === 'verdict' && decision) {
+      return { id: `done-${savedCase?.caseNo}`, text: lineForConclusion(decision.finalConclusion, decision.transferToHuman) };
+    }
+    if (!lastMessage || lastMessage.role !== 'assistant') return null;
+    const asked = Array.from(lastMessage.content.matchAll(/\*\*(.+?)\*\*/g)).map((m) => m[1]).join('、');
+    const hint = turnCount > 0 || messages.length > 1 ? hintForQuestion(asked) : null;
+    return { id: lastMessage.id, text: hint ?? lineForProgress(knownCount, slots.length) };
+  })();
+  const companionMood: CompanionMood = busyText
+    ? 'thinking'
+    : voiceState === 'recording' || (stage === 'consult' && inputText.trim())
+      ? 'listening'
+      : stage === 'verdict' && decision
+        ? decision.finalConclusion === '标准体承保'
+          ? 'happy'
+          : ['拒保', '延期承保', '转人工'].includes(decision.finalConclusion)
+            ? 'caring'
+            : 'idle'
+        : 'idle';
+
   const plateGlyph =
     stage === 'pick' ? productPlate.glyph : stage === 'verdict' ? verdictPlate!.glyph : null;
   const plateLabel = plateGlyph
@@ -607,6 +924,7 @@ export function ClientWorkspace({
     <div
       className="stage"
       data-stage={stage}
+      data-panel={panel}
       data-ready={machineState.stage === 'ready_to_confirm' || undefined}
       style={{ '--stage-ground': palette.ground } as React.CSSProperties}
     >
@@ -623,7 +941,7 @@ export function ClientWorkspace({
         <button
           type="button"
           disabled={stage !== 'pick' || !activeProduct}
-          onClick={() => activeProduct && startNewSession(activeProduct)}
+          onClick={() => activeProduct && gate({ kind: 'start', product: activeProduct, carry: carried })}
           className="disc stage-start"
           style={{
             left: `${(1 + START_HOLE.x - START_HOLE.r) * 50}%`,
@@ -645,13 +963,25 @@ export function ClientWorkspace({
           activeGlyph={productPlate.glyph}
           activeRuleCount={activeProduct ? countRules(activeProduct.productType) : 0}
           onCategoryChange={setCategory}
+          query={productQuery}
+          onQueryChange={setProductQuery}
           onPreview={(p) => setPreviewId(p.id)}
-          onStart={startNewSession}
+          onStart={(p) => gate({ kind: 'start', product: p, carry: carried })}
+          carriedFrom={carried?.from ?? null}
+          onDropCarried={() => setCarried(null)}
         />
       )}
 
       {stage === 'consult' && selectedProduct && (
         <>
+          <div className="consult-tabs" role="group" aria-label="对话与信息卡切换">
+            <button type="button" aria-pressed={panel === 'chat'} onClick={() => setPanel('chat')} className="picker-filter">
+              对话
+            </button>
+            <button type="button" aria-pressed={panel === 'card'} onClick={() => setPanel('card')} className="picker-filter">
+              信息卡 {knownCount}/{slots.length}
+            </button>
+          </div>
           <ConsultThread
             key={sessionId}
             product={selectedProduct}
@@ -665,12 +995,27 @@ export function ClientWorkspace({
             sampleAvailable={offlineFallbackEnabled}
             fileInputRef={fileInputRef}
             onInputChange={setInputText}
-            onSend={handleSendUserTurn}
-            onPickFile={handleFileChange}
-            onLoadSample={handleLoadOfficialSample}
-            onChangeProduct={() => setSelectedProduct(null)}
-            onRestart={() => startNewSession(selectedProduct)}
-            onGoConfirm={() => confirmButtonRef.current?.focus()}
+            onSend={(text, isTreeOption = false) => text.trim() && gate({ kind: 'turn', text, isTreeOption })}
+            onPickFile={(file) => file && gate({ kind: 'file', file })}
+            onLoadSample={() => gate({ kind: 'sample' })}
+            persona={persona}
+            onPickPersona={() => setPersonaOpen(true)}
+            onChangeProduct={() => {
+              if (knownCount > 0) setCarried({ facts, from: selectedProduct.name });
+              setSelectedProduct(null);
+            }}
+            onRestart={() => gate({ kind: 'start', product: selectedProduct, carry: null })}
+            onGoConfirm={() => {
+              setPanel('card');
+              requestAnimationFrame(() => {
+                confirmButtonRef.current?.focus();
+                // 电脑上信息卡本来就在旁边，只移焦点看不出变化，让按钮闪一下
+                confirmButtonRef.current?.animate(
+                  { boxShadow: ['0 0 0 0 rgb(34 26 32 / 0.45)', '0 0 0 14px rgb(34 26 32 / 0)'] },
+                  { duration: 750, iterations: 2, easing: 'ease-out' }
+                );
+              });
+            }}
             onOpenVerdict={decision ? () => setRightTab('result') : undefined}
             voice={
               isVoiceCaptureSupported()
@@ -681,22 +1026,41 @@ export function ClientWorkspace({
           <FactsConfirmationCard
             facts={facts}
             topics={topics}
+            productType={selectedProduct.productType}
+            rules={rules}
+            diseaseTrees={diseaseTrees}
+            fillable={fillable}
             readyHighlight={machineState.stage === 'ready_to_confirm'}
             confirmButtonRef={confirmButtonRef}
             onChange={setFacts}
-            onConfirmEvaluate={handleConfirmEvaluate}
+            onConfirmEvaluate={() => gate({ kind: 'evaluate' })}
           />
         </>
       )}
 
-      {stage === 'verdict' && decision && selectedProduct && (
+      {stage === 'verdict' && decision && selectedProduct && similar && (
         <DecisionResultPanel
           productName={selectedProduct.name}
           decision={decision}
-          savedCase={savedCase}
+          savedCase={liveCase}
+          similar={similar}
+          productType={selectedProduct.productType}
+          onTryProduct={(p) => gate({ kind: 'start', product: p, carry: { facts, from: selectedProduct.name } })}
+          feedback={savedCase ? feedback[savedCase.caseNo] : undefined}
+          onSaveFeedback={savedCase ? (f) => onSaveFeedback(savedCase.caseNo, f) : undefined}
+          improvements={improvements}
+          reminder={reminders.find((r) => r.sessionId === sessionId)}
+          onSaveReminder={onSaveReminder}
+          onRemoveReminder={onRemoveReminder}
+          facts={facts}
+          family={family}
+          onSaveMember={onSaveMember}
           onOpenExport={() => setExportOpen(true)}
           onBackToEdit={() => setRightTab('confirm')}
-          onRestart={() => setSelectedProduct(null)}
+          onRestart={() => {
+            setCarried({ facts, from: selectedProduct.name });
+            setSelectedProduct(null);
+          }}
           onJumpToAdminCases={onJumpToAdminCases}
         />
       )}
@@ -705,11 +1069,33 @@ export function ClientWorkspace({
         <ConsultationExportModal
           open={exportOpen}
           onClose={() => setExportOpen(false)}
+          caseNo={savedCase?.caseNo ?? ''}
+          createdAt={savedCase?.createdAt ?? formatLocalDateTime()}
           product={selectedProduct}
           facts={facts}
           decision={decision}
           salesCard={salesCard}
           onSaveSalesCard={onSaveSalesCard}
+        />
+      )}
+
+      <Companion mood={companionMood} line={companionLine} />
+
+      {personaOpen && (
+        <PersonaPicker
+          current={persona}
+          usesModel={Boolean(chatProvider?.apiKey.trim())}
+          onPick={(p) => void handlePersonaChange(p)}
+          onClose={() => setPersonaOpen(false)}
+        />
+      )}
+
+      {gated && askConsent && (
+        <ConsentDialog
+          first={!consent}
+          services={Array.from(new Set(remoteProviders.map((p) => p!.name)))}
+          onAgree={(remote) => void onSaveConsent(remote, remoteHosts)}
+          onCancel={() => setGated(null)}
         />
       )}
 

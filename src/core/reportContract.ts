@@ -1,5 +1,6 @@
 import { buildCaseAudit } from './caseAudit';
 import { listFactEntries } from './factEntries';
+import { formatLocalDateTime } from './localTime';
 import { maskPhoneNumber, normalizeCustomerFacts } from './normalizer';
 import {
   MANDATORY_DISCLAIMER,
@@ -21,12 +22,9 @@ export function formatHitEvidence(hit: MatchedRuleDetail, sep = '，'): string {
   return `${facts}；已取代 ${hit.overriddenRules.join('、')}`;
 }
 
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-export function formatLocalDateTime(date = new Date()): string {
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+/** 存进台账和会话的资料不留完整手机号 */
+export function maskFactsPhone(facts: CustomerFacts): CustomerFacts {
+  return facts.customerPhone ? { ...facts, customerPhone: maskPhoneNumber(facts.customerPhone) } : facts;
 }
 
 /**
@@ -38,9 +36,9 @@ export function formatFactsSummary(rawFacts: CustomerFacts): string {
   const entries = listFactEntries(f).map((e) => `${e.label}: ${e.value}`);
   // 模板里疾病排在年龄、性别之后
   const lead = [f.age !== undefined, Boolean(f.gender)].filter(Boolean).length;
-  const parts = [...entries.slice(0, lead), `疾病: ${f.diseases.join('、') || '无疾病'}`, ...entries.slice(lead)];
-
-  return parts.length > 0 ? parts.join('，') : '-';
+  // 没问到和没有病是两回事，不能写成“无疾病”
+  const disease = f.diseases.join('、') || (f.hasMedicalHistory === false ? '无疾病' : '未提供');
+  return [...entries.slice(0, lead), `疾病: ${disease}`, ...entries.slice(lead)].join('，');
 }
 
 /**
@@ -50,7 +48,7 @@ export function buildUnderwritingCaseRecord(params: {
   caseNo: string;
   sessionId: string;
   taskId: string;
-  product: ProductRecord;
+  product: Pick<ProductRecord, 'name' | 'code' | 'productType'>;
   facts: CustomerFacts;
   decision: UnderwritingDecision;
   /** 本次会话的对话，用来整理报告里的问答摘要 */
@@ -58,7 +56,7 @@ export function buildUnderwritingCaseRecord(params: {
   createdAt?: string;
 }): UnderwritingCaseRecord {
   const { caseNo, sessionId, taskId, product, decision } = params;
-  const facts = normalizeCustomerFacts(params.facts);
+  const facts = maskFactsPhone(normalizeCustomerFacts(params.facts));
   const ts = params.createdAt || formatLocalDateTime();
   const matchedCodes =
     decision.matchedRules.length > 0

@@ -1,0 +1,776 @@
+/* 陪伴小宠物：造型在 components/client/Companion.tsx，这里管位置和动作 */
+@layer components {
+  .pet {
+    --pet-w: min(calc(92 * var(--u)), 11.4vh);
+    --pet-h: calc(var(--pet-w) * 1.12);
+    --look-x: 0px;
+    --look-y: 0px;
+    position: absolute;
+    z-index: 4;
+    width: var(--pet-w);
+    height: var(--pet-h);
+    transition:
+      top 1000ms var(--ease-lens),
+      left 1000ms var(--ease-lens),
+      opacity 220ms;
+  }
+
+  /* 选品、结论：蹲在图的右下角 */
+  .stage[data-stage="pick"] .pet:not([data-placed]),
+  .stage[data-stage="verdict"] .pet:not([data-placed]) {
+    top: calc(100vh - var(--pet-h) - 8vh);
+    left: calc(100vw - var(--pet-w) - 3vw);
+  }
+
+  /* 结论页底部有目录栏，站在它上面 */
+  .stage[data-stage="verdict"] .pet:not([data-placed]) {
+    top: calc(100vh - var(--pet-h) - 76 * var(--u) - 1vh);
+  }
+
+  /* 问询：站在信息卡的标题上，不挡对话 */
+  .stage[data-stage="consult"] .pet:not([data-placed]) {
+    top: calc(var(--record-top) - var(--pet-h) + 2 * var(--u));
+    left: calc(var(--split) + 40 * var(--u));
+  }
+
+  /* 拖动时要跟手 */
+  .pet[data-placed] {
+    transition: opacity 220ms;
+  }
+
+  /* 往下翻看详情时让开正文 */
+  .stage:has(.verdict-top-veil[data-stuck]) :is(.pet, .pet-call) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .pet-hit {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: none;
+    padding: 0;
+    touch-action: none;
+
+    &:not(:disabled) {
+      cursor: grab;
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  .pet-hit > span {
+    display: block;
+    height: 100%;
+  }
+
+  .pet-figure {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  .pet-call {
+    position: absolute;
+    right: 3vw;
+    bottom: 8vh;
+    z-index: 4;
+    border-radius: 999px;
+    padding: calc(5 * var(--u)) calc(14 * var(--u));
+    background-color: color-mix(in srgb, var(--stage-ground, var(--color-paper)) 88%, var(--color-paper));
+    font-size: var(--text-note);
+  }
+
+  .stage[data-stage="consult"] .pet-call {
+    top: calc(var(--record-top) - 40 * var(--u));
+    right: auto;
+    bottom: auto;
+    left: calc(var(--split) + 30 * var(--u));
+    background: none;
+  }
+
+  .pet-bubble {
+    position: absolute;
+    bottom: 34%;
+    width: max-content;
+    max-width: calc(236 * var(--u));
+    border: 1px solid var(--line);
+    border-radius: calc(14 * var(--u));
+    padding: calc(9 * var(--u)) calc(14 * var(--u));
+    background-color: var(--color-sheet);
+    box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    font-size: var(--text-note);
+    line-height: 1.6;
+    text-wrap: pretty;
+    animation: rise 320ms var(--ease-lens) backwards;
+  }
+
+  .stage[data-stage="consult"] .pet:not([data-side]) .pet-bubble,
+  .pet[data-side="right"] .pet-bubble {
+    left: calc(100% + 6 * var(--u));
+    border-bottom-left-radius: calc(3 * var(--u));
+  }
+
+  .stage:not([data-stage="consult"]) .pet:not([data-side]) .pet-bubble,
+  .pet[data-side="left"] .pet-bubble {
+    right: calc(100% + 6 * var(--u));
+    border-bottom-right-radius: calc(3 * var(--u));
+  }
+
+  .pet[data-low] .pet-bubble {
+    top: 30%;
+    bottom: auto;
+  }
+
+  .pet-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(4 * var(--u)) calc(14 * var(--u));
+    margin-top: calc(5 * var(--u));
+    border-top: 1px solid var(--line);
+    padding-top: calc(5 * var(--u));
+  }
+
+  /* ---------- 动作 ---------- */
+  .pet-figure * {
+    transform-box: fill-box;
+  }
+
+  .pet-shadow {
+    fill: color-mix(in srgb, var(--color-ink) 16%, transparent);
+  }
+
+  .pet-body {
+    transform-origin: 50% 100%;
+    animation: pet-breathe 3200ms ease-in-out infinite;
+  }
+
+  .pet-head {
+    transform-origin: 50% 80%;
+    animation: pet-bob 3200ms ease-in-out infinite;
+    transition: rotate 420ms var(--ease-lens);
+  }
+
+  .pet-tail {
+    transform-origin: 0% 100%;
+    animation: pet-tail 2400ms ease-in-out infinite;
+  }
+
+  .pet-ear {
+    transform-origin: 50% 100%;
+    transition: rotate 320ms var(--ease-lens);
+  }
+
+  .pet-ear-r {
+    animation: pet-ear 6400ms ease-in-out infinite;
+  }
+
+  .pet-eyes {
+    transform-origin: 50% 50%;
+    animation: pet-blink 4600ms infinite;
+  }
+
+  .pet-pupils {
+    translate: var(--look-x) var(--look-y);
+    transition: translate 120ms linear;
+  }
+
+  .pet-hop {
+    animation: pet-hop 620ms var(--ease-lens);
+  }
+
+  .pet-dots > circle,
+  .pet-zzz > text {
+    animation: pet-pop 1300ms ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: 180ms;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 360ms;
+    }
+  }
+
+  .pet-zzz > text {
+    animation-duration: 2600ms;
+  }
+
+  .pet-heart {
+    transform-origin: 50% 60%;
+    animation: pet-heart 1500ms ease-in-out infinite;
+  }
+
+  .pet[data-mood="listening"] {
+    & .pet-head {
+      rotate: -6deg;
+    }
+
+    & .pet-ear-l {
+      rotate: -5deg;
+    }
+
+    & .pet-ear-r {
+      rotate: 7deg;
+    }
+  }
+
+  .pet[data-mood="thinking"] {
+    & .pet-head {
+      rotate: 5deg;
+    }
+
+    & .pet-pupils {
+      translate: 2.6px -3.4px;
+    }
+
+    & .pet-tail {
+      animation-duration: 900ms;
+    }
+  }
+
+  .pet[data-mood="happy"] {
+    & .pet-all {
+      animation: pet-cheer 1100ms ease-in-out infinite;
+    }
+
+    & .pet-tail {
+      animation-duration: 700ms;
+    }
+  }
+
+  .pet[data-mood="caring"] .pet-head {
+    rotate: 7deg;
+  }
+
+  .pet[data-mood="asleep"] {
+    & .pet-head {
+      rotate: 4deg;
+      translate: 0 2px;
+    }
+
+    & :is(.pet-body, .pet-head) {
+      animation-duration: 5200ms;
+    }
+
+    & .pet-tail {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes pet-breathe {
+    50% {
+      scale: 1.025 0.975;
+    }
+  }
+
+  @keyframes pet-bob {
+    50% {
+      transform: translateY(1.4px);
+    }
+  }
+
+  @keyframes pet-tail {
+    50% {
+      rotate: 11deg;
+    }
+  }
+
+  @keyframes pet-ear {
+    0%,
+    88%,
+    100% {
+      transform: rotate(0);
+    }
+    91%,
+    96% {
+      transform: rotate(8deg);
+    }
+    93.5% {
+      transform: rotate(-3deg);
+    }
+  }
+
+  @keyframes pet-blink {
+    0%,
+    94%,
+    100% {
+      scale: 1 1;
+    }
+    97% {
+      scale: 1 0.08;
+    }
+  }
+
+  @keyframes pet-hop {
+    35% {
+      transform: translateY(-16%) scale(0.97, 1.04);
+    }
+    70% {
+      transform: translateY(0) scale(1.05, 0.95);
+    }
+  }
+
+  @keyframes pet-cheer {
+    40% {
+      transform: translateY(-5px);
+    }
+  }
+
+  @keyframes pet-pop {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+    45% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes pet-heart {
+    50% {
+      scale: 1.12;
+    }
+  }
+
+  /* ---------- 类似情况对比与我的记录 ---------- */
+  .compare-row,
+  .ladder-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+    gap: calc(4 * var(--u)) calc(24 * var(--u));
+    align-items: start;
+    border-bottom: 1px solid var(--line);
+    padding: calc(13 * var(--u)) 0;
+  }
+
+  .ladder-row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  /* 当前档位：左侧实心圆点，与全站“正在看”的表示一致 */
+  .ladder-row[data-current] {
+    background-color: var(--wash);
+    padding-inline: calc(14 * var(--u));
+    margin-inline: calc(-14 * var(--u));
+  }
+
+  .ladder-here {
+    margin-left: calc(10 * var(--u));
+    font-weight: 600;
+    white-space: nowrap;
+
+    &::before {
+      content: "";
+      display: inline-block;
+      width: calc(10 * var(--u));
+      height: calc(10 * var(--u));
+      margin-right: calc(6 * var(--u));
+      border-radius: 50%;
+      background-color: var(--color-ink);
+    }
+  }
+
+  .records {
+    height: 100%;
+    padding: var(--header) var(--gutter) 0;
+    overflow-y: auto;
+  }
+
+  .record-group {
+    margin-top: calc(44 * var(--u));
+  }
+
+  .attempt-row {
+    display: grid;
+    grid-template-columns: calc(132 * var(--u)) minmax(0, 1fr) minmax(0, 1.5fr) auto;
+    gap: calc(6 * var(--u)) calc(26 * var(--u));
+    border-bottom: 1px solid var(--line);
+    padding: calc(14 * var(--u)) 0;
+  }
+
+  .record-foot {
+    padding: calc(16 * var(--u)) 0 calc(24 * var(--u));
+  }
+
+  /* ---------- 「我的」：和选品、科普共用一张图；记录要占地方，翻开后左边更宽 ---------- */
+  .stage.mine[data-stage="read"] {
+    --split: 74%;
+    --split-vw: 74vw;
+    --lore-scale: 0.25;
+  }
+
+  .mine-intro {
+    min-height: 3.5em;
+  }
+
+  .mine .picker-item small[data-todo] {
+    font-weight: 600;
+    opacity: 1;
+  }
+
+  .mine .lore-list {
+    flex: 0 1 auto;
+  }
+
+  /* 十二项要一屏看全，比科普目录略小 */
+  .mine .lore-item {
+    font-size: max(calc(15.5 * var(--u)), min(2.1vh, 2vw, 30px));
+  }
+
+  .mine-foot {
+    padding: 0 0 2.4vh;
+  }
+
+  .mine-name {
+    font-size: min(6vh, 4vw);
+  }
+
+  .mine-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(1 * var(--u));
+  }
+
+  .mine .record-group:first-of-type {
+    margin-top: calc(32 * var(--u));
+  }
+
+  .family-table th {
+    vertical-align: bottom;
+  }
+
+  .family-table tbody th {
+    border-color: var(--line);
+    color: var(--color-ink);
+    font-weight: 600;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  /* 整格可按：悬停时铺一层底色，与列表行一致 */
+  .family-cell {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: calc(8 * var(--u));
+    background: none;
+    padding: calc(6 * var(--u)) calc(8 * var(--u));
+    margin: calc(-6 * var(--u)) calc(-8 * var(--u));
+    color: inherit;
+    text-align: left;
+    transition: background-color 160ms;
+
+    &:hover {
+      background-color: var(--wash);
+    }
+  }
+
+  /* ---------- 运营看板 ---------- */
+  .ops-figures {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: calc(20 * var(--u)) calc(32 * var(--u));
+    margin-top: calc(22 * var(--u));
+  }
+
+  .ops-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: calc(40 * var(--u)) clamp(32px, 5vw, 96px);
+    margin-top: calc(40 * var(--u));
+  }
+
+  .ops-days {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    min-height: calc(120 * var(--u));
+    margin-top: calc(14 * var(--u));
+
+    & > li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* 隔一天写一个日期，字放大了也不挤 */
+    & time[data-quiet] {
+      visibility: hidden;
+    }
+
+    & time {
+      padding-top: calc(5 * var(--u));
+      color: var(--ink-2);
+      font-size: var(--text-fine);
+      text-align: center;
+      white-space: nowrap;
+    }
+  }
+
+  .ops-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    width: 100%;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: calc(4 * var(--u));
+  }
+
+  /* 可按的范围比看得见的点大一圈 */
+  .ops-dot {
+    border: 0;
+    background: none;
+    padding: calc(1.5 * var(--u)) calc(6 * var(--u));
+
+    &:hover .ops-mark {
+      scale: 1.22;
+    }
+  }
+
+  .ops-mark {
+    display: grid;
+    place-items: center;
+    width: calc(21 * var(--u));
+    height: calc(21 * var(--u));
+    border-radius: 50%;
+    color: var(--color-sheet);
+    font-size: calc(12 * var(--u));
+    font-weight: 700;
+    line-height: 1;
+    transition: scale 160ms;
+
+    &[data-light] {
+      color: var(--color-ink);
+    }
+  }
+
+  .open-row,
+  .rate-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    gap: calc(6 * var(--u)) calc(26 * var(--u));
+    border-bottom: 1px solid var(--line);
+    padding: calc(14 * var(--u)) 0;
+  }
+
+  .rate-row {
+    grid-template-columns: calc(240 * var(--u)) minmax(0, 1fr);
+    padding: calc(18 * var(--u)) 0;
+  }
+
+  .notice-row {
+    display: grid;
+    grid-template-columns: calc(24 * var(--u)) minmax(0, 1fr);
+    border-bottom: 1px solid var(--line);
+    padding: calc(16 * var(--u)) 0;
+  }
+
+  .notice-row > .dot {
+    margin-top: calc(8.5 * var(--u));
+  }
+
+  .consent-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(24 * var(--u));
+    border-bottom: 1px solid var(--line);
+    padding: calc(16 * var(--u)) 0;
+  }
+
+  .consent-row > .btn {
+    flex-shrink: 0;
+  }
+
+  .faq {
+    border-bottom: 1px solid var(--line);
+    padding: calc(13 * var(--u)) 0;
+  }
+
+  .faq > summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .faq[open] > summary {
+    margin-bottom: calc(4 * var(--u));
+  }
+
+  /* ---------- 评价 ---------- */
+  .star {
+    display: grid;
+    place-items: center;
+    width: calc(40 * var(--u));
+    height: calc(40 * var(--u));
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 160ms;
+
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 9%, transparent);
+    }
+  }
+
+  .tag {
+    min-height: calc(36 * var(--u));
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    padding: calc(4 * var(--u)) calc(15 * var(--u));
+    color: inherit;
+    cursor: pointer;
+    transition:
+      border-color 160ms,
+      background-color 160ms;
+
+    &:hover {
+      border-color: var(--color-ink);
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--color-ink);
+      background-color: var(--color-ink);
+      color: var(--color-sheet);
+    }
+  }
+
+  /* ---------- 挑助手 ---------- */
+  .persona-list {
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .persona-item {
+    display: grid;
+    grid-template-columns: calc(24 * var(--u)) minmax(0, 1fr);
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    padding: calc(16 * var(--u)) 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    & > .dot {
+      margin-top: calc(9 * var(--u));
+    }
+
+    &:hover .persona-name {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .persona-name {
+    margin-right: calc(12 * var(--u));
+    font-family: var(--font-serif);
+    font-size: calc(21 * var(--u));
+    font-weight: 700;
+  }
+
+  .persona-sample {
+    display: block;
+    margin-top: calc(4 * var(--u));
+    line-height: 1.75;
+  }
+
+  .thread-links {
+    display: flex;
+    flex-shrink: 0;
+    gap: calc(20 * var(--u));
+    margin-left: auto;
+  }
+
+  /* ---------- 同意 ---------- */
+  .consent-box {
+    width: min(100%, calc(540 * var(--u)));
+  }
+
+  .consent-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(10 * var(--u)) calc(14 * var(--u));
+    margin-top: calc(24 * var(--u));
+
+    & > .link {
+      margin-right: auto;
+    }
+  }
+
+  /* ---------- 链接没打开时亮出网址 ---------- */
+  .link-stuck {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: calc(5 * var(--u));
+    margin: calc(6 * var(--u)) 0 calc(10 * var(--u));
+    border-left: 3px solid var(--color-ink);
+    padding: calc(2 * var(--u)) 0 calc(2 * var(--u)) calc(14 * var(--u));
+    font-size: var(--text-note);
+    line-height: 1.7;
+  }
+
+  .link-stuck-url {
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .picker-search {
+    /* 放不下时换到下一行靠左，和上面的分类对齐 */
+    flex: 0 1 calc(150 * var(--u));
+    min-width: calc(84 * var(--u));
+    border: 0;
+    border-bottom: 1.5px solid var(--line);
+    border-radius: 0;
+    background: none;
+    padding: calc(2 * var(--u)) 0 calc(3 * var(--u));
+    color: inherit;
+    font: inherit;
+    outline: none;
+
+    &:focus {
+      border-color: var(--color-ink);
+    }
+  }
+
+  .consult-tabs {
+    display: none;
+  }
+}
+
+/* 大字模式下信息卡顶到最上面，小宠物缩小，站到标题右边，话朝左说 */
+@media (min-width: 761px) {
+  :root[data-elder] .stage[data-stage="consult"] .pet {
+    --pet-w: min(64px, 9vh);
+  }
+
+  :root[data-elder] .stage[data-stage="consult"] .pet:not([data-placed]) {
+    top: calc(var(--record-top) - 2px);
+    left: calc(100vw - var(--gutter) * 0.8 - var(--pet-w));
+
+    & .pet-bubble {
+      right: calc(100% + 6px);
+      left: auto;
+      border-radius: calc(14 * var(--u)) calc(14 * var(--u)) 3px calc(14 * var(--u));
+    }
+  }
+
+  :root[data-elder] .stage[data-stage="consult"] .pet-call {
+    top: var(--record-top);
+    right: calc(var(--gutter) * 0.8);
+    left: auto;
+  }
+}

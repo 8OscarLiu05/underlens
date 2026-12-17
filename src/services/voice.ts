@@ -134,16 +134,41 @@ export function toSpeakableText(text: string): string {
     .trim();
 }
 
-export function speak(text: string, onEnd?: () => void): void {
+/** 朗读迟迟没有开始的等待上限 */
+const SPEAK_START_MS = 2500;
+
+export const SPEAK_FAILED_TEXT = '这台设备读不出来：可能没有装中文语音，或者这个窗口不支持朗读。换 Chrome 或 Edge 打开试试。';
+
+interface SpeakOptions {
+  onEnd?: () => void;
+  /** 读不出来时调用（没有语音包、被浏览器拒绝、一直没有开始）；自己点停止不算 */
+  onFail?: () => void;
+  rate?: number;
+}
+
+// 稍慢一点，长辈更容易听清
+const DEFAULT_RATE = 0.92;
+
+export function speak(text: string, { onEnd, onFail, rate = DEFAULT_RATE }: SpeakOptions = {}): void {
   if (!isSpeechSynthesisSupported()) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(toSpeakableText(text));
   utter.lang = 'zh-CN';
-  utter.rate = 0.92; // 稍慢一点，长辈更容易听清
+  utter.rate = rate;
   const zh = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('zh'));
   if (zh) utter.voice = zh;
-  utter.onend = () => onEnd?.();
-  utter.onerror = () => onEnd?.();
+  let settled = false;
+  const settle = (failed: boolean) => {
+    if (settled) return;
+    settled = true;
+    window.clearTimeout(waiting);
+    onEnd?.();
+    if (failed) onFail?.();
+  };
+  const waiting = window.setTimeout(() => settle(true), SPEAK_START_MS);
+  utter.onstart = () => window.clearTimeout(waiting);
+  utter.onend = () => settle(false);
+  utter.onerror = (e) => settle(e.error !== 'canceled' && e.error !== 'interrupted');
   window.speechSynthesis.speak(utter);
 }
 

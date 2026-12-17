@@ -2,7 +2,10 @@ import { detectDiseases } from './diseaseMentions';
 import { resolveDiseaseTreeOutcome } from './engine';
 import {
   calculateHypertensionGrade,
+  extractOccupationName,
+  findPhoneNumber,
   inferOccupationClass,
+  maskPhonesInText,
   normalizeCustomerFacts,
   normalizeDiseaseName,
 } from './normalizer';
@@ -14,6 +17,7 @@ import type {
   CustomerFacts,
   DialogMachineState,
   DiseaseTreeRecord,
+  ReplyAsk,
   RuleRecord,
 } from './types';
 
@@ -25,6 +29,8 @@ export interface NextDialogAction {
   activeTreeQuestion: string | null;
   showConfirmCard: boolean;
   missingSlots: string[];
+  /** 这一轮在问什么，换说话风格时据此改写 */
+  ask: ReplyAsk;
 }
 
 /**
@@ -100,7 +106,10 @@ export function extractFactsFromUserText(
   knownDiseases?: string[]
 ): Partial<CustomerFacts> {
   const patch: Partial<CustomerFacts> = {};
-  const trimmed = normalizeSpokenText(text.trim());
+  // 手机号先摘出来：一是不必发给模型去认，二是免得里面的数字被当成血压、体重
+  const phone = findPhoneNumber(text);
+  if (phone) patch.customerPhone = phone;
+  const trimmed = normalizeSpokenText((phone ? maskPhonesInText(text).replace(/\d{3}\*{4}\d{4}/g, '') : text).trim());
   if (!trimmed) return patch;
 
   // 1) 年龄
@@ -111,7 +120,7 @@ export function extractFactsFromUserText(
   } else {
     // “今年63了”，或单独回答“33”
     const bare =
-      /(?:今年|年龄|年纪)\s*(?:是|有|都|已经|:|：)*\s*(\d{2})(?!\s*[\d./／]|\s*(?:公斤|斤|cm|厘米|kg|年|个月))/.exec(trimmed) ||
+      /(?:今年|年龄|年纪)\s*(?:是|有|都|已经|:|：)*\s*(\d{2})(?!\s*[\d./／]|\s*(?:公斤|斤|cm|厘米|公分|kg|年|个月))/.exec(trimmed) ||
       // “女，31，在互联网公司”：性别旁边单独的两位数
       /(?:男|女)性?[\s，,、]{1,2}(\d{2})(?=[\s，,、]|$)/.exec(trimmed) ||
       /(?:他|她|我|都|快|已经)\s*(\d{2})\s*(?:了|啦)/.exec(trimmed) ||
@@ -132,9 +141,9 @@ export function extractFactsFromUserText(
   }
 
   // 3) 身高 & 体重 & BMI
-  const heightCmMatch = /身高\s*[:：]?\s*(\d{2,3}(?:\.\d+)?)\s*(?:cm|厘米)?/i.exec(trimmed)
+  const heightCmMatch = /身高\s*[:：]?\s*(\d{2,3}(?:\.\d+)?)\s*(?:cm|厘米|公分)?/i.exec(trimmed)
     || /身高(?:(?!体重|米)[^\d。；;]){0,12}(1\d{2}|2[0-2]\d)(?!\s*(?:斤|公斤|kg)|[\d.])/.exec(trimmed)
-    || /(\d{3}(?:\.\d+)?)\s*(?:cm|厘米)/i.exec(trimmed);
+    || /(\d{3}(?:\.\d+)?)\s*(?:cm|厘米|公分)/i.exec(trimmed);
   if (heightCmMatch) {
     const h = Number(heightCmMatch[1]);
     if (h >= 80 && h <= 240) patch.heightCm = h;
@@ -198,8 +207,12 @@ export function extractFactsFromUserText(
   const occNameMatch = /(?:职业(?:是|为)?|从事|我是)\s*([^\s，,。；;]{2,10})/.exec(trimmed);
   if (occNameMatch && !/\d+岁/.test(occNameMatch[1])) {
     patch.occupationName = occNameMatch[1];
-  } else if (patch.occupationClass !== undefined && !currentFacts.occupationName) {
-    patch.occupationName = `${patch.occupationClass}类职业`;
+  } else if (patch.occupationClass !== undefined) {
+    // 换了职业时名称要跟着换，不能留着上一个
+    const said = occClassMatch ? undefined : extractOccupationName(occupationText);
+    const sameAsBefore = currentFacts.occupationName && currentFacts.occupationClass === patch.occupationClass;
+    if (said) patch.occupationName = said;
+    else if (!sameAsBefore) patch.occupationName = `${patch.occupationClass}类职业`;
   }
 
   // 5) 吸烟 / 饮酒：“戒了”“都不沾”“不抽”按不吸烟、不饮酒
@@ -268,7 +281,7 @@ export function extractFactsFromUserText(
   } else if (mmMatch) {
     patch.noduleMaxDiameterMm = Number(mmMatch[1]);
   } else {
-    const cmNodule = /(?:结节|最大径)(?:(?!身高)[^。；;])*?(\d+(?:\.\d+)?)\s*(?:cm|厘米)/i.exec(trimmed);
+    const cmNodule = /(?:结节|最大径)(?:(?!身高)[^。；;])*?(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分)/i.exec(trimmed);
     if (cmNodule) {
       patch.noduleMaxDiameterMm = Math.round(Number(cmNodule[1]) * 10);
     }
@@ -374,6 +387,8 @@ export const OCCUPATION_SLOT = '职业（比如退休、公司职员、司机，
 
 /** 职业快捷回答：每一项都能被 inferOccupationClass 换算成职业类别 */
 export const OCCUPATION_QUICK_OPTIONS = ['退休或在家', '公司职员', '教师', '个体经营', '出租车或网约车司机', '工厂工人'];
+
+const GENERIC_QUESTION = '确诊多久了？现在还在治疗或吃药吗？最近一次复查结果正常吗？';
 
 /** 通用追问模板的快捷回答：每一句都能被 extractFactsFromUserText 完整解析成三个字段 */
 export const GENERIC_FOLLOW_UP_OPTIONS = [
@@ -528,6 +543,7 @@ export function computeNextDialogAction(params: {
         activeTreeQuestion: resolved.nextNode.question,
         showConfirmCard: false,
         missingSlots: [`${treeRec.name}:${resolved.nextNode.question}`],
+        ask: { kind: 'tree', about: treeRec.name, text: resolved.nextNode.question },
       };
     }
   }
@@ -572,6 +588,7 @@ export function computeNextDialogAction(params: {
       activeTreeQuestion: null,
       showConfirmCard: false,
       missingSlots: askBatch,
+      ask: { kind: 'indicator', about: diseaseLabel, text: askBatch.join('、') },
     };
   }
 
@@ -596,12 +613,13 @@ export function computeNextDialogAction(params: {
     nextState.askedSlots.push(...genericTargets.map((d) => `generic:${d}`));
     return {
       nextState,
-      assistantPrompt: `关于「${genericTargets.join('、')}」，再确认三件事，方便核保员判断：**确诊多久了？现在还在治疗或吃药吗？最近一次复查结果正常吗？**（例如：“确诊 3 年，在吃药，上个月复查正常”）`,
+      assistantPrompt: `关于「${genericTargets.join('、')}」，再确认三件事，方便核保员判断：**${GENERIC_QUESTION}**（例如：“确诊 3 年，在吃药，上个月复查正常”）`,
       quickOptions: GENERIC_FOLLOW_UP_OPTIONS,
       activeDiseaseTree: null,
       activeTreeQuestion: null,
       showConfirmCard: false,
       missingSlots: ['确诊年数', '是否服药', '复查是否正常'],
+      ask: { kind: 'generic', about: genericTargets.join('、'), text: GENERIC_QUESTION },
     };
   }
 
@@ -647,6 +665,7 @@ export function computeNextDialogAction(params: {
       activeTreeQuestion: null,
       showConfirmCard: false,
       missingSlots: unaskedBase,
+      ask: { kind: 'base', about: '', text: unaskedBase.join('、') },
     };
   }
 
@@ -658,22 +677,24 @@ export function computeNextDialogAction(params: {
     const missingText = unanswered.join('、');
     return {
       nextState,
-      assistantPrompt: `还有几项没有说到：**${missingText}**。您可以继续告诉我，也可以直接在右侧「核保要素确认卡片」里填写。信息不全时结论只能作参考，补全后可能会变。`,
+      assistantPrompt: `还有几项没有说到：**${missingText}**。您可以继续告诉我，也可以直接在「核保要素确认卡片」里填写。信息不全时结论只能作参考，补全后可能会变。`,
       quickOptions: [],
       activeDiseaseTree: null,
       activeTreeQuestion: null,
       showConfirmCard: true,
       missingSlots: unanswered,
+      ask: { kind: 'gaps', about: '', text: missingText },
     };
   }
   return {
     nextState,
     assistantPrompt:
-      '核心健康告知与投保要素已采集齐备。请先在右侧「核保要素确认卡片」中核对各项指标（支持手动微调），确认无误后点击按钮即可由规则引擎出具预核保结论。',
+      '核心健康告知与投保要素已采集齐备。请先在「核保要素确认卡片」中核对各项指标（支持手动微调），确认无误后点击按钮即可由规则引擎出具预核保结论。',
     quickOptions: [],
     activeDiseaseTree: null,
     activeTreeQuestion: null,
     showConfirmCard: true,
     missingSlots: [],
+    ask: { kind: 'confirm', about: '', text: '' },
   };
 }

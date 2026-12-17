@@ -1,11 +1,12 @@
 {
   "name": "underlens",
-  "version": "0.1.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "核镜（UnderLens）— 智能预核保工作台",
   "scripts": {
     "dev": "vite",
+    "dev:phone": "vite --host 0.0.0.0 --port 1421",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

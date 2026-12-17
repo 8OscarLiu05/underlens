@@ -5,6 +5,7 @@ import {
   PROJECT_EXTRA_RULES,
   PROJECT_SEED_SETTING_KEY,
   PROJECT_SEED_VERSION,
+  missingProjectRules,
   planProjectSeed,
 } from '../projectSeed';
 import {
@@ -163,7 +164,7 @@ describe('启动补种与规则修改记录', () => {
     expect(plan).toBeNull();
   });
 
-  it('升级时只更新没人改过的旧版规则，保留停用状态；改过的、删掉的都不动', () => {
+  it('升级时补入新版本才有的规则；旧规则只更新没人改过的，保留停用状态；改过的、删掉的都不动', () => {
     const toOld = (code: string) => {
       const latest = PROJECT_EXTRA_RULES.find((r) => r.ruleCode === code)!;
       const old = rulesExtraRaw.superseded.find((o) => o.rule_code === code)!;
@@ -176,7 +177,11 @@ describe('启动补种与规则修改记录', () => {
       products: SEED_PRODUCTS,
       settings: { ...SETTINGS, [PROJECT_SEED_SETTING_KEY]: '2026-12-14.1' },
     });
-    expect(plan?.rulesToAdd).toEqual([]);
+    // 旧版本里就有、现在库里没有的（如 UW-PX-001）是被删掉的，不补回
+    const added = plan!.rulesToAdd.map((r) => r.ruleCode);
+    expect(added).toEqual(rulesExtraRaw.rules.filter((r) => 'since' in r).map((r) => r.rule_code));
+    expect(added).toContain('UW-PX-201');
+    expect(added).not.toContain('UW-PX-001');
     expect(plan?.productsToAdd).toEqual([]);
     expect(plan?.rulesToUpdate.map((r) => r.ruleCode)).toEqual(['UW-PX-108']);
     expect(plan?.rulesToUpdate[0].enabled).toBe(false);
@@ -184,9 +189,15 @@ describe('启动补种与规则修改记录', () => {
     expect(parseRuleChangeLog(plan?.settingsPatch[RULE_CHANGE_LOG_KEY])[0].summary).toContain('UW-PX-108');
   });
 
-  it('慢阻肺患者肺癌风险较高，防癌险转人工而不是标准体承保', () => {
+  it('恢复初始规则库之后，能算出要补回哪些项目组规则', () => {
+    expect(missingProjectRules(SEED)).toHaveLength(PROJECT_EXTRA_RULES.length);
+    expect(missingProjectRules(ALL)).toEqual([]);
+  });
+
+  it('慢阻肺患者肺癌风险较高，防癌险除外肺癌而不是标准体承保', () => {
     const d = evaluateUnderwriting({ productType: '防癌险', facts: facts({ diseases: ['慢性阻塞性肺疾病'] }), rules: ALL });
-    expect(d.finalConclusion).toBe('转人工');
+    expect(d.finalConclusion).toBe('除外责任');
+    expect(d.exclusionPartsText).toContain('肺恶性肿瘤');
   });
 
   it('修改规则时逐字段记下改前改后', () => {

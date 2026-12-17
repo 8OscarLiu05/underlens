@@ -24,7 +24,7 @@ const YES_NO: Array<keyof CustomerFacts> = [
   'isPregnant', 'pregnancyComplications',
 ];
 const TEXT: Array<keyof CustomerFacts> = [
-  'customerName', 'customerPhone', 'occupationName', 'diseaseSeverity', 'hbvStatus', 'hobby',
+  'customerName', 'occupationName', 'diseaseSeverity', 'hbvStatus', 'hobby',
 ];
 const TEXT_LISTS: Array<keyof CustomerFacts> = ['rawAnomalies', 'examHighlights'];
 const EMPTY_WORDS = new Set(['', 'null', '无', '未知', '未提及', '不详', '-', 'undefined']);

@@ -3,6 +3,7 @@ import { loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
+import pkg from './package.json';
 import model from './scripts/testpack/model.json';
 
 /**
@@ -13,6 +14,8 @@ import model from './scripts/testpack/model.json';
 function localModelConfig(apiKey: string): Plugin {
   const serve: Connect.NextHandleFunction = (req, res, next) => {
     if (!apiKey || req.url?.split('?')[0] !== '/local-config.json') return next();
+    // 用手机访问时（npm run dev:phone）同一个 Wi-Fi 里谁都能打开，密钥只给本机，手机上按离线模式用
+    if (!/^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress ?? '')) return next();
     // 只给本页面用，其他网站发来的请求一律拒绝
     const site = req.headers['sec-fetch-site'];
     if (site && site !== 'same-origin' && site !== 'none') {
@@ -30,10 +33,32 @@ function localModelConfig(apiKey: string): Plugin {
   };
 }
 
+/** 在页面旁边放一份 version.json，供“版本与更新”比对正在运行的是不是最新一版 */
+function versionFile(build: string): Plugin {
+  const body = JSON.stringify({ version: pkg.version, build });
+  return {
+    name: 'underlens-version-file',
+    configureServer: (server) =>
+      void server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== '/version.json') return next();
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(body);
+      }),
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: body });
+    },
+  };
+}
+
+const BUILD_ID = new Date().toISOString();
+
 export default defineConfig(({ mode }) => ({
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   plugins: [
     react(),
     tailwindcss(),
+    versionFile(BUILD_ID),
     localModelConfig(loadEnv(mode, __dirname, 'DASHSCOPE_').DASHSCOPE_API_KEY?.trim() || ''),
   ],
   resolve: {

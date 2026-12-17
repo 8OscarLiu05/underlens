@@ -12,7 +12,7 @@ import type { DiseaseTreeRecord, RuleRecord, SalesCardConfig } from '@/core/type
 import { ConclusionBadge } from '../ConclusionBadge';
 import { ReferenceList } from '../knowledge/ReferenceList';
 import { TopicHandout } from '../knowledge/TopicHandout';
-import { useCopyText } from '../knowledge/useCopyText';
+import { useCopyText } from '../ui/useCopyText';
 import { SelectMenu } from '../ui/SelectMenu';
 import type { RuleLibrarySeed } from './RuleLibraryView';
 

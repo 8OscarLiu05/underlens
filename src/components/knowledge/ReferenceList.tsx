@@ -1,5 +1,5 @@
-import { ArrowUpRight } from 'lucide-react';
 import type { MedicalReference } from '@/core/types';
+import { LinkOut } from '../ui/LinkOut';
 
 interface ReferenceListProps {
   references: MedicalReference[];
@@ -17,15 +17,7 @@ export function ReferenceList({ references, checkedAt }: ReferenceListProps) {
             {ref.reviewed && `（${ref.reviewed.replace('-', ' 年 ').replace(' 0', ' ')} 月更新）`}
           </span>
           {ref.url && (
-            <a
-              href={ref.url}
-              target="_blank"
-              rel="noreferrer"
-              className="link inline-flex items-center gap-0.5 text-ink"
-            >
-              {ref.link_type === 'article' ? '查看原文' : '查看题录'}
-              <ArrowUpRight className="size-4" strokeWidth={1.8} />
-            </a>
+            <LinkOut href={ref.url}>{ref.link_type === 'article' ? '查看原文' : '查看题录'}</LinkOut>
           )}
         </li>
       ))}

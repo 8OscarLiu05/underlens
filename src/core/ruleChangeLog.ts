@@ -23,6 +23,8 @@ export interface RuleChangeEntry {
   productType?: string;
   summary: string;
   changes?: RuleFieldChange[];
+  /** 按新规则试算，谁的结论会变 */
+  impact?: string;
 }
 
 export const RULE_CHANGE_LOG_KEY = 'rule_change_log';
@@ -83,6 +85,7 @@ export function buildRuleChange(params: {
   summary?: string;
   operator?: string;
   at?: Date;
+  impact?: string;
 }): RuleChangeEntry {
   const { action, before, after } = params;
   const rule = after || before;
@@ -102,6 +105,7 @@ export function buildRuleChange(params: {
         ? `${label}规则 ${rule.ruleCode}「${rule.ruleName}」${changes && changes.length > 0 ? `（${changes.map((c) => c.field).join('、')}）` : ''}`
         : label),
     ...(changes ? { changes } : {}),
+    ...(params.impact ? { impact: params.impact } : {}),
   };
 }
 

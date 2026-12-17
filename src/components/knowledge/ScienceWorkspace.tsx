@@ -14,7 +14,8 @@ import { warmPlates, type PlateHole } from '../plate/plateEngine';
 import { ReferenceList } from './ReferenceList';
 import { TopicHandout } from './TopicHandout';
 import { TopicSummary } from './TopicText';
-import { useReadAloud } from './useReadAloud';
+import { useReadAloud } from '../ui/useReadAloud';
+import { SPEAK_FAILED_TEXT } from '@/services/voice';
 
 interface ScienceWorkspaceProps {
   diseaseTrees: DiseaseTreeRecord[];
@@ -44,6 +45,8 @@ export function ScienceWorkspace({ diseaseTrees, salesCard }: ScienceWorkspacePr
   const hoverTimer = useRef(0);
   const listRef = useRef<HTMLUListElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  /** 刚从一篇里返回、还没定位过。只定位一次，否则鼠标划过别的条目也会触发，列表会自己一路滚下去 */
+  const returning = useRef(false);
 
   const deferredQuery = useDeferredValue(query);
   const results = useMemo(() => searchTopics(topics, deferredQuery, systemKey), [topics, deferredQuery, systemKey]);
@@ -57,7 +60,7 @@ export function ScienceWorkspace({ diseaseTrees, salesCard }: ScienceWorkspacePr
   const siblings = useMemo(() => topics.filter((t) => t.system.key === shown.system.key), [topics, shown.system.key]);
   const others = siblings.filter((t) => t.name !== shown.name);
 
-  const { supported, speaking, toggle } = useReadAloud(`${shown.name}。${shown.summary}`);
+  const { supported, speaking, failed, toggle } = useReadAloud(`${shown.name}。${shown.summary}`);
 
   useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
   useEffect(() => setAnswerShown(false), [shown.name]);
@@ -65,9 +68,25 @@ export function ScienceWorkspace({ diseaseTrees, salesCard }: ScienceWorkspacePr
 
   // 翻开一篇时把焦点交给标题，读屏从标题念起；返回时让刚看过的那条留在视野里
   useEffect(() => {
-    if (reading) titleRef.current?.focus({ preventScroll: true });
-    else listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    if (reading) {
+      returning.current = true;
+      titleRef.current?.focus({ preventScroll: true });
+      titleRef.current?.closest('.stage')?.scrollTo({ top: 0 });
+    } else if (returning.current) {
+      returning.current = false;
+      listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    }
   }, [reading, shown.name]);
+
+  // 换了分类或搜索词，列表回到开头；选中的那条在下面看不见时，再滚到它
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = 0;
+    const current = list.querySelector('[aria-current]')?.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    if (current && current.bottom > box.bottom) list.scrollTop = current.top - box.top - box.height / 2;
+  }, [deferredQuery, systemKey]);
 
   useEffect(() => {
     if (!reading || handoutOpen) return;
@@ -273,6 +292,11 @@ export function ScienceWorkspace({ diseaseTrees, salesCard }: ScienceWorkspacePr
                   <Volume2 className="size-4" strokeWidth={1.8} />
                   {speaking ? '停止朗读' : '读给我听'}
                 </button>
+              )}
+              {failed && (
+                <p role="alert" className="note text-note">
+                  {SPEAK_FAILED_TEXT}
+                </p>
               )}
             </div>
           </aside>

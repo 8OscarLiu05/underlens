@@ -221,6 +221,40 @@ export interface CaseAudit {
   riskPoints: RiskPoint[];
   missingItems: string[];
   transferItems: TransferItem[];
+  /** 核保员在后台改过客户信息并重新核保的记录，从早到晚 */
+  revisions?: CaseRevision[];
+  /** 核保员请客户补资料、客户答复的往来，从早到晚 */
+  exchanges?: CaseExchange[];
+}
+
+/** 一次补资料：核保员要什么、客户怎么答的 */
+export interface CaseExchange {
+  id: string;
+  items: string[];
+  note: string;
+  by: string;
+  askedAt: string;
+  withdrawnAt?: string;
+  reply?: {
+    at: string;
+    /** 与 items 一一对应，没写的为空 */
+    answers: string[];
+    note: string;
+    /** 识别过的体检报告文件名；原文件不保存 */
+    reports: string[];
+    /** 改了几项核保信息；0 表示只写了文字 */
+    changed: number;
+  };
+}
+
+/** 一次后台修改：改了什么、为什么改、结论怎么变 */
+export interface CaseRevision {
+  at: string;
+  by: string;
+  reason: string;
+  changes: Array<{ label: string; before: string; after: string }>;
+  conclusionBefore: string;
+  conclusionAfter: string;
 }
 
 export interface MedicalReference {
@@ -345,12 +379,21 @@ export interface SessionRecord {
   productType: string;
   customerName: string;
   customerPhone: string;
-  status: 'collecting' | 'confirming' | 'completed';
+  /** deleted：桌面端没有删除命令，删掉的咨询清空内容后留一个空壳，不再列出 */
+  status: 'collecting' | 'confirming' | 'completed' | 'deleted';
   turnCount: number;
   facts: CustomerFacts;
   state: DialogMachineState;
   createdAt: string;
   updatedAt: string;
+}
+
+/** 助手这一轮在问什么。text 是加粗的要点，换什么说话风格都一字不改 */
+export interface ReplyAsk {
+  kind: 'tree' | 'indicator' | 'generic' | 'base' | 'gaps' | 'confirm';
+  /** 说的是哪种病；问基本资料时为空 */
+  about: string;
+  text: string;
 }
 
 export interface MessageRecord {
@@ -368,6 +411,8 @@ export interface MessageRecord {
     decisionSnapshot?: UnderwritingDecision;
     /** 客户这一轮回答后新增或更正的核保要素，供报告整理问答摘要 */
     factChanges?: Array<{ label: string; value: string }>;
+    /** 这一句问的是什么、标准说法是什么：客户换助手风格时据此重说一遍 */
+    ask?: ReplyAsk & { standard: string };
   };
   createdAt: string;
 }

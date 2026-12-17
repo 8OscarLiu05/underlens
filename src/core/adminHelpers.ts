@@ -1,4 +1,9 @@
+import { awaitingReview, openExchange } from './caseExchange';
 import type { ProductRecord, RuleRecord, UnderwritingCaseRecord } from './types';
+
+/** 台账按复核状态筛选时，补资料的两种进度也能单独挑出来 */
+export const ASKING = '等客户补资料';
+export const ANSWERED = '客户已补资料';
 
 export interface RuleFilterCriteria {
   query: string;
@@ -83,7 +88,11 @@ export function filterCases(
     if (criteria.conclusion && criteria.conclusion !== '全部' && c.finalConclusion !== criteria.conclusion) {
       return false;
     }
-    if (criteria.reviewStatus && criteria.reviewStatus !== '全部' && c.reviewStatus !== criteria.reviewStatus) {
+    if (criteria.reviewStatus === ASKING) {
+      if (!openExchange(c)) return false;
+    } else if (criteria.reviewStatus === ANSWERED) {
+      if (!awaitingReview(c)) return false;
+    } else if (criteria.reviewStatus && criteria.reviewStatus !== '全部' && c.reviewStatus !== criteria.reviewStatus) {
       return false;
     }
     if (criteria.transferOnly === 'yes' && !c.transferToHuman) return false;

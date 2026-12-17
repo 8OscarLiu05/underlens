@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./companion.css";
 
 /*
  * 核镜界面语言
@@ -1329,7 +1330,8 @@
     flex: 1;
     min-height: 0;
     margin: 1vh 0 0 calc(-6 * var(--u));
-    padding: 0 0 3vh;
+    /* 底部渐隐 40px，留白要比它高，否则滚到底时最后一条也是淡的 */
+    padding: 0 0 max(3vh, 44px);
     overflow-y: auto;
     mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
   }
@@ -1517,13 +1519,13 @@
 
   /* 大字模式开关：放在模型入口前面，后台视图时一起靠右 */
   .topbar-elder {
-    margin-left: calc(36 * var(--u));
+    margin-left: calc(26 * var(--u));
     white-space: nowrap;
   }
 
   .topbar-elder + .topbar-provider,
   .topbar[data-view="admin"] .topbar-elder + .topbar-provider {
-    margin-left: calc(24 * var(--u));
+    margin-left: calc(18 * var(--u));
   }
 
   .topbar[data-view="admin"] .topbar-elder {
@@ -1800,6 +1802,16 @@
     }
   }
 
+  /* 单证纸面：版式在 core/formDocument.ts，这里只管它在桌面上的大小 */
+  .form-sheet {
+    max-width: 794px;
+    min-width: 640px;
+    min-height: 1000px;
+    margin-inline: auto;
+    padding: 40px;
+    background-color: #ffffff;
+  }
+
   /* ---------- 动效：只在内容真的变了的时候出现 ---------- */
   .rise {
     animation: rise 620ms var(--ease-lens) backwards;
@@ -1860,7 +1872,7 @@
 }
 
 /* 最小窗口 + 大字模式：首页标题让出高度，保证产品名称与说明完整显示 */
-@media (max-height: 780px) and (max-width: 1100px) {
+@media (max-height: 780px) and (max-width: 1280px) {
   :root[data-elder] .picker {
     padding: 1.4vh 0 2vh;
   }
@@ -1959,6 +1971,12 @@
   @page {
     size: A4;
     margin: 14mm;
+
+    @bottom-right {
+      content: "第 " counter(page) " 页，共 " counter(pages) " 页";
+      color: #56646f;
+      font: 10px "Microsoft YaHei", sans-serif;
+    }
   }
 
   /* 长辈模式只放大屏幕显示，打印的核保报告版式保持不变 */
@@ -2015,26 +2033,5 @@
 
   .print-report-sheet h2 {
     break-after: avoid;
-  }
-
-  /* 核保审核报告打印时收紧字号与行距，常见案件一到两页排完 */
-  .report-sheet {
-    font-size: 12px !important;
-    line-height: 1.5 !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-
-  .report-sheet h1 {
-    margin-bottom: 12px;
-  }
-
-  .report-sheet h2 {
-    margin: 12px 0 6px;
-  }
-
-  .report-sheet th,
-  .report-sheet td {
-    padding: 4px 8px;
   }
 }

@@ -1,19 +1,14 @@
+import { renderFormHtml, type FormDocument, type FormSection } from './formDocument';
+import { listHealthCells, listProfileCells } from './formFacts';
 import { describeAutoOutcome } from './policyTerms';
 import { formatHitEvidence } from './reportContract';
 import type { UnderwritingCaseRecord } from './types';
 
 /**
- * 核保审核报告的内容结构。网页预览与导出的 HTML 都按这份结构排版，保证两边内容一致。
+ * 核保审核报告的内容。版式见 formDocument.ts。
  * 前两节严格对应《核保结论报告模版.pdf》的 17 个主表字段与 4 列规则详情；其后是审核补充内容，没有内容的整节不出现。
  */
-export type ReportSection =
-  | {
-      kind: 'grid';
-      title: string;
-      /** 两列一组：[标签, 内容] 占整行，[标签, 内容, 标签, 内容] 占半行 */
-      rows: Array<[string, string] | [string, string, string, string]>;
-    }
-  | { kind: 'table'; title: string; columns: Array<{ title: string; width: number }>; rows: string[][] };
+export type ReportSection = FormSection;
 
 function orDash(val?: string | null): string {
   return (val ?? '').trim() || '-';
@@ -43,6 +38,9 @@ export function buildReportSections(
     {
       kind: 'grid',
       title: '核保详情',
+      strong: ['核保结论'],
+      // 核保要素逐格填写；文字版（与模板写法一致）仍保留在 rows 里，供台账和检索使用
+      cells: { 核保要素: [...listProfileCells(record.facts), ...listHealthCells(record.facts)] },
       rows: [
         ['结论编号', record.caseNo, '核保结论', record.finalConclusion],
         ['用户姓名', orDash(record.customerName), '手机号', orDash(record.customerPhoneMasked)],
@@ -125,6 +123,55 @@ export function buildReportSections(
     });
   }
 
+  const revisions = audit?.revisions ?? [];
+  if (revisions.length > 0) {
+    sections.push({
+      kind: 'table',
+      title: '客户信息修改记录',
+      columns: [
+        { title: '时间与修改人', width: 21 },
+        { title: '修改内容', width: 37 },
+        { title: '修改原因', width: 20 },
+        { title: '结论变化', width: 22 },
+      ],
+      rows: revisions.map((r) => [
+        `${r.at}\n${r.by}`,
+        r.changes.map((c) => `${c.label}: ${c.before} → ${c.after}`).join('\n') || '没有改动，按现行规则重新核保',
+        r.reason || '-',
+        r.conclusionBefore === r.conclusionAfter ? `${r.conclusionAfter}（不变）` : `${r.conclusionBefore} → ${r.conclusionAfter}`,
+      ]),
+    });
+  }
+
+  const exchanges = audit?.exchanges?.filter((e) => !e.withdrawnAt) ?? [];
+  if (exchanges.length > 0) {
+    sections.push({
+      kind: 'table',
+      title: '补充资料记录',
+      columns: [
+        { title: '核保员要求', width: 20 },
+        { title: '请客户补充', width: 30 },
+        { title: '客户答复', width: 32 },
+        { title: '处理', width: 18 },
+      ],
+      rows: exchanges.map((e) => [
+        `${e.askedAt}\n${e.by}`,
+        [...e.items, e.note].filter(Boolean).join('\n'),
+        e.reply
+          ? [
+              e.reply.at,
+              ...e.items.map((item, i) => (e.reply!.answers[i] ? `${item}: ${e.reply!.answers[i]}` : '')),
+              e.reply.note,
+              e.reply.reports.length > 0 ? `识别了《${e.reply.reports.join('》《')}》` : '',
+            ]
+              .filter(Boolean)
+              .join('\n')
+          : '还没有答复',
+        e.reply ? (e.reply.changed > 0 ? `改了 ${e.reply.changed} 项，已重新核保` : '核保信息没有变') : '-',
+      ]),
+    });
+  }
+
   if (options.includeSignoff && record.reviewStatus !== '待复核') {
     sections.push({
       kind: 'grid',
@@ -141,66 +188,23 @@ export function buildReportSections(
   return sections;
 }
 
-/** 行数少的小节整体不跨页；长表允许在行与行之间分页，避免整块挪到下一页留下大片空白 */
-export function keepsTogether(section: ReportSection): boolean {
-  return section.rows.length <= 4;
+/** 《核保结论报告》：给核保员看的审核单证 */
+export function buildReportDocument(record: UnderwritingCaseRecord, options: { includeSignoff: boolean }): FormDocument {
+  return {
+    issuer: '核镜 UnderLens 智能预核保',
+    title: '核保结论报告',
+    subtitle: '内部审核使用',
+    meta: [
+      { label: '结论编号', value: record.caseNo },
+      { label: '状态', value: record.reviewStatus },
+    ],
+    sections: buildReportSections(record, options),
+    signatures: ['核保员签字', '日期'],
+    footnote: record.disclaimer,
+  };
 }
-
-function escapeHtml(raw: string): string {
-  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-const cell = (text: string) => escapeHtml(text).replace(/\n/g, '<br>');
 
 /** 可独立打开、打印为 A4 的 HTML 归档 */
 export function renderReportHtml(record: UnderwritingCaseRecord, options: { includeSignoff: boolean }): string {
-  const body = buildReportSections(record, options)
-    .map((s) => {
-      const table =
-        s.kind === 'grid'
-          ? `<table><colgroup><col style="width:16%"><col style="width:34%"><col style="width:16%"><col style="width:34%"></colgroup><tbody>${s.rows
-              .map((r) =>
-                r.length === 2
-                  ? `<tr><td class="lbl">${cell(r[0])}</td><td colspan="3">${cell(r[1])}</td></tr>`
-                  : `<tr><td class="lbl">${cell(r[0])}</td><td>${cell(r[1])}</td><td class="lbl">${cell(r[2])}</td><td>${cell(r[3])}</td></tr>`
-              )
-              .join('')}</tbody></table>`
-          : `<table><colgroup>${s.columns.map((c) => `<col style="width:${c.width}%">`).join('')}</colgroup><thead><tr>${s.columns
-              .map((c) => `<th>${cell(c.title)}</th>`)
-              .join('')}</tr></thead><tbody>${s.rows
-              .map((r) => `<tr>${r.map((v) => `<td>${cell(v)}</td>`).join('')}</tr>`)
-              .join('')}</tbody></table>`;
-      return `<section${keepsTogether(s) ? ' class="keep"' : ''}><h2>${cell(s.title)}</h2>${table}</section>`;
-    })
-    .join('\n');
-
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8" />
-<title>核保结论报告-${escapeHtml(record.caseNo)}</title>
-<style>
-  @page { size: A4; margin: 14mm; }
-  body { font-family: "Microsoft YaHei", "PingFang SC", "SimSun", sans-serif; color: #111827; margin: 0 auto; max-width: 794px; padding: 28px 36px; background: #fff; font-size: 13px; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  h1 { text-align: center; font-size: 22px; font-weight: 700; margin: 0 0 24px; letter-spacing: 1px; }
-  h2 { font-size: 15px; font-weight: 700; margin: 22px 0 10px; break-after: avoid; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  th, td { border: 1px solid #9ca3af; padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  th { background: #f3f4f6; font-weight: 700; text-align: center; }
-  td.lbl { font-weight: 700; background: #fafafa; }
-  thead { display: table-header-group; }
-  tr, .keep { break-inside: avoid; }
-  @media print {
-    body { max-width: none; padding: 0; font-size: 12px; line-height: 1.5; }
-    h1 { margin-bottom: 12px; }
-    h2 { margin: 12px 0 6px; }
-    th, td { padding: 4px 8px; }
-  }
-</style>
-</head>
-<body>
-<h1>核保结论报告</h1>
-${body}
-</body>
-</html>`;
+  return renderFormHtml(buildReportDocument(record, options), `核保结论报告-${record.caseNo}`);
 }

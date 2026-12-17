@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { filterCases } from '@/core/adminHelpers';
+import { ANSWERED, ASKING, filterCases } from '@/core/adminHelpers';
+import { awaitingReview, openExchange } from '@/core/caseExchange';
 import {
   buildReviewedTerms,
   describeAutoOutcome,
@@ -10,19 +11,38 @@ import {
   type ReviewTermsInput,
 } from '@/core/policyTerms';
 import { formatHitEvidence } from '@/core/reportContract';
-import type { CaseReviewUpdate, MessageRecord, UnderwritingCaseRecord } from '@/core/types';
+import { buildKnowledgeTopics } from '@/core/knowledgeBase';
+import { SCORE_LABELS, type CaseFeedback } from '@/core/feedback';
+import type {
+  CaseReviewUpdate,
+  CustomerFacts,
+  DiseaseTreeRecord,
+  MessageRecord,
+  RuleRecord,
+  UnderwritingCaseRecord,
+} from '@/core/types';
 import { repository } from '@/services/repository';
+import { Stars } from '../client/FeedbackForm';
 import { ConclusionBadge } from '../ConclusionBadge';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Drawer } from '../ui/Drawer';
 import { SelectMenu } from '../ui/SelectMenu';
+import { CaseExchangePanel, type AskDraft } from './CaseExchangePanel';
+import { CaseFactsEditor } from './CaseFactsEditor';
 import { UnderwritingReportModal } from './UnderwritingReportModal';
 
 interface CaseReviewViewProps {
   cases: UnderwritingCaseRecord[];
+  feedback: Record<string, CaseFeedback>;
   initialSelectedCaseNo?: string | null;
   onClearInitialCase?: () => void;
+  rules: RuleRecord[];
+  diseaseTrees: DiseaseTreeRecord[];
   onUpdateReview: (review: CaseReviewUpdate) => Promise<void>;
+  /** 改客户信息并重新核保 */
+  onReviseCase: (record: UnderwritingCaseRecord, facts: CustomerFacts, by: string, reason: string) => Promise<void>;
+  onAskCustomer: (record: UnderwritingCaseRecord, ask: AskDraft) => Promise<void>;
+  onWithdrawAsk: (record: UnderwritingCaseRecord) => Promise<void>;
   onDeleteCase: (caseId: number) => Promise<void>;
 }
 
@@ -47,9 +67,15 @@ const REVIEW_OPTIONS = [
 
 export function CaseReviewView({
   cases,
+  feedback,
   initialSelectedCaseNo,
   onClearInitialCase,
+  rules,
+  diseaseTrees,
   onUpdateReview,
+  onReviseCase,
+  onAskCustomer,
+  onWithdrawAsk,
   onDeleteCase,
 }: CaseReviewViewProps) {
   const [query, setQuery] = useState('');
@@ -79,6 +105,8 @@ export function CaseReviewView({
   const [revNote, setRevNote] = useState('');
   const [savingReview, setSavingReview] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [editingFacts, setEditingFacts] = useState(false);
+  const topics = useMemo(() => buildKnowledgeTopics(diseaseTrees), [diseaseTrees]);
   const [deletingCase, setDeletingCase] = useState<UnderwritingCaseRecord | null>(null);
 
   useEffect(() => {
@@ -98,6 +126,16 @@ export function CaseReviewView({
     [cases, selectedCaseNo]
   );
 
+  // 只在换案件、或结论真的变了时重填；发补资料清单不影响复核，正在写的意见要留着
+  const reviewKey =
+    selectedCase &&
+    JSON.stringify([
+      selectedCase.caseNo,
+      selectedCase.updatedAt,
+      selectedCase.reviewStatus,
+      selectedCase.finalConclusion,
+      selectedCase.autoConclusion,
+    ]);
   useEffect(() => {
     if (!selectedCase) return;
     if (selectedCase.finalConclusion !== selectedCase.autoConclusion) setRevStatus('人工调整');
@@ -112,12 +150,14 @@ export function CaseReviewView({
     );
     setRevTransfer(selectedCase.transferToHuman);
     setRevNote(selectedCase.reviewNote || '');
-  }, [selectedCase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewKey]);
 
   // 仅在切换案件时清空提示并重载对话：保存复核会更新案件对象，若跟随其变化，成功提示会被立即清掉
   const selectedSessionId = selectedCase?.sessionId;
   useEffect(() => {
     setReviewFeedback(null);
+    setEditingFacts(false);
     if (!selectedSessionId) return;
 
     setLoadingMsgs(true);
@@ -221,6 +261,8 @@ export function CaseReviewView({
             { value: '待复核', label: '待复核' },
             { value: '已确认', label: '已确认' },
             { value: '人工调整', label: '人工调整' },
+            { value: ASKING, label: ASKING },
+            { value: ANSWERED, label: ANSWERED },
           ]}
           onChange={setReviewStatus}
           aria-label="按复核状态筛选"
@@ -241,7 +283,7 @@ export function CaseReviewView({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="tbl">
+        <table className="tbl tbl-cases">
           <thead>
             <tr>
               <th>客户</th>
@@ -315,8 +357,10 @@ export function CaseReviewView({
                       />
                       {c.reviewStatus}
                     </div>
-                    {c.transferToHuman && (
-                      <div className="pl-4.5 text-note text-[var(--ink-2)]">建议转人工</div>
+                    {(openExchange(c) || awaitingReview(c) || c.transferToHuman) && (
+                      <div className="pl-4.5 text-note text-[var(--ink-2)]">
+                        {openExchange(c) ? ASKING : awaitingReview(c) ? ANSWERED : '建议转人工'}
+                      </div>
                     )}
                   </td>
                   <td className="whitespace-nowrap">
@@ -370,8 +414,53 @@ export function CaseReviewView({
         >
           <div className="drawer-body">
             <section>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h3 className="t-section">客户信息</h3>
+                {!editingFacts && (
+                  <button type="button" onClick={() => setEditingFacts(true)} className="link">
+                    修改并重新核保
+                  </button>
+                )}
+              </div>
+              {editingFacts ? (
+                <CaseFactsEditor
+                  key={selectedCase.updatedAt}
+                  record={selectedCase}
+                  topics={topics}
+                  rules={rules}
+                  diseaseTrees={diseaseTrees}
+                  reviewerName={revName}
+                  onCancel={() => setEditingFacts(false)}
+                  onSave={async (facts, by, reason) => {
+                    await onReviseCase(selectedCase, facts, by, reason);
+                    setEditingFacts(false);
+                    setReviewFeedback({ ok: true, text: '已按新信息重新核保，请再复核一次。' });
+                  }}
+                />
+              ) : (
+                <p className="mt-4 text-body leading-[1.8]">{selectedCase.factsSummary}</p>
+              )}
+              {(selectedCase.audit?.revisions?.length ?? 0) > 0 && (
+                <details className="lore-more mt-5">
+                  <summary>改过 {selectedCase.audit!.revisions!.length} 次</summary>
+                  <ol className="mt-2 divide-y divide-[var(--line)] border-y border-[var(--line)]">
+                    {selectedCase.audit!.revisions!.map((r) => (
+                      <li key={r.at} className="py-3">
+                        <p>
+                          {r.changes.map((c) => `${c.label} ${c.before} → ${c.after}`).join('；') || '没有改动信息，按现行规则重新核保'}
+                        </p>
+                        <p className="text-note text-[var(--ink-2)]">
+                          {r.at}，{r.by}，原因：{r.reason}。结论：{r.conclusionBefore} → {r.conclusionAfter}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </section>
+
+            <section className="mt-12 border-t border-[var(--line)] pt-10">
               <h3 className="t-section">系统怎么判的</h3>
-              <p className="mt-4 text-body leading-[1.8]">{selectedCase.factsSummary}</p>
 
               <dl className="mt-6 grid grid-cols-3 gap-x-8">
                 <div>
@@ -437,6 +526,29 @@ export function CaseReviewView({
                 )
               )}
             </section>
+
+            <CaseExchangePanel
+              key={selectedCase.caseNo}
+              record={selectedCase}
+              rules={rules}
+              diseaseTrees={diseaseTrees}
+              reviewerName={revName}
+              onAsk={(ask) => onAskCustomer(selectedCase, ask)}
+              onWithdraw={() => onWithdrawAsk(selectedCase)}
+            />
+
+            {feedback[selectedCase.caseNo] && (
+              <section className="mt-12 border-t border-[var(--line)] pt-10">
+                <h3 className="t-section">客户评价</h3>
+                <p className="mt-4 flex flex-wrap items-center gap-x-3">
+                  <Stars score={feedback[selectedCase.caseNo].score} />
+                  <span>{[SCORE_LABELS[feedback[selectedCase.caseNo].score - 1], ...feedback[selectedCase.caseNo].tags].join('、')}</span>
+                </p>
+                {feedback[selectedCase.caseNo].text && (
+                  <p className="mt-1 [overflow-wrap:anywhere]">{feedback[selectedCase.caseNo].text}</p>
+                )}
+              </section>
+            )}
 
             <section className="mt-12 border-t border-[var(--line)] pt-10">
               {/* 人工复核表单（金融合规必留人工裁决环节） */}

@@ -72,7 +72,7 @@ describe('规则与疾病的关联', () => {
 
   it('核保师新增的只写空腹血糖的规则，命中后同样算覆盖糖尿病', () => {
     const custom = rule('T-GLU', '意外险', '空腹血糖大于等于7', '加费承保', { extraRate: 10 });
-    const d = judge('意外险', { diseases: ['糖尿病'], fastingGlucose: 8 }, [...ALL, custom]);
+    const d = judge('意外险', { diseases: ['糖尿病'], fastingGlucose: 8 }, [...SEED, custom]);
     expect(d.matchedRules.map((r) => r.ruleCode)).toEqual(['T-GLU']);
     expect(d.transferToHuman).toBe(false);
   });
@@ -93,14 +93,17 @@ describe('转人工原因分得清', () => {
   });
 
   it('有规则但不在自动档位，与规则库没有收录，说法不同', () => {
-    expect(judge('意外险', { diseases: ['高血压'], systolicBp: 150, diastolicBp: 95 }).transferItems[0].kind).toBe('not_covered');
+    expect(judge('意外险', { diseases: ['高血压'], systolicBp: 150, diastolicBp: 95 }, SEED).transferItems[0].kind).toBe('not_covered');
     expect(judge('意外险', { diseases: ['梅尼埃病'] }).transferItems[0].kind).toBe('unlisted');
   });
 
   it('吃药后血压正常的高血压，不提示缺少血压', () => {
-    const d = judge('寿险', { diseases: ['高血压'], systolicBp: 128, diastolicBp: 80, onMedication: '是', hasComplications: '否' });
+    const normal: Partial<CustomerFacts> = { diseases: ['高血压'], systolicBp: 128, diastolicBp: 80, onMedication: '是', hasComplications: '否' };
+    const d = judge('寿险', normal, [...SEED, ...PROJECT_EXTRA_RULES.filter((r) => r.ruleCode <= 'UW-PX-108')]);
     expect(d.transferItems.map((t) => t.kind)).toEqual(['not_covered']);
     expect(d.missingItems).toEqual([]);
+    // 项目组补充后，控制良好的高血压有自己的一档
+    expect(judge('寿险', normal).finalConclusion).toBe('标准体承保');
   });
 
   it('只凭病名命中笼统规则、还缺分级信息时，结论标为暂定', () => {
@@ -128,7 +131,9 @@ describe('转人工原因分得清', () => {
   });
 
   it('BMI 落在两档规则之间时转人工，低于起点则正常承保', () => {
-    expect(judge('健康险', { heightCm: undefined, weightKg: undefined, bmi: 32.5 }).transferItems[0]).toMatchObject({ kind: 'not_covered', subject: 'BMI' });
+    expect(judge('健康险', { heightCm: undefined, weightKg: undefined, bmi: 32.5 }, SEED).transferItems[0]).toMatchObject({ kind: 'not_covered', subject: 'BMI' });
+    expect(judge('健康险', { heightCm: undefined, weightKg: undefined, bmi: 32.5 }).extraRateTotal).toBe(20);
+    expect(judge('健康险', { heightCm: undefined, weightKg: undefined, bmi: 32 }).extraRateTotal).toBe(15);
     expect(judge('健康险', { heightCm: undefined, weightKg: undefined, bmi: 26 }).finalConclusion).toBe('标准体承保');
   });
 

@@ -4,7 +4,7 @@ import {
   detectDiseases,
   mergeExtractedDiseases,
 } from '@/core/diseaseMentions';
-import { normalizeDiseaseName } from '@/core/normalizer';
+import { maskPhonesInText, normalizeDiseaseName } from '@/core/normalizer';
 import {
   buildLocalReadNotice,
   buildOfficialExamFacts,
@@ -12,9 +12,10 @@ import {
   extractNumberedFindings,
   isOfficialExamReport,
 } from '@/core/examReport';
+import { acceptRestyled, buildRestylePrompt, styleReply, type Persona } from '@/core/persona';
 import { sanitizeRemoteFacts } from '@/core/remoteFacts';
 import { extractFactsFromUserText } from '@/core/stateMachine';
-import type { AiProviderProfile, AiRemoteModel, CustomerFacts, RuleRecord } from '@/core/types';
+import type { AiProviderProfile, AiRemoteModel, CustomerFacts, ReplyAsk, RuleRecord } from '@/core/types';
 import { isTauriRuntime } from './repository';
 
 export interface AiProxyResult {
@@ -37,7 +38,6 @@ export interface LlmSlotExtractionResult {
   usedRemoteAi: boolean;
   providerLabel: string;
   factsPatch: Partial<CustomerFacts>;
-  polishedReply?: string;
   warning?: string;
   /** 识别不完整时须展示给用户的提示 */
   reviewNotice?: string;
@@ -547,7 +547,6 @@ export async function extractSlotsWithProvider(params: {
     '只输出严格 JSON，不要输出任何额外解释。可抽取的字段如下（仅返回用户本次明确提到或可确定推断的键，未提及的键省略）：',
     JSON.stringify({
       customerName: 'string',
-      customerPhone: 'string',
       age: 'number',
       gender: '男 | 女',
       occupationName: 'string',
@@ -580,13 +579,15 @@ export async function extractSlotsWithProvider(params: {
     }),
   ].join('\n');
 
+  // 姓名和手机号与核保无关：手机号在本机识别，两样都不随已有信息发出去
+  const { customerName: _name, customerPhone: _phone, ...knownFacts } = currentFacts;
   const resp = await sendOpenAiCompatibleChat(
     profile,
     buildChatCompletionPayload(profile, profile.chatModel, [
       { role: 'system', content: systemPrompt },
       {
         role: 'user',
-        content: `当前咨询产品：${productName}\n已有槽位：${JSON.stringify(currentFacts)}\n用户最新输入：${userText}`,
+        content: `当前咨询产品：${productName}\n已有槽位：${JSON.stringify(knownFacts)}\n用户最新输入：${maskPhonesInText(userText)}`,
       },
     ])
   );
@@ -636,6 +637,38 @@ export async function extractSlotsWithProvider(params: {
     providerLabel: `${profile.name} / ${profile.chatModel}`,
     factsPatch: combined,
   };
+}
+
+/** 改写语气只是锦上添花，不值得让客户久等 */
+const RESTYLE_TIMEOUT_SECS = 8;
+
+/**
+ * 按客户选的助手风格说出这一轮的问题。
+ * 标准风格不调用模型；其余风格由模型按人设改写，超时、出错或没通过检查时用写好的话术。
+ */
+export async function restyleReplyWithProvider(params: {
+  profile: AiProviderProfile | null;
+  persona: Persona;
+  ask: ReplyAsk;
+  /** 状态机给出的原话 */
+  standardText: string;
+  customerText: string;
+}): Promise<string> {
+  const { profile, persona, ask, standardText, customerText } = params;
+  const written = styleReply(persona, ask, standardText);
+  if (!persona.prompt || !profile?.apiKey.trim() || !profile.chatModel.trim()) return written;
+  const resp = await sendOpenAiCompatibleChat(
+    { ...profile, timeoutSecs: Math.min(profile.timeoutSecs || RESTYLE_TIMEOUT_SECS, RESTYLE_TIMEOUT_SECS) },
+    buildChatCompletionPayload(profile, profile.chatModel, [
+      { role: 'system', content: buildRestylePrompt(persona) },
+      {
+        role: 'user',
+        content: `客户刚说：${maskPhonesInText(customerText)}\n原话：${standardText}\n必须保留：${ask.text ? `**${ask.text}**` : '（无）'}`,
+      },
+    ])
+  );
+  if (!resp.ok) return written;
+  return acceptRestyled(stripThinkBlocks(extractFirstMessageContent(resp.body)), ask, standardText, customerText) ?? written;
 }
 
 /**

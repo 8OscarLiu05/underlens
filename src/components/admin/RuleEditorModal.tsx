@@ -7,14 +7,19 @@ import {
 } from '@/core/dsl';
 import { evaluateSingleRule } from '@/core/engine';
 import { FIELD_SCHEMA } from '@/core/seedData';
-import type { CustomerFacts, DslClause, DslOperator, RuleRecord } from '@/core/types';
+import { factsFromFields } from '@/core/ruleImpact';
+import type { DiseaseTreeRecord, DslClause, DslOperator, RuleRecord, UnderwritingCaseRecord } from '@/core/types';
 import { Drawer } from '../ui/Drawer';
 import { SelectMenu } from '../ui/SelectMenu';
+import { RuleImpactPanel } from './RuleImpactPanel';
 
 interface RuleEditorModalProps {
   open: boolean;
   initialRule: RuleRecord;
   isNew: boolean;
+  rules: RuleRecord[];
+  cases: UnderwritingCaseRecord[];
+  diseaseTrees: DiseaseTreeRecord[];
   onClose: () => void;
   onSave: (rule: RuleRecord) => Promise<void>;
 }
@@ -27,88 +32,42 @@ function buildDefaultClause(): DslClause {
   return { field: '疾病', operator: '患有', value: '', value_type: 'disease_list' };
 }
 
-function buildTestFactsFromMap(testValues: Record<string, string>): CustomerFacts {
-  const facts: CustomerFacts = {
-    diseases: [],
-    rawAnomalies: [],
-    treeAnswers: {},
+/** 去掉没填完的条件、数值转成数字，得到能直接存、也能直接试算的规则；数值不对时抛出说明 */
+function cleanDraft(draft: RuleRecord): RuleRecord {
+  const clean = (list: DslClause[]): DslClause[] =>
+    list
+      .filter((c) => c.field && String(c.value).trim() !== '')
+      .map((c) => {
+        const schema = getFieldSchema(c.field);
+        if (schema?.type === 'number') {
+          const n = Number(c.value);
+          if (Number.isNaN(n)) throw new Error(`字段「${c.field}」的比较值「${c.value}」不是有效数字`);
+          return { ...c, value: n, value_type: 'number' };
+        }
+        return { ...c, value: String(c.value).trim(), value_type: schema?.type };
+      });
+  const andClauses = clean(draft.andClauses);
+  const orClauses = clean(draft.orClauses);
+  return {
+    ...draft,
+    ruleName: draft.ruleName.trim(),
+    andClauses,
+    orClauses,
+    conditionExpr: formatGroupsToDsl(andClauses, orClauses),
+    extraRate: draft.conclusion === '加费承保' ? draft.extraRate : null,
+    exclusionParts: draft.conclusion === '除外责任' ? draft.exclusionParts.trim() : '',
+    deferMonths: draft.conclusion === '延期承保' ? draft.deferMonths : null,
+    description: draft.description.trim() || draft.ruleName.trim(),
   };
-
-  for (const [field, raw] of Object.entries(testValues)) {
-    const val = raw.trim();
-    if (!val) continue;
-    switch (field) {
-      case '年龄':
-        facts.age = Number(val);
-        break;
-      case '职业类别':
-        facts.occupationClass = Number(val);
-        break;
-      case 'BMI':
-        facts.bmi = Number(val);
-        break;
-      case '爱好':
-        facts.hobby = val;
-        break;
-      case '伤残等级':
-        facts.disabilityGrade = Number(val);
-        break;
-      case '是否怀孕':
-        facts.isPregnant = val as '是' | '否';
-        break;
-      case '孕期并发症':
-        facts.pregnancyComplications = val as '是' | '否';
-        break;
-      case '疾病':
-        facts.diseases = val.split(/[，,、\s]+/).filter(Boolean);
-        break;
-      case '病情等级':
-        facts.diseaseGrade = Number(val);
-        break;
-      case '病情程度':
-        facts.diseaseSeverity = val;
-        break;
-      case '是否服药':
-        facts.onMedication = val as '是' | '否';
-        break;
-      case '是否有并发症':
-        facts.hasComplications = val as '是' | '否';
-        break;
-      case '确诊年数':
-        facts.diagnosisYears = Number(val);
-        break;
-      case '收缩压':
-        facts.systolicBp = Number(val);
-        break;
-      case '舒张压':
-        facts.diastolicBp = Number(val);
-        break;
-      case 'TI-RADS分级':
-        facts.tiRadsGrade = Number(val);
-        break;
-      case '结节最大径':
-        facts.noduleMaxDiameterMm = Number(val);
-        break;
-      case '空腹血糖':
-        facts.fastingGlucose = Number(val);
-        break;
-      case '乙肝状态':
-        facts.hbvStatus = val;
-        break;
-      case '肝功能正常':
-        facts.liverFunctionNormal = val as '是' | '否';
-        break;
-      default:
-        break;
-    }
-  }
-  return facts;
 }
 
 export function RuleEditorModal({
   open,
   initialRule,
   isNew,
+  rules,
+  cases,
+  diseaseTrees,
   onClose,
   onSave,
 }: RuleEditorModalProps) {
@@ -149,12 +108,22 @@ export function RuleEditorModal({
     if (validAndClauses.length === 0 && validOrClauses.length === 0) {
       return null;
     }
-    const testFacts = buildTestFactsFromMap(testValues);
+    const testFacts = factsFromFields(testValues);
     return evaluateSingleRule(
       { andClauses: validAndClauses, orClauses: validOrClauses },
       testFacts
     );
   }, [validAndClauses, validOrClauses, testValues]);
+
+  /** 整理好的草稿，用来试算影响；条件还没填好时为 null */
+  const cleaned = useMemo(() => {
+    if (validAndClauses.length === 0 && validOrClauses.length === 0) return null;
+    try {
+      return cleanDraft(draft);
+    } catch {
+      return null;
+    }
+  }, [draft, validAndClauses, validOrClauses]);
 
   if (!open) return null;
 
@@ -206,37 +175,10 @@ export function RuleEditorModal({
       return;
     }
 
-    // 数值字段强制规范为 number
-    const normalizeClauseList = (list: DslClause[]): DslClause[] =>
-      list.map((c) => {
-        const schema = getFieldSchema(c.field);
-        if (schema?.type === 'number') {
-          const n = Number(c.value);
-          if (Number.isNaN(n)) {
-            throw new Error(`字段「${c.field}」的比较值「${c.value}」不是有效数字`);
-          }
-          return { ...c, value: n, value_type: 'number' };
-        }
-        return { ...c, value: String(c.value).trim(), value_type: schema?.type };
-      });
-
     try {
-      const cleanAnd = normalizeClauseList(validAndClauses);
-      const cleanOr = normalizeClauseList(validOrClauses);
-      const conditionExpr = formatGroupsToDsl(cleanAnd, cleanOr);
-
+      const rule = cleanDraft(draft);
       setSaving(true);
-      await onSave({
-        ...draft,
-        ruleName: draft.ruleName.trim(),
-        andClauses: cleanAnd,
-        orClauses: cleanOr,
-        conditionExpr,
-        extraRate: draft.conclusion === '加费承保' ? draft.extraRate : null,
-        exclusionParts: draft.conclusion === '除外责任' ? draft.exclusionParts.trim() : '',
-        deferMonths: draft.conclusion === '延期承保' ? draft.deferMonths : null,
-        description: draft.description.trim() || draft.ruleName.trim(),
-      });
+      await onSave(rule);
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -581,6 +523,14 @@ export function RuleEditorModal({
                 <p className="mt-2 text-[var(--ink-2)]">先在左边填好触发条件，这里就能试了</p>
               )}
             </section>
+
+            <RuleImpactPanel
+              before={isNew ? undefined : initialRule}
+              after={cleaned}
+              rules={rules}
+              cases={cases}
+              diseaseTrees={diseaseTrees}
+            />
 
             <section>
               <label className="box">

@@ -443,8 +443,8 @@
         "术后复查肠镜报告（多发/复发性必备）"
       ],
       "missing_impact": "肠息肉核保高度依赖病理性质（炎性/增生性/腺瘤性/恶变倾向）；若缺失病理报告或未切除，通常直接延期或转人工核保。",
-      "authority_source": "国家癌症中心《中国结直肠癌筛查与早诊早治指南（2020，北京）》，中国肿瘤 2021年30卷1期",
-      "authority_url": "http://www.chinaoncology.cn/zgzl8/ch/reader/view_abstract.aspx?file_no=A202101001&flag=1",
+      "authority_source": "国家癌症中心《中国结直肠癌筛查与早诊早治指南（2020，北京）》，中华肿瘤杂志 2021年43卷1期",
+      "authority_url": "https://pubmed.ncbi.nlm.nih.gov/33472315/",
       "updated_at": "2026-12",
       "direct_results": null,
       "tree": {

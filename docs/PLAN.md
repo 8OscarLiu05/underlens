@@ -10,7 +10,7 @@
 ## 1. 给接棒组员的一页速览（项目现状快照）
 
 ### 1.1 项目现在做到哪了？
-> 本节是 12 月 14 日交接时的快照，之后的变化见本节末尾的 C（v1.1）与 D（v1.2）：现在是 6 款产品、693 条规则、21 棵追问树、19 套 204 项前端测试；已打包的 `.exe` 仍是 v0.1.0，不含 v1.1、v1.2。
+> 本节是 12 月 14 日交接时的快照，之后的变化见本节末尾的 C（v1.1）与 D（v1.2）：现在是 v1.3（`feat/v1.3` 分支，见 [CHANGE_LOG.md](./CHANGE_LOG.md)）：6 款产品、891 条规则、21 棵追问树、28 套 293 项前端测试；已打包的 `.exe` 仍是 v0.1.0，不含 v1.1、v1.2。
 
 截至 **2026-12-14**，本项目的主干开发、视觉体系重做、真 API Key 实机联调、Windows 安装包打包与课程核心文档初版已全部完成并收敛至单分支 `main`（整体进度约 **95%**）：
 
@@ -126,6 +126,9 @@ python scripts/build_fonts.py
 | :--- | :--- |
 | 顶栏双端切换、全局状态、模型入口 | [src/App.tsx](../src/App.tsx) |
 | 客户端三幕流程（选品 → 问询/上传 → 确认卡 → 结论 → 咨询单） | [src/components/ClientWorkspace.tsx](../src/components/ClientWorkspace.tsx)、`src/components/client/`、[FactsConfirmationCard.tsx](../src/components/FactsConfirmationCard.tsx)、[DecisionResultPanel.tsx](../src/components/DecisionResultPanel.tsx)、[ConsultationExportModal.tsx](../src/components/ConsultationExportModal.tsx) |
+| “我的”页面、助手说话风格、使用前同意 | `src/components/me/`、[persona.ts](../src/core/persona.ts)、[consent.ts](../src/core/consent.ts)、[serviceTexts.ts](../src/core/serviceTexts.ts) |
+| 补资料往来、以后怎样会更好、复查提醒、家人档案 | [caseExchange.ts](../src/core/caseExchange.ts)、[improvement.ts](../src/core/improvement.ts)、[reminders.ts](../src/core/reminders.ts)、[family.ts](../src/core/family.ts) |
+| 改规则先看影响、办理情况看板 | [ruleImpact.ts](../src/core/ruleImpact.ts)、[operations.ts](../src/core/operations.ts) |
 | 核保后台四栏（概览 / 规则库 / 产品 / 人工复核与 17+4 报告） | `src/components/admin/`（[AdminWorkspace.tsx](../src/components/admin/AdminWorkspace.tsx)、[RuleLibraryView.tsx](../src/components/admin/RuleLibraryView.tsx)、[RuleEditorModal.tsx](../src/components/admin/RuleEditorModal.tsx)、[CaseReviewView.tsx](../src/components/admin/CaseReviewView.tsx)、[UnderwritingReportModal.tsx](../src/components/admin/UnderwritingReportModal.tsx)） |
 | 模型接入抽屉、纸面浮层、色盲检查图点阵引擎 | [ProviderSwitchDrawer.tsx](../src/components/ProviderSwitchDrawer.tsx)、`src/components/ui/`、`src/components/plate/`、[src/index.css](../src/index.css) |
 | 确定性规则引擎、DSL、条款汇总、17+4 契约 | [engine.ts](../src/core/engine.ts)、[dsl.ts](../src/core/dsl.ts)、[policyTerms.ts](../src/core/policyTerms.ts)、[reportContract.ts](../src/core/reportContract.ts) |
@@ -156,7 +159,7 @@ python scripts/build_fonts.py
 | 3 | **人工改判条款联动校验** | 仅「人工调整」可偏离系统结论并同步修改加费/除外/延期，不适用项清为 `-`；改选「已确认/退回待复核」自动恢复系统原判；系统原判始终显示在报告签注中。 |
 | 4 | **未收录病名一律转人工** | 规则库以外的病名按原话登记并转人工，结论页与 17+4 报告明确标注「转人工（规则库未收录）」，绝不误写成标准体。 |
 | 5 | **32 种部位恶性肿瘤归类拒保** | 除甲癌与单列癌种外，肺癌/胃癌/肝癌/淋巴瘤等归入「除甲癌外的恶性肿瘤」拒保；原位癌与癌前病变转人工；后台新建具体癌种规则时以具体病名为准；本地与远端合并自动去重。 |
-| 6 | **右束支传导阻滞独立转人工** | 将「右束支 / 不完全性右束支 / 完全性右束支传导阻滞」拆出原名走转人工，不再连坐原表「束支传导阻滞（多束支）」拒保。 |
+| 6 | **右束支传导阻滞独立转人工** | 将「右束支 / 不完全性右束支 / 完全性右束支传导阻滞」拆出原名走转人工，不再连坐原表「束支传导阻滞（多束支）」拒保。（v1.3 起改为单独的规则，使用者已确认采用，见 [CHANGE_LOG.md](./CHANGE_LOG.md)） |
 | 7 | **孕产与 BMI 覆盖不误报未收录** | 命中 `是否怀孕` / `孕期并发症` 规则时视为已覆盖「妊娠」；已有 `BMI` 数值时「肥胖/超重/体重指数增高」交由 BMI 规则评估，不重复报为未收录临床异常。 |
 | 8 | **同病种具体规则优先于笼统规则**（2026-12-14 新增） | 同一疾病既命中带细分指标的具体规则（如 `UW-CC-003` TI-RADS 3 级 ≤10mm 除外），又命中仅凭病名的笼统规则（如 `UW-CC-278` 患有甲状腺结节即拒保）时，以具体规则为准，笼统规则不参与结论聚合，但作为「已取代同病种笼统规则」留痕在结论页、复核页与 17+4 报告的命中要素中。未命中任何具体规则时笼统规则照常兜底；不同疾病之间仍取最严结论。实现见 `engine.ts` 的 `supersedeGenericRules`。 |
 | 9 | **同病种加费只取最高**（2026-12-14 新增） | 同一疾病命中多条加费规则（如 160/100 同时命中按数值的 `UW-CC-002` 与按分级的 `UW-PX-004`）时只保留比例最高的一条，其余作为“同病种重复加费”留痕；不同疾病之间的加费照常累加。 |

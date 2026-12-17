@@ -7,7 +7,7 @@ export interface FactChange {
   value: string;
 }
 
-function toMap(raw: CustomerFacts): Map<string, string> {
+export function factsToMap(raw: CustomerFacts): Map<string, string> {
   const facts = normalizeCustomerFacts(raw);
   const map = new Map<string, string>();
   if (facts.diseases.length > 0) map.set('疾病', facts.diseases.join('、'));
@@ -23,9 +23,9 @@ function toMap(raw: CustomerFacts): Map<string, string> {
 
 /** 一轮回答前后，核保要素新增或更正了什么 */
 export function diffFacts(before: CustomerFacts, after: CustomerFacts): FactChange[] {
-  const prev = toMap(before);
+  const prev = factsToMap(before);
   const changes: FactChange[] = [];
-  for (const [label, value] of toMap(after)) {
+  for (const [label, value] of factsToMap(after)) {
     if (prev.get(label) !== value) changes.push({ label, value });
   }
   return changes;
@@ -76,7 +76,7 @@ export function buildQaSummary(
   finalFacts: CustomerFacts,
   decision: Pick<UnderwritingDecision, 'matchedRules'>
 ): QaSummaryItem[] {
-  const finalMap = toMap(finalFacts);
+  const finalMap = factsToMap(finalFacts);
   const hitFields = new Set(decision.matchedRules.flatMap((r) => r.hitFacts.map((h) => h.split('=')[0])));
   const matters = (label: string) =>
     !PROFILE_LABELS.has(label) || hitFields.has(label) || (hitFields.has('BMI') && (label === '身高' || label === '体重'));

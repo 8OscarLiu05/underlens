@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { computeAdminOverviewStats } from '@/core/adminHelpers';
+import { ANSWERED, ASKING, computeAdminOverviewStats } from '@/core/adminHelpers';
+import { awaitingReview, openExchange } from '@/core/caseExchange';
+import type { CaseFeedback } from '@/core/feedback';
 import type {
   DiseaseTreeRecord,
   ProductRecord,
@@ -7,6 +9,7 @@ import type {
   UnderwritingCaseRecord,
 } from '@/core/types';
 import { ConclusionBadge } from '../ConclusionBadge';
+import { OperationsBoard } from './OperationsBoard';
 import { RuleIris } from './RuleIris';
 import type { RuleLibrarySeed } from './RuleLibraryView';
 
@@ -15,6 +18,7 @@ interface AdminOverviewProps {
   products: ProductRecord[];
   diseaseTrees: DiseaseTreeRecord[];
   cases: UnderwritingCaseRecord[];
+  feedback: Record<string, CaseFeedback>;
   onNavigateTab: (tab: 'overview' | 'rules' | 'products' | 'cases') => void;
   onOpenRules: (seed: RuleLibrarySeed) => void;
   onInspectCase: (caseNo: string) => void;
@@ -27,12 +31,18 @@ export function AdminOverview({
   products,
   diseaseTrees,
   cases,
+  feedback,
   onNavigateTab,
   onOpenRules,
   onInspectCase,
 }: AdminOverviewProps) {
   const stats = computeAdminOverviewStats(rules, products, cases);
-  const pendingQueue = cases.filter((c) => c.reviewStatus === '待复核').slice(0, 6);
+  // 客户刚补了资料的排最前，还在等客户的排最后
+  const turn = (c: UnderwritingCaseRecord) => (awaitingReview(c) ? 0 : openExchange(c) ? 2 : 1);
+  const pendingQueue = cases
+    .filter((c) => c.reviewStatus === '待复核')
+    .sort((a, b) => turn(a) - turn(b))
+    .slice(0, 6);
   const [highlight, setHighlight] = useState<Highlight>(null);
 
   const focus = useMemo(
@@ -42,7 +52,7 @@ export function AdminOverview({
 
   return (
     <div className="rise">
-      <section className="grid grid-cols-[minmax(calc(280*var(--u)),1fr)_minmax(0,min(47vw,66vh))] items-center gap-x-[4vw]">
+      <section className="overview-hero grid grid-cols-[minmax(calc(280*var(--u)),1fr)_minmax(0,min(47vw,66vh))] items-center gap-x-[4vw]">
         <div className="max-w-[calc(600*var(--u))]">
           <h1 className="t-display text-[min(13vh,8.4vw)] !leading-none !tracking-[-0.045em]">
             {stats.enabledRules}
@@ -144,6 +154,9 @@ export function AdminOverview({
                           {c.customerPhoneMasked}
                         </span>
                       )}
+                      {turn(c) !== 1 && (
+                        <span className="block text-note text-[var(--ink-2)]">{turn(c) === 0 ? ANSWERED : ASKING}</span>
+                      )}
                     </td>
                     <td>{c.productName}</td>
                     <td>
@@ -166,6 +179,13 @@ export function AdminOverview({
           看全部台账
         </button>
       </section>
+
+      <OperationsBoard
+        cases={cases}
+        feedback={feedback}
+        onInspectCase={onInspectCase}
+        onOpenRule={(ruleCode) => onOpenRules({ query: ruleCode })}
+      />
     </div>
   );
 }

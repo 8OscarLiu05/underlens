@@ -1,10 +1,23 @@
-import { useEffect, useRef, useState, type UIEvent } from 'react';
-import { ArrowUpRight, Volume2 } from 'lucide-react';
+import { useRef, useState, type UIEvent } from 'react';
+import { Volume2 } from 'lucide-react';
+import { openExchange } from '@/core/caseExchange';
 import { customerRuleDescription, customerRuleTitle, explainDecisionForCustomer } from '@/core/customerExplain';
-import { isSpeechSynthesisSupported, speak, stopSpeaking } from '@/services/voice';
-import type { UnderwritingCaseRecord, UnderwritingDecision } from '@/core/types';
+import { SPEAK_FAILED_TEXT } from '@/services/voice';
+import type { CaseFeedback } from '@/core/feedback';
+import { formatTermsLine } from '@/core/policyTerms';
+import type { FamilyMember } from '@/core/family';
+import type { Improvement } from '@/core/improvement';
+import type { Reminder } from '@/core/reminders';
+import type { CustomerFacts, ProductRecord, UnderwritingCaseRecord, UnderwritingDecision } from '@/core/types';
 import { ConclusionBadge } from './ConclusionBadge';
+import { FamilySaver } from './client/FamilySaver';
+import { FeedbackForm } from './client/FeedbackForm';
+import { Improvements } from './client/Improvements';
+import { ReminderForm } from './client/ReminderForm';
+import { SimilarCases, type SimilarData } from './client/SimilarCases';
 import { ReferenceList } from './knowledge/ReferenceList';
+import { LinkOut } from './ui/LinkOut';
+import { useReadAloud } from './ui/useReadAloud';
 
 interface DecisionResultPanelProps {
   productName: string;
@@ -14,6 +27,20 @@ interface DecisionResultPanelProps {
   onBackToEdit: () => void;
   onRestart: () => void;
   onJumpToAdminCases?: () => void;
+  similar: SimilarData;
+  productType: string;
+  /** 带着现在的信息换一款产品重新算 */
+  onTryProduct: (product: ProductRecord) => void;
+  feedback?: CaseFeedback;
+  onSaveFeedback?: (feedback: CaseFeedback) => Promise<void>;
+  /** 以后怎样会更好；已经是标准体时为 null，不显示这一章 */
+  improvements: Improvement[] | null;
+  reminder?: Reminder;
+  onSaveReminder: (reminder: Reminder) => Promise<void>;
+  onRemoveReminder: (id: string) => Promise<void>;
+  facts: CustomerFacts;
+  family: FamilyMember[];
+  onSaveMember: (relation: string, facts: CustomerFacts) => Promise<void>;
 }
 
 /** 大字标题两字或三字一行，读起来像盖章 */
@@ -31,6 +58,18 @@ export function DecisionResultPanel({
   onBackToEdit,
   onRestart,
   onJumpToAdminCases,
+  similar,
+  productType,
+  onTryProduct,
+  feedback,
+  onSaveFeedback,
+  improvements,
+  reminder,
+  onSaveReminder,
+  onRemoveReminder,
+  facts,
+  family,
+  onSaveMember,
 }: DecisionResultPanelProps) {
   const detailRef = useRef<HTMLDivElement | null>(null);
   const [activeChapter, setActiveChapter] = useState<string | null>(null);
@@ -42,29 +81,21 @@ export function DecisionResultPanel({
     decision.matchedRules[0];
 
   const explain = explainDecisionForCustomer(decision);
-  const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => stopSpeaking(), []);
-  const toggleSpeak = () => {
-    if (speaking) {
-      stopSpeaking();
-      setSpeaking(false);
-      return;
-    }
-    setSpeaking(true);
-    const review =
-      explain.needsReview && explain.reviewReasons.length > 0
-        ? `还需要核保员确认：${explain.reviewReasons.join('；')}。`
-        : '';
-    speak(`${productName}的参考结论：${decision.finalConclusion}。${explain.meaning}${review}下一步：${explain.nextStep}`, () =>
-      setSpeaking(false)
-    );
-  };
+  const review =
+    explain.needsReview && explain.reviewReasons.length > 0
+      ? `还需要核保员确认：${explain.reviewReasons.join('；')}。`
+      : '';
+  const voice = useReadAloud(
+    `${productName}的参考结论：${decision.finalConclusion}。${explain.meaning}${review}下一步：${explain.nextStep}`
+  );
   const hasRate = decision.extraRateTotal !== null || decision.extraRateInfo !== '-';
   const hasExclusion = decision.exclusionPartsText !== '-' && decision.exclusionPartsText.trim() !== '';
   const hasDefer = decision.deferMonthsInfo !== '-' && decision.deferMonthsInfo.trim() !== '';
 
   const chapters = [
     { id: 'basis', label: '为什么是这个结论', shown: true },
+    { id: 'improve', label: '以后怎样会更好', shown: improvements !== null },
+    { id: 'similar', label: '类似情况对比', shown: true },
     { id: 'science', label: `${decision.popCards.length} 篇科普`, shown: decision.popCards.length > 0 },
     {
       id: 'docs',
@@ -175,6 +206,24 @@ export function DecisionResultPanel({
             {explain.reviewReasons.join('；')}。
           </p>
         )}
+        {savedCase && openExchange(savedCase) && (
+          <p className="verdict-reason rise" role="status">
+            <strong className="font-semibold">核保员请您补资料：</strong>
+            {openExchange(savedCase)!.items.join('；')}。到“我的 → 补资料”里填。
+          </p>
+        )}
+        {savedCase && savedCase.reviewStatus === '待复核' && (savedCase.audit?.revisions?.length ?? 0) > 0 && (
+          <p className="verdict-reason rise" role="status">
+            <strong className="font-semibold">资料更新过：</strong>
+            重新核保后是{[savedCase.autoConclusion, formatTermsLine(savedCase)].filter(Boolean).join('，')}，等核保员复核。
+          </p>
+        )}
+        {savedCase && savedCase.reviewStatus !== '待复核' && (
+          <p className="verdict-reason rise" role="status">
+            <strong className="font-semibold">核保员已复核：</strong>
+            {[savedCase.finalConclusion, formatTermsLine(savedCase)].filter(Boolean).join('，')}。
+          </p>
+        )}
         <p className="verdict-next rise">
           <strong className="font-semibold">下一步：</strong>
           {explain.nextStep}
@@ -184,24 +233,32 @@ export function DecisionResultPanel({
           <button type="button" onClick={onOpenExport} className="btn btn-solid">
             导出咨询单
           </button>
+          <button type="button" onClick={() => openChapter('similar')} className="btn">
+            看类似情况
+          </button>
           <button type="button" onClick={onBackToEdit} className="btn">
             修订要素
           </button>
           <button type="button" onClick={onRestart} className="link">
-            再算一款
+            换款产品再算
           </button>
-          {isSpeechSynthesisSupported() && (
+          {voice.supported && (
             <button
               type="button"
-              onClick={toggleSpeak}
-              aria-pressed={speaking}
+              onClick={voice.toggle}
+              aria-pressed={voice.speaking}
               className="link inline-flex items-center gap-1"
             >
               <Volume2 className="size-4" strokeWidth={1.8} />
-              {speaking ? '停止朗读' : '读给我听'}
+              {voice.speaking ? '停止朗读' : '读给我听'}
             </button>
           )}
         </div>
+        {voice.failed && (
+          <p role="alert" className="note mt-3 text-note">
+            {SPEAK_FAILED_TEXT}
+          </p>
+        )}
       </section>
 
       {/* 往下翻：为什么、是什么、带什么 */}
@@ -288,6 +345,48 @@ export function DecisionResultPanel({
           </div>
         </section>
 
+        {improvements && (
+          <section data-chapter="improve" className="chapter">
+            <div>
+              <h2 className="t-title">以后怎样会更好</h2>
+              <p className="mt-4 max-w-[16em] text-[var(--ink-2)]">
+                哪一项真的变了，结论会跟着变。每一行都由规则引擎重新算过。
+              </p>
+            </div>
+            <div>
+              <Improvements rows={improvements} productType={productType} />
+              <p className="mt-4 max-w-[42em] text-note text-[var(--ink-2)]">
+                要等身体指标真的变了，拿到新的检查结果再来算。现在就把数字改好看，属于没有如实告知，以后可能赔不了。怎么调理，请听医生的。
+              </p>
+              {savedCase && (
+                <div className="mt-8">
+                  <h3 className="t-section mb-3">到时提醒我再算</h3>
+                  <ReminderForm
+                    key={savedCase.caseNo}
+                    record={savedCase}
+                    current={reminder}
+                    onSave={onSaveReminder}
+                    onRemove={onRemoveReminder}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        <section data-chapter="similar" className="chapter">
+          <div>
+            <h2 className="t-title">类似情况对比</h2>
+            <p className="mt-4 max-w-[16em] text-[var(--ink-2)]">
+              用您填的信息，把其他产品和规则里的其他档位也算了一遍，方便比较。
+            </p>
+            <div className="mt-5 max-w-[22em]">
+              <FamilySaver key={savedCase?.caseNo} facts={facts} family={family} onSave={onSaveMember} />
+            </div>
+          </div>
+          <SimilarCases {...similar} productType={productType} onTryProduct={onTryProduct} />
+        </section>
+
         {decision.popCards.length > 0 && (
           <section data-chapter="science" className="chapter">
             <div>
@@ -318,15 +417,7 @@ export function DecisionResultPanel({
                     <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note text-[var(--ink-2)]">
                       <span>参考来源：{card.authoritySource}</span>
                       {card.authorityUrl && (
-                        <a
-                          href={card.authorityUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="link inline-flex items-center gap-0.5 text-ink"
-                        >
-                          查看出处
-                          <ArrowUpRight className="size-4" strokeWidth={1.8} />
-                        </a>
+                        <LinkOut href={card.authorityUrl}>查看出处</LinkOut>
                       )}
                       <span>数据更新：{card.updatedAt}</span>
                     </p>
@@ -363,6 +454,16 @@ export function DecisionResultPanel({
                 </div>
               ))}
             </div>
+          </section>
+        )}
+
+        {onSaveFeedback && (
+          <section data-chapter="feedback" className="chapter">
+            <div>
+              <h2 className="t-title">说明白了吗</h2>
+              <p className="mt-4 max-w-[16em] text-[var(--ink-2)]">您的评价会和这次记录放在一起，核保员看得到。</p>
+            </div>
+            <FeedbackForm key={savedCase?.caseNo} value={feedback} onSave={onSaveFeedback} />
           </section>
         )}
 

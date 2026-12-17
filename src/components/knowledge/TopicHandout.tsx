@@ -3,9 +3,9 @@ import { KNOWLEDGE_DISCLAIMER, topicToShareText, type KnowledgeTopic } from '@/c
 import type { SalesCardConfig } from '@/core/types';
 import { getKnowledgePalette } from '../plate/palettes';
 import { Plate } from '../plate/Plate';
+import { PaperActions } from '../ui/PaperActions';
 import { PaperDesk } from '../ui/PaperDesk';
 import { MeasureText } from './TopicText';
-import { useCopyText } from './useCopyText';
 
 interface TopicHandoutProps {
   topic: KnowledgeTopic;
@@ -19,7 +19,6 @@ export function TopicHandout({ topic, salesCard, closeText, onClose }: TopicHand
   const palette = getKnowledgePalette(topic.system.key);
   const [includeDocs, setIncludeDocs] = useState(true);
   const [includeCard, setIncludeCard] = useState(true);
-  const { copy, label } = useCopyText();
 
   const shareText = [
     topicToShareText(topic, { includeDocs }),
@@ -56,12 +55,7 @@ export function TopicHandout({ topic, salesCard, closeText, onClose }: TopicHand
             ))}
           </div>
           <div className="mt-4 flex shrink-0 flex-col items-start gap-2.5 border-t border-[var(--line)] pt-5">
-            <button type="button" onClick={() => window.print()} className="btn btn-solid">
-              打印或存为 PDF
-            </button>
-            <button type="button" onClick={() => copy(shareText)} className="btn" aria-live="polite">
-              {label('复制文字版')}
-            </button>
+            <PaperActions printLabel="打印或存为 PDF" text={shareText} />
           </div>
         </>
       }

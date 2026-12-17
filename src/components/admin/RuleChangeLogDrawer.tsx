@@ -34,6 +34,7 @@ export function RuleChangeLogDrawer({ entries, onClose }: RuleChangeLogDrawerPro
                   </span>
                 </div>
                 <p className="mt-1">{entry.summary}</p>
+                {entry.impact && <p className="text-note text-[var(--ink-2)]">{entry.impact}</p>}
                 {entry.changes && entry.changes.length > 0 && (
                   <table className="mt-2 w-full text-note">
                     <thead className="text-left text-[var(--ink-2)]">

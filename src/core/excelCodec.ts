@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { formatClauseToDsl, formatGroupsToDsl, parseConditionExpr } from './dsl';
+import { formatLocalDateTime } from './localTime';
 import type { RuleRecord } from './types';
 
 export const EXCEL_TEMPLATE_HEADERS = [
@@ -109,7 +110,7 @@ export function parseRulesFromExcelBuffer(
     };
   }
 
-  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const now = formatLocalDateTime();
   const rules: RuleRecord[] = [];
   const errors: Array<{ rowNumber: number; message: string }> = [];
   let skippedHintRows = 0;

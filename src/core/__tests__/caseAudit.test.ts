@@ -4,7 +4,7 @@ import { customerRuleDescription } from '../customerExplain';
 import { evaluateUnderwriting } from '../engine';
 import { PROJECT_EXTRA_RULES } from '../projectSeed';
 import { buildUnderwritingCaseRecord } from '../reportContract';
-import { buildReportSections, renderReportHtml } from '../reportDocument';
+import { buildReportSections, hasAuditSupplements, renderReportHtml } from '../reportDocument';
 import { getSeedRules, SEED_PRODUCTS } from '../seedData';
 import { createInitialFacts, mergeCustomerFacts } from '../stateMachine';
 import type { CustomerFacts, MessageRecord, UnderwritingCaseRecord } from '../types';
@@ -141,6 +141,23 @@ describe('核保审核报告', () => {
     const back = unpackAudit(packed);
     expect(back.audit).toEqual(JSON.parse(JSON.stringify(record.audit)));
     expect(Object.keys(back.facts)).not.toContain('__audit');
+  });
+
+  it('取消勾选审核补充时，预览与导出 HTML 严格只保留原 17+4 模板（可选含复核签注）', () => {
+    const { facts, messages } = talk([{ ask: '您好', say: '有高血压', got: { ...BASE, diseases: ['高血压'] } }]);
+    const record = makeRecord(facts, messages);
+    expect(hasAuditSupplements(record)).toBe(true);
+    expect(buildReportSections(record, { includeSignoff: false, includeAudit: false }).map((s) => s.title)).toEqual([
+      '核保详情',
+      '核保规则详情',
+    ]);
+    const html = renderReportHtml(record, { includeSignoff: false, includeAudit: false });
+    expect(html).toContain('<h2>核保详情</h2>');
+    expect(html).toContain('<h2>核保规则详情</h2>');
+    expect(html).not.toContain('<h2>风险点标注</h2>');
+    expect(html).not.toContain('<h2>问答摘要</h2>');
+    const { audit: _drop, ...legacy } = record;
+    expect(hasAuditSupplements({ ...legacy, transferToHuman: false })).toBe(false);
   });
 
   it('给客户看的规则说明不带内部口径说明', () => {

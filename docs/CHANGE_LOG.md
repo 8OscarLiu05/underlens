@@ -371,7 +371,7 @@
 - **改动**：
   - [src-tauri/tauri.conf.json](../src-tauri/tauri.conf.json) 与 [src-tauri/capabilities/default.json](../src-tauri/capabilities/default.json)：启用无边框带阴影窗口（`decorations: false`、`shadow: true`），补齐 `core:window:allow-minimize / maximize / unmaximize / toggle-maximize / close / start-dragging` 最小窗口控制权限。
   - 新增 [src/components/ui/WindowControls.tsx](../src/components/ui/WindowControls.tsx) 并接入 [src/App.tsx](../src/App.tsx) 与 [src/index.css](../src/index.css)：将窗口拖拽区（`data-tauri-drag-region`，支持按住拖动、Windows 贴边分屏与双击最大化）与最小化 / 最大化还原 / 关闭三个圆形细线控制按钮无感融入既有顶栏（不增加额外高度；客户端采用半透明纸雾圆胶囊与右下角呼应、核保后台采用 1px 淡竖线与模型入口分隔，关闭按钮悬停呈现专属告警红）；纯浏览器开发模式下自动隐藏。
-- **验证证据**：`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；Chrome 实测客户端与核保后台 1380×880 / 1024×700 双分辨率排版与零重叠校验通过；重新执行 `npm run tauri:build` 产出新版 Windows 安装包待实机验收。
+- **验证证据**：`npm run typecheck`、`npm test`（70/70）、`npm run build`、`cargo check`、`cargo test --lib`（5/5）全部通过；Chrome 实测客户端与核保后台 1380×880 / 1024×700 双分辨率排版与零重叠校验通过；重新执行 `npm run tauri:build` 产出新版 Windows 安装包，并已由用户实机验收通过。
 
 ---
 
@@ -474,3 +474,15 @@
 - **验证证据**：`npm run typecheck`、`npm test`（204/204）、`npm run build` 通过；用 Edge 无界面模式逐篇打开 55 种内容，1024×700、1380×880、1920×1080 等窗口与大字模式下没有文字溢出，控制台无报错；55 份讲解单导出 PDF 均为一页。
 - **联网通道**：用假密钥实测，源码版与解压后的队友包都自动切到联网模式，请求到达阿里云百炼后因密钥无效被拒（401），并自动回退本地抽取；构建产物里搜不到密钥。
 - **未验证**：真实密钥下的效果（本机没有密钥）、朗读声音、真实打印机、桌面版（没有 Rust）。
+
+---
+
+## [2026-12-16] PR #1 评审收尾、桌面端老库升级与 17+4 报告开关
+
+- **背景**：对队友提交的 v1.2 PR #1 进行完整代码审查、补跑 Rust 编译与单测，并逐项落实评审拍板结论（无边框桌面顶栏实机验收通过、放行 `MIST` / `REED` 扩展色板、保留防癌险与 16 条扩展规则及评测日志目录）。
+- **改动**：
+  1. **核保报告审核补充可选开关**：[reportDocument.ts](../src/core/reportDocument.ts) 新增 `includeAudit`（默认 `true`）与 `hasAuditSupplements`，[UnderwritingReportModal.tsx](../src/components/admin/UnderwritingReportModal.tsx) 预览左侧新增「附上审核补充（风险点 / 缺失项 / 问答摘要）」复选框，取消勾选后 PDF 打印与 HTML 归档均严格回归原始 17+4 单页模板（仍可独立控制人工复核签注）。
+  2. **修复重置规则库导致防癌险规则真空**：[App.tsx](../src/App.tsx) 的 `handleResetRulesSeed` 在恢复 677 条课程清洗规则后，同步恢复 16 条项目组扩展规则（共 693 条）；同步更新 [RuleLibraryView.tsx](../src/components/admin/RuleLibraryView.tsx) 提示文案与 [projectSeed.ts](../src/core/projectSeed.ts) 说明。
+  3. **桌面端老库追问树自动同步**：[src-tauri/src/db.rs](../src-tauri/src/db.rs) 将 `seed_diseases_if_empty` 与 `seed_extra_diseases` 合并为幂等 UPSERT `sync_seed_diseases`，确保旧版桌面端 SQLite 升级启动时，既补齐 8 棵新追问树，也自动将 13 棵课程追问树的权威出处名称刷新为最新核对版本。
+  4. **文档口径同步**：刷新上文无边框安装包实机验收状态，并在 [PLAN.md](./PLAN.md) 同步扩展色板口径与 Rust 门禁状态。
+- **验证证据**：新增前端报告开关测试（[caseAudit.test.ts](../src/core/__tests__/caseAudit.test.ts)）与 Rust 老库追问树升级单测（[db.rs](../src-tauri/src/db.rs)）；`npm run typecheck`、`npm test`（205/205）、`npm run build`、`cargo check`、`cargo test --lib`（6/6）全部通过。

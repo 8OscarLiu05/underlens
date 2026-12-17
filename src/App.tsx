@@ -13,7 +13,7 @@ import type {
   SalesCardConfig,
   UnderwritingCaseRecord,
 } from '@/core/types';
-import { planProjectSeed } from '@/core/projectSeed';
+import { planProjectSeed, PROJECT_EXTRA_RULES } from '@/core/projectSeed';
 import {
   appendRuleChanges,
   buildRuleChange,
@@ -241,9 +241,18 @@ export default function App() {
 
   const handleResetRulesSeed = async () => {
     const before = data?.rules ?? [];
-    const restored = await repository.resetRulesToSeed();
+    const restoredBase = await repository.resetRulesToSeed();
+    // 同步恢复项目组扩展规则（含防癌险规则），避免重置后「康宁防癌保」规则真空
+    const restoredExtra: RuleRecord[] = [];
+    for (const rule of PROJECT_EXTRA_RULES) {
+      restoredExtra.push(await repository.upsertRule(rule));
+    }
+    const restored = [...restoredBase, ...restoredExtra];
     await recordRuleChanges([
-      buildRuleChange({ action: 'reset', summary: `重置为初始规则库：${summarizeBulkChange(before, restored)}` }),
+      buildRuleChange({
+        action: 'reset',
+        summary: `重置为初始规则库（${restoredBase.length} 条清洗规则 + ${restoredExtra.length} 条扩展规则）：${summarizeBulkChange(before, restored)}`,
+      }),
     ]);
     setData((prev) => (prev ? { ...prev, rules: restored } : prev));
   };

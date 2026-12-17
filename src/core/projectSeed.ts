@@ -5,9 +5,9 @@ import type { AppSettingsMap, ProductRecord, RuleRecord } from './types';
 
 /**
  * 项目组补充的规则与产品（data/rules_extra.json）。
- * 不并进老师的初始规则库：每个版本启动时处理一次（记在设置 project_seed_version）：
+ * 不并进老师的初始清洗底盘：每个版本启动时处理一次（记在设置 project_seed_version）：
  * 第一次启动补入全部条目；升级时不再补条目，只把内容仍与旧版完全一致的规则更新到新版。
- * 核保师删除或修改过的规则都不会被覆盖；「重置为初始规则库」也只恢复老师的 677 条。
+ * 核保师删除或修改过的规则都不会被覆盖；后台点击「恢复初始规则库」时会一并恢复 677 条清洗规则与 16 条扩展规则，避免防癌险规则真空。
  */
 interface RawExtraRule {
   rule_code: string;

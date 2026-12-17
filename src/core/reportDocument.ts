@@ -34,11 +34,30 @@ function noRuleRow(record: UnderwritingCaseRecord): string[] {
   return ['-', '转人工（没有可直接适用的规则）', `${reasons.join('；')}。`, '-'];
 }
 
+export interface ReportRenderOptions {
+  includeSignoff: boolean;
+  /** 是否附上审核补充三节（风险点标注 / 缺失信息与转人工原因 / 问答摘要），默认 true */
+  includeAudit?: boolean;
+}
+
+/** 案件是否包含可展示的审核补充内容（用于决定是否显示勾选开关） */
+export function hasAuditSupplements(record: UnderwritingCaseRecord): boolean {
+  const audit = record.audit;
+  if (!audit) return false;
+  return (
+    audit.riskPoints.length > 0 ||
+    audit.missingItems.length > 0 ||
+    audit.transferItems.length > 0 ||
+    audit.qaSummary.length > 0 ||
+    record.transferToHuman
+  );
+}
+
 export function buildReportSections(
   record: UnderwritingCaseRecord,
-  options: { includeSignoff: boolean }
+  options: ReportRenderOptions
 ): ReportSection[] {
-  const audit = record.audit;
+  const audit = options.includeAudit === false ? undefined : record.audit;
   const sections: ReportSection[] = [
     {
       kind: 'grid',
@@ -153,7 +172,7 @@ function escapeHtml(raw: string): string {
 const cell = (text: string) => escapeHtml(text).replace(/\n/g, '<br>');
 
 /** 可独立打开、打印为 A4 的 HTML 归档 */
-export function renderReportHtml(record: UnderwritingCaseRecord, options: { includeSignoff: boolean }): string {
+export function renderReportHtml(record: UnderwritingCaseRecord, options: ReportRenderOptions): string {
   const body = buildReportSections(record, options)
     .map((s) => {
       const table =

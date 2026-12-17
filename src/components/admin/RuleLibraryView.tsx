@@ -334,7 +334,7 @@ export function RuleLibraryView({
                       setPendingConfirm({ kind: 'reset' });
                     }}
                   >
-                    恢复为 677 条初始规则
+                    恢复为初始规则库（693 条）
                   </button>
                 </div>
               </div>
@@ -632,7 +632,7 @@ export function RuleLibraryView({
         title={pendingConfirm?.kind === 'reset' ? '恢复初始规则库' : '删除核保规则'}
         description={
           pendingConfirm?.kind === 'reset'
-            ? '确认把规则库恢复为 677 条初始规则吗？所有手工修改、新增和导入的规则都会被清除。'
+            ? '确认把规则库恢复为初始状态（677 条清洗规则 + 16 条项目组扩展规则，共 693 条）吗？所有手工修改、新增和导入的规则都会被清除。'
             : pendingConfirm?.kind === 'delete'
               ? `确认删除规则 ${pendingConfirm.rule.ruleCode}（${pendingConfirm.rule.ruleName}）吗？删除后会立即影响前台试算。`
               : ''
@@ -645,7 +645,7 @@ export function RuleLibraryView({
           setPendingConfirm(null);
           if (action.kind === 'reset') {
             await onResetSeed();
-            setFeedback({ ok: true, text: '已恢复为 677 条初始规则。' });
+            setFeedback({ ok: true, text: '已恢复为初始规则库（677 条清洗规则 + 16 条扩展规则）。' });
           } else {
             await onDeleteRule(action.rule.ruleCode);
             setFeedback({

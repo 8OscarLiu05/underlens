@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { buildReportSections, keepsTogether, renderReportHtml, type ReportSection } from '@/core/reportDocument';
+import {
+  buildReportSections,
+  hasAuditSupplements,
+  keepsTogether,
+  renderReportHtml,
+  type ReportSection,
+} from '@/core/reportDocument';
 import type { UnderwritingCaseRecord } from '@/core/types';
 import { getConclusionPlate } from '../plate/palettes';
 import { PaperDesk } from '../ui/PaperDesk';
@@ -81,11 +87,16 @@ function SectionTable({ section }: { section: ReportSection }) {
 
 export function UnderwritingReportModal({ open, record, onClose }: UnderwritingReportModalProps) {
   const [includeSignoff, setIncludeSignoff] = useState(record.reviewStatus !== '待复核');
+  const [includeAudit, setIncludeAudit] = useState(true);
 
   if (!open) return null;
 
+  const showAuditToggle = hasAuditSupplements(record);
+
   const handleDownloadStandaloneHtml = () => {
-    const blob = new Blob([renderReportHtml(record, { includeSignoff })], { type: 'text/html;charset=utf-8' });
+    const blob = new Blob([renderReportHtml(record, { includeSignoff, includeAudit })], {
+      type: 'text/html;charset=utf-8',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -103,16 +114,31 @@ export function UnderwritingReportModal({ open, record, onClose }: UnderwritingR
       onClose={onClose}
       controls={
         <>
-          {record.reviewStatus !== '待复核' && (
-            <label className="mt-7 flex w-fit items-center gap-3 text-item">
-              <input
-                type="checkbox"
-                className="tick"
-                checked={includeSignoff}
-                onChange={(e) => setIncludeSignoff(e.target.checked)}
-              />
-              附上人工复核签注
-            </label>
+          {(showAuditToggle || record.reviewStatus !== '待复核') && (
+            <div className="mt-7 flex flex-col gap-3">
+              {showAuditToggle && (
+                <label className="flex w-fit items-center gap-3 text-item">
+                  <input
+                    type="checkbox"
+                    className="tick"
+                    checked={includeAudit}
+                    onChange={(e) => setIncludeAudit(e.target.checked)}
+                  />
+                  附上审核补充（风险点 / 缺失项 / 问答摘要）
+                </label>
+              )}
+              {record.reviewStatus !== '待复核' && (
+                <label className="flex w-fit items-center gap-3 text-item">
+                  <input
+                    type="checkbox"
+                    className="tick"
+                    checked={includeSignoff}
+                    onChange={(e) => setIncludeSignoff(e.target.checked)}
+                  />
+                  附上人工复核签注
+                </label>
+              )}
+            </div>
           )}
           <div className="mt-8 flex flex-col items-start gap-3">
             <button type="button" onClick={() => window.print()} className="btn btn-solid">
@@ -125,13 +151,13 @@ export function UnderwritingReportModal({ open, record, onClose }: UnderwritingR
         </>
       }
     >
-      {/* 前两节 1:1 对齐官方模板的 17 个主表字段与 4 列规则详情，其后为审核补充内容 */}
+      {/* 前两节 1:1 对齐官方模板的 17 个主表字段与 4 列规则详情，其后为可选审核补充内容 */}
       <article
         className="print-report-sheet report-sheet paper !bg-white mx-auto min-w-[660px] max-w-[794px] min-h-[1000px] px-10 py-10 text-[#111827] text-[13px] leading-relaxed"
         style={{ fontFamily: REPORT_FONT, fontVariantNumeric: 'normal' }}
       >
         <h1 className="text-center text-[22px] font-bold tracking-wide mb-7">核保结论报告</h1>
-        {buildReportSections(record, { includeSignoff }).map((section) => (
+        {buildReportSections(record, { includeSignoff, includeAudit }).map((section) => (
           <SectionTable key={section.title} section={section} />
         ))}
       </article>

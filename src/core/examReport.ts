@@ -60,6 +60,18 @@ export function extractExamMeasurements(reportText: string): Partial<CustomerFac
   return patch;
 }
 
+/**
+ * 读取报告汇总页用「【1】【2】…」编号列出的阳性结论原文。
+ * 只认从 1 开始连续编号的条目；健康建议段落不用这种编号，不会混进来。
+ */
+export function extractNumberedFindings(reportText: string): string[] {
+  const findings: string[] = [];
+  for (const m of normalizeReportText(reportText).matchAll(/【(\d{1,2})】\s*([^【】\s]{2,40})/g)) {
+    if (Number(m[1]) === findings.length + 1) findings.push(m[2].replace(/[。；;，,]+$/, ''));
+  }
+  return findings;
+}
+
 /** 官方样本必须同时出现的异常结论（与下方五项测量值共同构成内容指纹） */
 const OFFICIAL_SAMPLE_ANOMALIES = ['胰腺回声增强', '轻至中度脂肪肝', 'QRS时限增宽'];
 
@@ -101,8 +113,11 @@ export function buildOfficialExamFacts(): Partial<CustomerFacts> {
   };
 }
 
-/** 本地兜底只能读数值，必须明确告诉用户哪些内容没有识别 */
-export function buildLocalReadNotice(measurements: Partial<CustomerFacts>): string {
+/** 本地兜底能读的内容有限，必须明确告诉用户哪些内容没有识别 */
+export function buildLocalReadNotice(measurements: Partial<CustomerFacts>, findings: string[] = []): string {
+  if (findings.length > 0) {
+    return `本地模式读到汇总页的 ${findings.length} 项异常。请对照报告核对数值，如有遗漏直接发给我。`;
+  }
   return Object.keys(measurements).length > 0
     ? '本地模式只能读取身高、体重、血压等数值，报告中的异常结论尚未识别。请对照报告，把异常项直接发给我。'
     : '这份报告没有读取到可用数据（常见于图片或扫描件）。请把身高、体重、血压和异常项直接发给我，或接入视觉模型后重新上传。';

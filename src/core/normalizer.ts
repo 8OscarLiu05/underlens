@@ -14,7 +14,7 @@ const OCCUPATION_KEYWORDS: Array<{ level: number; keywords: string[] }> = [
     level: 5,
     keywords: [
       '货车司机', '大车司机', '重型卡车', '建筑工人', '泥瓦工', '钢筋工', '电焊', '塔吊',
-      '起重', '机械操作', '炼钢', '化工', '外卖骑手', '快递员', '交警', '海员', '船员',
+      '起重', '机械操作', '炼钢', '化工', '外卖', '快递员', '交警', '海员', '船员',
     ],
   },
   {
@@ -33,7 +33,8 @@ const OCCUPATION_KEYWORDS: Array<{ level: number; keywords: string[] }> = [
   {
     level: 2,
     keywords: [
-      '销售', '业务员', '保险', '房产中介', '市场', '客户经理', '地推', '采购', '摄影', '记者', '导游',
+      '销售', '业务员', '做保险', '保险代理', '保险经纪', '保险公司', '保险顾问', '保险行业', '房产中介', '市场', '客户经理', '地推', '采购', '摄影', '记者', '导游',
+      '个体', '自营', '小生意', '开店', '农民', '务农', '种地',
     ],
   },
   {
@@ -42,6 +43,8 @@ const OCCUPATION_KEYWORDS: Array<{ level: number; keywords: string[] }> = [
       '程序员', '工程师', '软件', '开发', '产品经理', '设计', '财务', '会计', '审计', '行政',
       '文员', '人事', 'HR', '教师', '老师', '教授', '公务员', '律师', '金融', '银行', '学生',
       '精算', '运营', '法务', '白领', '办公室', '内勤', 'IT',
+      // 不在职的人按 1 类：退休、离休、在家照顾家庭
+      '退休', '离休', '家庭主妇', '全职妈妈', '全职太太', '在家带孩子', '待业', '无业', '职员',
     ],
   },
 ];
@@ -121,6 +124,10 @@ export function calculateHypertensionGrade(
   return undefined;
 }
 
+/** 问诊里常说“看过医生”“医生说血压高”“医生没开药”，说的不是自己的职业 */
+const NOT_OWN_OCCUPATION =
+  /(?:看|问|找|见|听|请|遵)(?:了|过)?(?:医生|护士)|(?:医生|护士)(?:也|还|都|就|又)?(?:没有?|不)?(?:给|帮|跟)?我?(?:说|让|建议|开|诊断|给|要求|告诉|叫|认为|嘱咐|检查|看)/g;
+
 /**
  * 根据职业名称估算 1-6 类职业类别
  */
@@ -131,11 +138,14 @@ export function inferOccupationClass(occupationText?: string): number | undefine
   if (explicit) {
     return Number(explicit[1]);
   }
+  const own = trimmed.replace(NOT_OWN_OCCUPATION, '');
   for (const group of OCCUPATION_KEYWORDS) {
-    if (group.keywords.some((kw) => trimmed.includes(kw))) {
+    if (group.keywords.some((kw) => own.includes(kw))) {
       return group.level;
     }
   }
+  // “自己开了个小超市”“开了家理发店”：个体经营
+  if (/(?:自己|我)?开了?(?:个|家|间)[^，,。；;]{0,6}(?:店|超市|铺|馆|厂|公司)/.test(own)) return 2;
   return undefined;
 }
 
@@ -189,8 +199,13 @@ export function normalizeCustomerFacts(input: CustomerFacts): CustomerFacts {
   next.diseases = Array.from(diseaseSet);
 
   // 2) 自动补算 BMI（保留体检报告显式读数，若缺失则按身高体重算）
-  if (next.bmi === undefined && next.heightCm && next.weightKg) {
-    next.bmi = calculateBmi(next.heightCm, next.weightKg);
+  //    大模型有时自己算出两位小数或算错（如 19.75），统一保留一位小数；与身高体重相差超过 0.5 时以本地计算为准
+  const calcBmi = calculateBmi(next.heightCm, next.weightKg);
+  if (next.bmi === undefined || Number.isNaN(Number(next.bmi))) {
+    if (calcBmi !== undefined) next.bmi = calcBmi;
+  } else {
+    const reported = Math.round(Number(next.bmi) * 10) / 10;
+    next.bmi = calcBmi !== undefined && Math.abs(reported - calcBmi) > 0.5 ? calcBmi : reported;
   }
 
   // 3) 自动补算职业类别

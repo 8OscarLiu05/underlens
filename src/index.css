@@ -57,6 +57,25 @@
   --wash: color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
 
+/*
+ * 长辈模式（顶栏“大字模式”开关）：全站字号与间距放大约 1.25 倍，辅助文字加深，
+ * 问询页去掉点阵图，把整个右栏让给确认卡片。打印报告不受影响（打印时 --u 恒为 1px）。
+ */
+:root[data-elder] {
+  --u: clamp(1.25px, min(0.9px + 0.0254vw, 0.78px + 0.054vh), 1.55px);
+  --ink-2: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  --ink-3: color-mix(in srgb, var(--color-ink) 84%, transparent);
+}
+
+:root[data-elder] .stage {
+  --record-top: calc(var(--header) + 3vh);
+}
+
+:root[data-elder] .stage[data-stage="consult"] .stage-plate {
+  opacity: 0;
+  pointer-events: none;
+}
+
 @layer base {
   html,
   body,
@@ -209,6 +228,26 @@
     width: calc(40 * var(--u));
     height: calc(40 * var(--u));
     padding: 0;
+  }
+
+  /* 语音按钮：空心圆，与实心的发送键区分；录音时变为警示色并呼吸，提示“正在听” */
+  .disc.disc-voice {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+    color: var(--color-ink);
+
+    &[data-recording] {
+      background-color: var(--color-alarm);
+      box-shadow: none;
+      color: var(--color-paper);
+      animation: voice-breathe 1400ms ease-in-out infinite;
+    }
+  }
+
+  @keyframes voice-breathe {
+    50% {
+      box-shadow: 0 0 0 calc(8 * var(--u)) color-mix(in srgb, var(--color-alarm) 22%, transparent);
+    }
   }
 
   .disc {
@@ -764,14 +803,14 @@
   /* 用 clip 而不是 hidden：图比窗口高，hidden 会被 scrollIntoView 顶歪 */
   .stage {
     --split: 61%;
-    --record-top: 38vh;
+    --record-top: 33vh;
     position: relative;
     height: 100%;
     overflow: clip;
   }
 
   .stage[data-ready] {
-    --record-top: 25vh;
+    --record-top: 23vh;
   }
 
   .stage-field {
@@ -800,20 +839,21 @@
       scale 1000ms var(--ease-lens);
   }
 
+  /* 问询页的点阵图只做采集进度的点缀：缩小并上移，把右栏留给确认卡片 */
   .stage[data-stage="consult"] .stage-plate {
-    translate: 21.5vw -47vh;
-    scale: 0.66;
+    translate: 23vw -52vh;
+    scale: 0.56;
   }
 
   .stage[data-stage="consult"][data-ready] .stage-plate {
-    translate: 22.5vw -61vh;
+    translate: 24vw -64vh;
   }
 
   .stage-start {
     position: absolute;
     z-index: 2;
     padding: 0;
-    font-size: clamp(13px, 1.85vh, 24px);
+    font-size: clamp(11px, min(1.85vh, 1.7vw), 24px);
     line-height: 1.25;
     white-space: nowrap;
     text-align: center;
@@ -854,6 +894,13 @@
     text-wrap: pretty;
   }
 
+  /* 窗口变窄时先收紧间距，尽量保持一行，给下面的产品名称留出高度 */
+  .picker-filters {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: min(calc(20 * var(--u)), 1.3vw);
+  }
+
   .picker-filter {
     border: 0;
     background: none;
@@ -888,17 +935,26 @@
     width: 100%;
     border: 0;
     background: none;
-    padding: 0 calc(6 * var(--u));
+    padding: 0.215em calc(6 * var(--u));
     color: var(--ink-3);
-    font-size: clamp(19px, 2.8vh, 40px);
+    /* 同时受窗口高度与宽度约束：窄窗口先缩字号，仍放不下再换行，产品名不截断 */
+    font-size: clamp(17px, min(2.8vh, 2.35vw), 40px);
     font-weight: 400;
-    line-height: 1.78;
+    line-height: 1.35;
+    text-align: left;
     transition:
       color 220ms,
       font-weight 320ms var(--ease-lens);
 
+    & .picker-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+
     & small {
       flex-shrink: 0;
+      white-space: nowrap;
       color: var(--color-ink);
       font-size: clamp(13px, 1.6vh, 20px);
       font-weight: 400;
@@ -1061,10 +1117,20 @@
     pointer-events: none;
     background-color: var(--color-paper);
     opacity: 0;
-    transition: opacity 200ms;
+    transition:
+      opacity 200ms,
+      background-color 200ms;
 
+    /* 仍在结论海报区：用海报底色垫住顶栏，文字不再从导航下面穿过 */
+    &[data-scrolled] {
+      opacity: 1;
+      background-color: var(--stage-ground, var(--color-paper));
+    }
+
+    /* 进入详情区：换成纸色，与下方正文一致 */
     &[data-stuck] {
       opacity: 1;
+      background-color: var(--color-paper);
     }
   }
 
@@ -1094,18 +1160,43 @@
 
   .verdict-title {
     margin-top: 1.2vh;
-    font-size: min(13.6vh, 9.6vw);
+    font-size: min(11.5vh, 8.6vw);
   }
 
   .verdict-title-short {
-    font-size: min(16.5vh, 10.4vw);
+    font-size: min(14vh, 9.4vw);
+  }
+
+  /* 结论的大白话解释：比条款更醒目，客户第一眼读到的是“对我意味着什么” */
+  .verdict-meaning {
+    margin-top: 1.8vh;
+    font-size: clamp(17px, 2.25vh, 25px);
+    font-weight: 600;
+    line-height: 1.6;
+    text-wrap: pretty;
   }
 
   .verdict-reason {
-    margin-top: 2.4vh;
+    margin-top: 2vh;
     font-size: clamp(14px, 1.75vh, 21px);
     line-height: 1.7;
     text-wrap: pretty;
+  }
+
+  .verdict-next {
+    margin-top: 1.2vh;
+    font-size: clamp(14px, 1.75vh, 21px);
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+
+  /* 规则编号等内部信息默认收起，核保员需要时再展开 */
+  .verdict-evidence > summary {
+    width: fit-content;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 4px;
   }
 
   .verdict-terms {
@@ -1214,6 +1305,21 @@
   }
 
   .topbar[data-view="admin"] .topbar-provider {
+    margin-left: auto;
+  }
+
+  /* 大字模式开关：放在模型入口前面，后台视图时一起靠右 */
+  .topbar-elder {
+    margin-left: calc(36 * var(--u));
+    white-space: nowrap;
+  }
+
+  .topbar-elder + .topbar-provider,
+  .topbar[data-view="admin"] .topbar-elder + .topbar-provider {
+    margin-left: calc(24 * var(--u));
+  }
+
+  .topbar[data-view="admin"] .topbar-elder {
     margin-left: auto;
   }
 
@@ -1510,7 +1616,11 @@
 /* 矮窗口（含最小窗口 1024×700）：结论页与桌面预览收紧，保证首屏完整与 A4 表格不折断 */
 @media (max-height: 780px) {
   .verdict-title {
-    font-size: min(11.2vh, 8.6vw);
+    font-size: min(9.6vh, 7.6vw);
+  }
+
+  .verdict-title-short {
+    font-size: min(11.5vh, 8.6vw);
   }
 
   .verdict-terms {
@@ -1519,14 +1629,31 @@
     font-size: 16px;
   }
 
-  .verdict-reason {
-    margin-top: 1.4vh;
+  .verdict-reason,
+  .verdict-next {
+    margin-top: 1.1vh;
     font-size: 14px;
     line-height: 1.6;
   }
 
+  .verdict-meaning {
+    margin-top: 1.2vh;
+    font-size: 16px;
+  }
+
   .verdict-poster {
     padding-bottom: 2vh;
+  }
+}
+
+/* 最小窗口 + 大字模式：首页标题让出高度，保证产品名称与说明完整显示 */
+@media (max-height: 780px) and (max-width: 1100px) {
+  :root[data-elder] .picker {
+    padding: 1.4vh 0 2vh;
+  }
+
+  :root[data-elder] .picker-title {
+    font-size: min(6.8vh, 4.9vw);
   }
 }
 
@@ -1621,6 +1748,12 @@
     margin: 14mm;
   }
 
+  /* 长辈模式只放大屏幕显示，打印的核保报告版式保持不变 */
+  :root,
+  :root[data-elder] {
+    --u: 1px;
+  }
+
   .no-print {
     display: none !important;
   }
@@ -1661,5 +1794,34 @@
   .print-report-sheet tr,
   .print-report-sheet .print-keep-together {
     break-inside: avoid;
+  }
+
+  .print-report-sheet thead {
+    display: table-header-group;
+  }
+
+  .print-report-sheet h2 {
+    break-after: avoid;
+  }
+
+  /* 核保审核报告打印时收紧字号与行距，常见案件一到两页排完 */
+  .report-sheet {
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .report-sheet h1 {
+    margin-bottom: 12px;
+  }
+
+  .report-sheet h2 {
+    margin: 12px 0 6px;
+  }
+
+  .report-sheet th,
+  .report-sheet td {
+    padding: 4px 8px;
   }
 }

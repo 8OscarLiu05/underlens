@@ -93,6 +93,7 @@ describe('离线模式按实时规则库识别疾病', () => {
     const facts = await extractOffline(`${HEALTHY_BASE}，气胸`);
     expect(facts.diseases).toEqual(['气胸']);
 
+    // 气胸没有专属追问树和细分规则：先走一次通用追问（确诊时间、治疗、复查），答完即进入确认卡
     const action = computeNextDialogAction({
       productType: '寿险',
       facts,
@@ -100,9 +101,20 @@ describe('离线模式按实时规则库识别疾病', () => {
       turnCount: 1,
       rules: ALL_RULES,
     });
-    expect(action.showConfirmCard).toBe(true);
+    expect(action.showConfirmCard).toBe(false);
+    expect(action.assistantPrompt).toContain('确诊多久');
 
-    const decision = evaluateUnderwriting({ productType: '寿险', facts, rules: ALL_RULES });
+    const answered = await extractOffline('半年前确诊的，已经停药，复查正常', ALL_RULES, facts);
+    const next = computeNextDialogAction({
+      productType: '寿险',
+      facts: answered,
+      state: action.nextState,
+      turnCount: 2,
+      rules: ALL_RULES,
+    });
+    expect(next.showConfirmCard).toBe(true);
+
+    const decision = evaluateUnderwriting({ productType: '寿险', facts: answered, rules: ALL_RULES });
     expect(decision.finalConclusion).toBe('延期承保');
     expect(decision.matchedRules.map((r) => r.ruleCode)).toContain('UW-CC-036');
   });

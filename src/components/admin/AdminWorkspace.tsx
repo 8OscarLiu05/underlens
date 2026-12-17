@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { RuleChangeEntry } from '@/core/ruleChangeLog';
 import type {
   CaseReviewUpdate,
   DiseaseTreeRecord,
@@ -21,6 +22,7 @@ interface AdminWorkspaceProps {
   products: ProductRecord[];
   diseaseTrees: DiseaseTreeRecord[];
   cases: UnderwritingCaseRecord[];
+  ruleChangeLog?: RuleChangeEntry[];
   onSaveRule: (rule: RuleRecord) => Promise<void>;
   onToggleRule: (ruleCode: string, enabled: boolean) => Promise<void>;
   onDeleteRule: (ruleCode: string) => Promise<void>;
@@ -115,6 +117,7 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
             onImportMerge={props.onImportRulesMerge}
             onReplaceAll={props.onReplaceAllRules}
             onResetSeed={props.onResetRulesSeed}
+            changeLog={props.ruleChangeLog}
           />
         )}
 

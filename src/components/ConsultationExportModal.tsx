@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { customerRuleDescription, customerRuleTitle, explainDecisionForCustomer } from '@/core/customerExplain';
 import { formatFactsSummary } from '@/core/reportContract';
 import type {
   CustomerFacts,
@@ -50,6 +51,7 @@ export function ConsultationExportModal({
     ? getConclusionPlate(decision.finalConclusion)
     : getProductPlate(product);
   const { palette } = plate;
+  const { reviewReasons } = explainDecisionForCustomer(decision);
 
   const buildShareText = (): string => {
     const lines: string[] = [
@@ -67,13 +69,13 @@ export function ConsultationExportModal({
       if (decision.exclusionPartsText !== '-') lines.push(`· 除外部位：${decision.exclusionPartsText}`);
       if (decision.deferMonthsInfo !== '-') lines.push(`· 延期月数：${decision.deferMonthsInfo}`);
       if (decision.matchedRules.length > 0) {
-        lines.push('· 命中规则依据：');
+        lines.push('· 主要依据：');
         for (const r of decision.matchedRules) {
-          lines.push(`  - [${r.ruleCode}] ${r.ruleName}：${r.description}（命中：${r.hitFacts.join('，')}）`);
+          lines.push(`  - ${customerRuleTitle(r)}：${customerRuleDescription(r)}`);
         }
       }
-      if (decision.transferReasons.length > 0) {
-        lines.push(`· 人工关注提醒：${decision.transferReasons.join('；')}`);
+      if (reviewReasons.length > 0) {
+        lines.push(`· 需要核保员确认：${reviewReasons.join('；')}`);
       }
     }
 
@@ -81,7 +83,7 @@ export function ConsultationExportModal({
       lines.push('', '二、相关健康异常医学科普');
       for (const c of decision.popCards) {
         lines.push(`· ${c.diseaseName}：${c.summary}`);
-        lines.push(`  出处：${c.authoritySource}（${c.authorityUrl || '权威指南'}，更新 ${c.updatedAt}）`);
+        lines.push(`  出处：${c.authoritySource}（${c.authorityUrl || '无网址'}，更新 ${c.updatedAt}）`);
       }
     }
 
@@ -118,7 +120,7 @@ export function ConsultationExportModal({
     const plateImage = sheetRef.current?.querySelector('canvas')?.toDataURL('image/png');
     const htmlContent = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${product.name}-预核保咨询单</title><style>body{font-family:"Noto Sans SC","Microsoft YaHei UI",sans-serif;max-width:720px;margin:56px auto;color:#221a20;line-height:1.75;padding:0 28px;font-size:15px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:32px;border-bottom:2px solid #221a20;padding-bottom:28px;margin-bottom:24px}h1,h2{font-family:"Noto Serif SC","Source Han Serif SC","SimSun",serif;font-weight:900}h1{font-size:34px;line-height:1.2;margin:20px 0 0}h2{font-size:22px;margin:40px 0 12px}header img{width:168px;height:168px;flex-shrink:0}.box{border-bottom:1px solid #d5d2d1;padding:4px 0 14px;margin:0 0 14px}.card{background:${palette.ground};padding:22px 26px;margin-top:40px}.muted{color:#665f63;font-size:13px}</style></head><body><header><div><strong>核镜 UnderLens</strong><h1>预核保参考咨询单</h1></div>${plateImage ? `<img src="${plateImage}" alt="点阵图，图里是「${plate.glyph}」字">` : ''}</header><p><strong>咨询产品：</strong>${product.name}（${product.code} / ${product.productType}）<br><strong>核保要素：</strong>${formatFactsSummary(facts)}</p>${
       includeConclusion
-        ? `<h2>预核保参考结论</h2><div class="box"><p><strong>结论：</strong>${decision.finalConclusion}${decision.transferToHuman ? '（建议转人工核保）' : ''}</p><p>加费：${decision.extraRateInfo} ｜ 除外：${decision.exclusionPartsText} ｜ 延期：${decision.deferMonthsInfo}</p><ul>${decision.matchedRules.map((r) => `<li><strong>[${r.ruleCode}] ${r.ruleName}</strong>：${r.description}（命中：${r.hitFacts.join('，')}）</li>`).join('')}</ul></div>`
+        ? `<h2>预核保参考结论</h2><div class="box"><p><strong>结论：</strong>${decision.finalConclusion}${decision.transferToHuman ? '（建议转人工核保）' : ''}</p><p>加费：${decision.extraRateInfo} ｜ 除外：${decision.exclusionPartsText} ｜ 延期：${decision.deferMonthsInfo}</p><ul>${decision.matchedRules.map((r) => `<li><strong>${customerRuleTitle(r)}</strong>：${customerRuleDescription(r)}</li>`).join('')}</ul>${reviewReasons.length > 0 ? `<p>需要核保员确认：${reviewReasons.join('；')}</p>` : ''}</div>`
         : ''
     }${
       includePopCards && decision.popCards.length > 0
@@ -296,11 +298,15 @@ export function ConsultationExportModal({
                 key={r.ruleCode}
                 className="print-keep-together mt-3 border-t border-[var(--line)] pt-3"
               >
-                <p className="font-semibold">{r.ruleName}</p>
-                <p>{r.description}</p>
-                <p className="text-note text-[var(--ink-2)]">规则编号 {r.ruleCode}</p>
+                <p className="font-semibold">{customerRuleTitle(r)}</p>
+                <p>{customerRuleDescription(r)}</p>
               </div>
             ))}
+            {reviewReasons.length > 0 && (
+              <p className="print-keep-together mt-3 border-t border-[var(--line)] pt-3">
+                需要核保员确认：{reviewReasons.join('；')}
+              </p>
+            )}
           </section>
         )}
 

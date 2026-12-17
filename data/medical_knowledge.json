@@ -1,0 +1,1685 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-15",
+  "notice": "用于结论页的医学科普与资料清单，不参与核保裁决。科普正文由项目组用通俗语言编写，并于 2026-12-15 逐条对照默沙东诊疗手册、世界卫生组织、妙佑医疗国际的公开页面核对；国内指南与共识只核对了名称、发布单位和刊期，个别数值来自其公开摘要或解读，没有逐条对照全文。核保关注点、资料清单与缺资料影响为项目组的模拟口径，不代表任何保险公司的正式规定。",
+  "entries": [
+    {
+      "name": "高尿酸血症",
+      "aliases": [
+        "痛风",
+        "尿酸高",
+        "痛风性关节炎",
+        "血尿酸升高"
+      ],
+      "category": "内分泌与代谢",
+      "summary": "血液里的尿酸偏高。国内指南的标准是：不分男女，非同日两次血尿酸超过 420 μmol/L。尿酸结晶沉积在关节会引起痛风，表现为关节突然红肿剧痛；长期控制不好还可能出现痛风石、尿酸性肾结石。",
+      "underwriting_focus": [
+        "血尿酸数值",
+        "近一年痛风发作次数",
+        "有无痛风石或关节变形",
+        "肾功能与尿酸性肾结石"
+      ],
+      "required_docs": [
+        "近 6 个月血尿酸与肾功能（肌酐）检查",
+        "痛风发作时的门诊病历及降尿酸用药记录",
+        "泌尿系超声（排查尿酸性肾结石）"
+      ],
+      "missing_impact": "缺少血尿酸和肾功能结果时，无法区分单纯尿酸偏高与已经累及肾脏的痛风，通常只能按较重情况处理或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：痛风",
+          "url": "https://www.msdmanuals.cn/home/bone,-joint,-and-muscle-disorders/gout-and-calcium-pyrophosphate-arthritis/gout",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-07"
+        },
+        {
+          "name": "中华医学会内分泌学分会《中国高尿酸血症与痛风诊疗指南（2019）》，中华内分泌代谢杂志 2020年36卷1期",
+          "url": "https://rs.yiigle.com/cmaid/1179377",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "高血脂",
+      "aliases": [
+        "高脂血症",
+        "血脂异常",
+        "血脂高",
+        "胆固醇高",
+        "甘油三酯高"
+      ],
+      "category": "内分泌与代谢",
+      "summary": "血液里的胆固醇或甘油三酯偏高。它本身通常没有感觉。胆固醇偏高会促进动脉粥样硬化，增加心脏病发作和脑卒中的风险；甘油三酯偏高如果同时有糖尿病、肾病等情况，风险也会增加。多数人可以通过饮食、运动或降脂药控制。",
+      "underwriting_focus": [
+        "总胆固醇、低密度脂蛋白（LDL-C）、甘油三酯数值",
+        "是否服用降脂药及控制效果",
+        "是否同时有高血压、糖尿病、肥胖"
+      ],
+      "required_docs": [
+        "近 6 个月血脂四项报告",
+        "正在服用的降脂药名称及剂量",
+        "合并其他心血管危险因素时的心电图或颈动脉超声"
+      ],
+      "missing_impact": "缺少具体血脂数值时无法判断升高程度，可能按较高的加费档处理。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：血脂异常",
+          "url": "https://www.msdmanuals.cn/home/hormonal-and-metabolic-disorders/cholesterol-disorders/dyslipidemia",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-05"
+        },
+        {
+          "name": "中国血脂管理指南修订联合专家委员会《中国血脂管理指南（2023年）》（题录为英文版）",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/37711173/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "乳腺结节",
+      "aliases": [
+        "乳房结节",
+        "乳腺肿块",
+        "乳腺增生结节"
+      ],
+      "category": "乳腺",
+      "summary": "体检超声发现的乳腺里的小团块，大多数不是癌（常见的是纤维腺瘤、囊肿）。医生按 BI-RADS 分级判断风险：3 类恶性可能低于 2%，一般短期复查；4 类及以上属于可疑，需要穿刺或活检明确。",
+      "underwriting_focus": [
+        "BI-RADS 分级",
+        "结节大小与形态",
+        "是否做过穿刺或手术及病理结果",
+        "复查是否稳定"
+      ],
+      "required_docs": [
+        "近 6 个月乳腺超声或钼靶报告（含 BI-RADS 分级）",
+        "做过穿刺或切除的，提供病理报告",
+        "既往复查报告（看是否增大）"
+      ],
+      "missing_impact": "没有 BI-RADS 分级时，无法区分良性结节与需要排查恶性的结节，通常会延期或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：乳房肿块",
+          "url": "https://www.msdmanuals.cn/home/women-s-health-issues/breast-disorders/breast-lumps",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-02"
+        },
+        {
+          "name": "中国抗癌协会乳腺癌专业委员会等《中国抗癌协会乳腺癌诊治指南与规范（2024年版）》，中国癌症杂志 2023年33卷12期"
+        }
+      ]
+    },
+    {
+      "name": "肺结节",
+      "aliases": [
+        "肺部结节",
+        "肺小结节",
+        "磨玻璃结节"
+      ],
+      "category": "呼吸系统",
+      "summary": "影像上看到的、直径小于 3 厘米并被肺组织包围的小阴影。原因很多，直径小的多数是良性，两年以上没有增大也多提示良性。医生主要看大小、密度（实性还是磨玻璃）、有没有长大，以及吸烟史和肺癌家族史来判断风险。",
+      "underwriting_focus": [
+        "结节大小与密度类型",
+        "复查 CT 是否稳定、稳定了多久",
+        "有无吸烟史、肺癌家族史",
+        "是否做过穿刺或手术及病理"
+      ],
+      "required_docs": [
+        "最近一次及既往的胸部 CT 报告（含大小与密度描述）",
+        "呼吸科门诊意见与随访计划",
+        "已手术的，提供病理报告"
+      ],
+      "missing_impact": "只有一次 CT、无法判断是否稳定时，核保通常要求延期，等复查结果再评估。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：孤立性肺结节",
+          "url": "https://www.msdmanuals.cn/professional/pulmonary-disorders/symptoms-of-pulmonary-disorders/solitary-pulmonary-nodule",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-11"
+        },
+        {
+          "name": "中华医学会呼吸病学分会肺癌学组等《肺结节诊治中国专家共识（2018年版）》，中华结核和呼吸杂志 2018年41卷10期"
+        }
+      ]
+    },
+    {
+      "name": "胆囊息肉",
+      "aliases": [
+        "胆囊息肉样病变"
+      ],
+      "category": "肝胆",
+      "summary": "胆囊壁上向腔内长出的小隆起，大多数小于 1 厘米、由胆固醇类物质构成，没有症状，属于良性。小于 1 厘米的一般定期做超声复查，大于 1 厘米时通常建议切除胆囊。",
+      "underwriting_focus": [
+        "息肉大小与数量",
+        "随访是否增大",
+        "是否已切除胆囊及病理"
+      ],
+      "required_docs": [
+        "近 6 个月肝胆超声报告（含息肉大小）",
+        "既往超声报告用于对比",
+        "已切除胆囊的，提供手术记录与病理"
+      ],
+      "missing_impact": "缺少大小描述时无法判断是否属于需要手术的息肉，可能延期或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：胆囊及胆管肿瘤（含胆囊息肉）",
+          "url": "https://www.msdmanuals.cn/professional/hepatic-and-biliary-disorders/gallbladder-and-bile-duct-disorders/tumors-of-the-gallbladder-and-bile-ducts",
+          "link_type": "article",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "name": "中华医学会外科学分会胆道外科学组等《胆囊良性疾病外科治疗的专家共识（2021版）》，中华外科杂志 2022年60卷1期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/34839607/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "胆结石",
+      "aliases": [
+        "胆囊结石",
+        "胆石症"
+      ],
+      "category": "肝胆",
+      "summary": "胆囊里形成的结石。约八成的人多年没有症状，是体检超声才发现的；部分人会出现上腹部疼痛（胆绞痛），吃得过饱可能诱发，严重时可引发胆囊炎、胰腺炎。没有症状的通常不需要治疗。",
+      "underwriting_focus": [
+        "结石大小与数量",
+        "是否有过胆绞痛、胆囊炎或胰腺炎发作",
+        "是否已手术"
+      ],
+      "required_docs": [
+        "近 6 个月肝胆超声报告",
+        "发作时的门诊或住院病历",
+        "已切除胆囊的，提供手术记录"
+      ],
+      "missing_impact": "未说明是否有过发作或并发症时，医疗险可能除外胆囊相关责任或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：胆结石",
+          "url": "https://www.msdmanuals.cn/home/liver-and-gallbladder-disorders/gallbladder-and-bile-duct-disorders/gallstones",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-10"
+        },
+        {
+          "name": "中华医学会外科学分会胆道外科学组等《胆囊良性疾病外科治疗的专家共识（2021版）》，中华外科杂志 2022年60卷1期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/34839607/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "肾结石",
+      "aliases": [
+        "泌尿系结石",
+        "尿路结石",
+        "输尿管结石"
+      ],
+      "category": "泌尿系统",
+      "summary": "肾脏里形成的结石。小结石可能没有症状或随尿排出；结石移动卡住时会引起剧烈腰痛、血尿，长期堵塞还可能导致肾积水、影响肾功能。",
+      "underwriting_focus": [
+        "结石大小、位置与数量",
+        "是否合并肾积水或感染",
+        "是否反复发作及处理方式（碎石、手术）"
+      ],
+      "required_docs": [
+        "近 6 个月泌尿系超声或 CT",
+        "尿常规与肾功能",
+        "碎石或手术记录（如有）"
+      ],
+      "missing_impact": "未提供是否有肾积水的检查时，无法排除对肾功能的影响，可能转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：尿路结石",
+          "url": "https://www.msdmanuals.cn/home/urinary-tract-disorders/stones-in-the-urinary-tract/stones-in-the-urinary-tract",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-01"
+        },
+        {
+          "name": "中华医学会泌尿外科学分会等《中国泌尿外科和男科疾病诊断治疗指南（2022版）》泌尿系结石章，科学出版社",
+          "url": "https://book.sciencereading.cn/shop/book/Booksimple/show.do?id=BEB5E958AE8FD024FE053020B0A0A8C10000",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "子宫肌瘤",
+      "aliases": [
+        "子宫平滑肌瘤"
+      ],
+      "category": "妇科",
+      "summary": "子宫平滑肌长出的良性肿瘤，育龄女性很常见，多数没有症状。肌瘤较大或位置特殊时可能引起月经量多、贫血或压迫症状，需要药物或手术处理。",
+      "underwriting_focus": [
+        "肌瘤大小、数量与位置",
+        "有无月经过多、贫血",
+        "是否已手术及病理"
+      ],
+      "required_docs": [
+        "近 6 个月妇科超声报告",
+        "血常规（看是否贫血）",
+        "手术记录与病理（如有）"
+      ],
+      "missing_impact": "缺少超声大小描述时，医疗险通常会除外子宫相关责任或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：子宫肌瘤",
+          "url": "https://www.msdmanuals.cn/home/women-s-health-issues/fibroids/uterine-fibroids",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-02"
+        },
+        {
+          "name": "《子宫肌瘤的诊治中国专家共识》，中华妇产科杂志 2017年52卷12期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29325261/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "卵巢囊肿",
+      "aliases": [
+        "卵巢囊性包块"
+      ],
+      "category": "妇科",
+      "summary": "卵巢上形成的充满液体的囊，大多数是随月经周期出现、又会自行消失的生理性囊肿。持续存在、较大或超声表现复杂（如有实性成分）时，需要进一步检查排除肿瘤。",
+      "underwriting_focus": [
+        "囊肿大小与性质（单纯或复杂）",
+        "复查是否消失",
+        "肿瘤标志物（如 CA125）",
+        "是否手术及病理"
+      ],
+      "required_docs": [
+        "近期妇科超声及复查对比",
+        "CA125 等检查（如做过）",
+        "手术与病理报告（如有）"
+      ],
+      "missing_impact": "只有一次超声、无法判断是否为生理性囊肿时，通常要求复查后再评估。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：卵巢囊肿和其他良性卵巢肿块",
+          "url": "https://www.msdmanuals.cn/home/women-s-health-issues/miscellaneous-gynecologic-abnormalities/ovarian-cysts-and-other-benign-ovarian-masses",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-10"
+        }
+      ]
+    },
+    {
+      "name": "慢性胃炎",
+      "aliases": [
+        "慢性浅表性胃炎",
+        "慢性非萎缩性胃炎",
+        "浅表性胃炎"
+      ],
+      "category": "消化系统",
+      "summary": "胃黏膜的慢性炎症，最主要的原因是幽门螺杆菌感染，也可能与胆汁反流、长期服用阿司匹林等止痛药、饮酒有关。多数人没有症状，也可能有上腹不适、恶心等消化不良表现。",
+      "underwriting_focus": [
+        "胃镜诊断类型（浅表还是萎缩）",
+        "有无肠化生或异型增生",
+        "幽门螺杆菌是否已根除"
+      ],
+      "required_docs": [
+        "近 1–2 年胃镜报告及病理",
+        "幽门螺杆菌检测结果",
+        "消化科门诊病历"
+      ],
+      "missing_impact": "没有胃镜病理时无法排除萎缩、肠化等需要关注的改变，可能加费或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：胃炎",
+          "url": "https://www.msdmanuals.cn/home/digestive-disorders/gastritis-and-peptic-ulcer-disease/gastritis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-01"
+        },
+        {
+          "name": "中华医学会消化病学分会等《中国慢性胃炎诊治指南（2022年，上海）》，中华消化杂志 2023年43卷3期"
+        }
+      ]
+    },
+    {
+      "name": "萎缩性胃炎",
+      "aliases": [
+        "慢性萎缩性胃炎"
+      ],
+      "category": "消化系统",
+      "summary": "胃黏膜变薄，分泌胃酸和消化酶的细胞减少，常与幽门螺杆菌长期感染或自身免疫有关。少数人的胃黏膜会出现肠上皮化生，其中更少一部分可能发展为胃癌，所以需要按医生建议定期做胃镜随访。",
+      "underwriting_focus": [
+        "萎缩的范围与程度",
+        "有无肠化生、异型增生（上皮内瘤变）",
+        "随访胃镜结果"
+      ],
+      "required_docs": [
+        "胃镜报告及活检病理",
+        "幽门螺杆菌检测与治疗记录",
+        "最近一次随访胃镜"
+      ],
+      "missing_impact": "缺少病理时无法排除异型增生，核保通常从严处理或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：胃炎（含萎缩性胃炎）",
+          "url": "https://www.msdmanuals.cn/home/digestive-disorders/gastritis-and-peptic-ulcer-disease/gastritis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-01"
+        },
+        {
+          "name": "中华医学会消化病学分会等《中国慢性胃炎诊治指南（2022年，上海）》，中华消化杂志 2023年43卷3期"
+        }
+      ]
+    },
+    {
+      "name": "甲状腺功能亢进",
+      "aliases": [
+        "甲亢",
+        "甲状腺功能亢进症"
+      ],
+      "category": "内分泌与代谢",
+      "summary": "甲状腺分泌的激素过多，常见心慌、怕热、多汗、消瘦、手抖等，最常见的原因是 Graves 病。经药物、碘-131 或手术治疗后，多数可以控制。",
+      "underwriting_focus": [
+        "病因与治疗方式",
+        "甲状腺功能是否恢复正常、稳定了多久",
+        "有无突眼、心律失常等并发症"
+      ],
+      "required_docs": [
+        "近 6 个月甲功五项（FT3、FT4、TSH 等）",
+        "内分泌科病历与用药记录",
+        "碘-131 或手术治疗记录（如有）"
+      ],
+      "missing_impact": "缺少近期甲功结果时无法判断是否已控制，通常延期或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：甲状腺功能亢进症",
+          "url": "https://www.msdmanuals.cn/home/hormonal-and-metabolic-disorders/thyroid-gland-disorders/hyperthyroidism",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-01"
+        },
+        {
+          "name": "中华医学会内分泌学分会等《中国甲状腺功能亢进症和其他原因所致甲状腺毒症诊治指南》，中华内分泌代谢杂志 2022年38卷8期"
+        }
+      ]
+    },
+    {
+      "name": "甲状腺功能减退",
+      "aliases": [
+        "甲减",
+        "甲状腺功能减退症",
+        "桥本甲状腺炎"
+      ],
+      "category": "内分泌与代谢",
+      "summary": "甲状腺激素分泌不足，常见乏力、怕冷、体重增加、反应变慢等，多由桥本甲状腺炎或甲状腺手术、碘-131 治疗后引起。多数人每天服用左甲状腺素就能长期维持正常。",
+      "underwriting_focus": [
+        "病因",
+        "是否规律服药、甲功是否达标",
+        "是否为甲状腺癌术后"
+      ],
+      "required_docs": [
+        "近 6 个月甲功（TSH、FT4）",
+        "用药记录",
+        "甲状腺癌术后的，提供手术记录与病理"
+      ],
+      "missing_impact": "无法确认病因时（尤其甲状腺手术后），核保需要排除甲状腺癌，可能转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：甲状腺功能减退症",
+          "url": "https://www.msdmanuals.cn/home/hormonal-and-metabolic-disorders/thyroid-gland-disorders/hypothyroidism",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-01"
+        },
+        {
+          "name": "中华医学会内分泌学分会《成人甲状腺功能减退症诊治指南》，中华内分泌代谢杂志 2017年33卷2期"
+        }
+      ]
+    },
+    {
+      "name": "冠心病",
+      "aliases": [
+        "冠状动脉粥样硬化性心脏病",
+        "冠状动脉狭窄",
+        "心绞痛"
+      ],
+      "category": "心血管系统",
+      "summary": "给心脏供血的冠状动脉因动脉粥样硬化而变窄，导致心肌缺血，可表现为胸闷、胸痛（心绞痛），严重时发生心肌梗死。属于核保重点关注的心血管疾病。",
+      "underwriting_focus": [
+        "确诊方式（冠脉 CT 或造影）及狭窄程度",
+        "是否放过支架或做过搭桥",
+        "有无心梗史、心功能情况",
+        "血压、血脂、血糖控制"
+      ],
+      "required_docs": [
+        "冠脉 CT 或冠脉造影报告",
+        "心电图、心脏彩超",
+        "住院或手术记录与用药清单"
+      ],
+      "missing_impact": "缺少冠脉检查结果时无法评估严重程度，重疾险和医疗险通常拒保或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：冠状动脉疾病概述",
+          "url": "https://www.msdmanuals.cn/home/heart-and-blood-vessel-disorders/coronary-artery-disease/overview-of-coronary-artery-disease-cad",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-02"
+        },
+        {
+          "name": "世界卫生组织：心血管疾病",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2021-06"
+        },
+        {
+          "name": "中华医学会心血管病学分会等《稳定性冠心病诊断与治疗指南》，中华心血管病杂志 2018年46卷9期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30293374/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "心动过缓",
+      "aliases": [
+        "窦性心动过缓",
+        "心率慢"
+      ],
+      "category": "心血管系统",
+      "summary": "成人静息时的心率一般是每分钟 60–100 次，传统上把低于 60 次称为心动过缓；国内 2020 年专家共识把窦性心动过缓的标准改为低于 50 次。没有症状的通常不需要治疗；如果伴有头晕、乏力甚至晕厥，可能是心脏起搏或传导系统出了问题，需要进一步检查。",
+      "underwriting_focus": [
+        "心率数值",
+        "有无头晕、晕厥等症状",
+        "24 小时动态心电图结果",
+        "是否安装起搏器"
+      ],
+      "required_docs": [
+        "心电图及 24 小时动态心电图",
+        "有症状的，提供心内科诊疗意见"
+      ],
+      "missing_impact": "心率明显偏慢又没有动态心电图时，无法排除传导阻滞，可能转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：异常心律概述",
+          "url": "https://www.msdmanuals.cn/home/heart-and-blood-vessel-disorders/abnormal-heart-rhythms/overview-of-abnormal-heart-rhythms",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-09"
+        },
+        {
+          "name": "中华医学会心电生理和起搏分会等《心动过缓和传导异常患者的评估与管理中国专家共识2020》，中华心律失常学杂志 2021年25卷3期",
+          "url": "https://rs.yiigle.com/cmaid/1327650",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "哮喘",
+      "aliases": [
+        "支气管哮喘"
+      ],
+      "category": "呼吸系统",
+      "summary": "气道慢性炎症引起反复发作的喘息、胸闷、咳嗽，常在夜间或接触过敏原后加重。规范使用吸入药物后，多数人可以长期良好控制。",
+      "underwriting_focus": [
+        "发作频率与严重程度",
+        "是否需要长期吸入或口服激素",
+        "有无因哮喘住院或急诊",
+        "肺功能结果"
+      ],
+      "required_docs": [
+        "肺功能检查报告",
+        "近 1 年呼吸科病历与用药",
+        "住院记录（如有）"
+      ],
+      "missing_impact": "缺少发作频率与用药情况时无法判断控制程度，可能除外相关责任或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：哮喘",
+          "url": "https://www.msdmanuals.cn/home/lung-and-airway-disorders/asthma/asthma",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-12"
+        },
+        {
+          "name": "世界卫生组织：哮喘",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/asthma",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-04"
+        },
+        {
+          "name": "中华医学会呼吸病学分会《支气管哮喘防治指南（2024年版）》，中华结核和呼吸杂志 2025年48卷3期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40050074/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "慢性阻塞性肺疾病",
+      "aliases": [
+        "慢阻肺",
+        "COPD"
+      ],
+      "category": "呼吸系统",
+      "summary": "气道持续变窄、气流受限的慢性肺病，最常见的原因是吸烟和空气污染，表现为慢性咳嗽、咳痰和活动后气短，会逐渐加重。吸烟的慢阻肺患者患肺癌的风险也更高。",
+      "underwriting_focus": [
+        "肺功能分级（FEV1）",
+        "急性加重与住院次数",
+        "是否仍在吸烟",
+        "有无肺心病等并发症"
+      ],
+      "required_docs": [
+        "肺功能报告",
+        "胸部 CT",
+        "呼吸科病历与用药"
+      ],
+      "missing_impact": "缺少肺功能结果时无法分级，各险种通常从严处理。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：慢性阻塞性肺疾病",
+          "url": "https://www.msdmanuals.cn/home/lung-and-airway-disorders/chronic-obstructive-pulmonary-disease-copd/chronic-obstructive-pulmonary-disease-copd",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-05"
+        },
+        {
+          "name": "世界卫生组织：慢性阻塞性肺病",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/chronic-obstructive-pulmonary-disease-(copd)",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-06"
+        },
+        {
+          "name": "中华医学会呼吸病学分会慢性阻塞性肺疾病学组等《慢性阻塞性肺疾病诊治指南（2021年修订版）》，中华结核和呼吸杂志 2021年44卷3期",
+          "url": "https://rs.yiigle.com/cmaid/1312180",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "抑郁症",
+      "aliases": [
+        "抑郁发作",
+        "抑郁障碍"
+      ],
+      "category": "精神心理",
+      "summary": "情绪低落或对事情失去兴趣，几乎每天如此、持续至少两周，常伴有精力下降、睡眠和食欲改变。有有效的治疗方法，经过治疗通常可以缓解，但复发率较高。",
+      "underwriting_focus": [
+        "发病时间与严重程度",
+        "是否规律服药、是否已停药及停药多久",
+        "有无住院或自伤行为"
+      ],
+      "required_docs": [
+        "精神科或心理科门诊病历及诊断",
+        "用药记录",
+        "住院记录（如有）"
+      ],
+      "missing_impact": "缺少病历时无法判断严重程度与缓解情况，寿险和意外险通常转人工评估。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：抑郁症",
+          "url": "https://www.msdmanuals.cn/home/mental-health-disorders/mood-disorders/depression",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-01"
+        },
+        {
+          "name": "世界卫生组织：抑郁症",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/depression",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-09"
+        },
+        {
+          "name": "中华医学会精神医学分会《中国抑郁障碍防治指南（第二版）》（题录为英文介绍）",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31078835/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "焦虑症",
+      "aliases": [
+        "焦虑障碍",
+        "广泛性焦虑",
+        "惊恐障碍"
+      ],
+      "category": "精神心理",
+      "summary": "过度而持续的紧张担心，难以控制，可伴有心悸、出汗、坐立不安、失眠等身体症状，影响日常生活。心理治疗和药物是有效的治疗方法。",
+      "underwriting_focus": [
+        "诊断类型（广泛性焦虑、惊恐障碍等）",
+        "治疗与用药情况",
+        "是否合并抑郁"
+      ],
+      "required_docs": [
+        "精神科或心理科病历",
+        "用药记录"
+      ],
+      "missing_impact": "缺少诊断与治疗记录时无法评估程度，可能转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：广泛性焦虑障碍",
+          "url": "https://www.msdmanuals.cn/home/mental-health-disorders/anxiety-and-stress-related-disorders/generalized-anxiety-disorder",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-04"
+        },
+        {
+          "name": "世界卫生组织：焦虑症",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/anxiety-disorders",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-09"
+        },
+        {
+          "name": "施慎逊、吴文源主编《中国焦虑障碍防治指南（第二版）》，中华医学电子音像出版社 2023年（链接为中华精神科杂志解读）",
+          "url": "https://rs.yiigle.com/cmaid/1504037",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "颈椎病",
+      "aliases": [
+        "颈椎间盘突出",
+        "颈椎退行性变"
+      ],
+      "category": "骨骼肌肉",
+      "summary": "颈椎间盘和骨关节退变，压迫到神经根或脊髓引起的问题，中老年人常见。神经根受压时颈部疼痛，并放射到头、肩或手臂；脊髓受压时走路会不稳，这种情况通常需要手术治疗。",
+      "underwriting_focus": [
+        "分型（神经根型、脊髓型等）",
+        "有无肢体无力、走路不稳",
+        "是否手术"
+      ],
+      "required_docs": [
+        "颈椎 MRI 或 CT 报告",
+        "骨科或神经科病历",
+        "手术记录（如有）"
+      ],
+      "missing_impact": "无法排除脊髓型时，医疗险可能除外相关责任或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：颈椎病",
+          "url": "https://www.msdmanuals.cn/home/brain-spinal-cord-and-nerve-disorders/spinal-cord-disorders/cervical-spondylosis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-03"
+        },
+        {
+          "name": "中华外科杂志编辑部《颈椎病的分型、诊断及非手术治疗专家共识（2018）》，中华外科杂志 2018年56卷6期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29886658/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "痔疮",
+      "aliases": [
+        "痔",
+        "内痔",
+        "外痔",
+        "混合痔"
+      ],
+      "category": "消化系统",
+      "summary": "肛门直肠处的静脉丛扩张形成团块，非常常见，可有便血、肛门坠胀或脱出。多数通过调整排便习惯和用药缓解，严重时可以手术。",
+      "underwriting_focus": [
+        "内痔、外痔或混合痔及程度",
+        "便血情况",
+        "是否手术"
+      ],
+      "required_docs": [
+        "肛肠科门诊病历",
+        "便血需要排除其他肠道疾病时，提供肠镜报告",
+        "手术记录（如有）"
+      ],
+      "missing_impact": "反复便血又没有肠镜结果时，无法排除其他肠道疾病，可能转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：痔疮",
+          "url": "https://www.msdmanuals.cn/home/digestive-disorders/anal-and-rectal-disorders/hemorrhoids",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-01"
+        },
+        {
+          "name": "《中国痔病诊疗指南（2020）》，结直肠肛门外科 2020年第5期"
+        }
+      ]
+    },
+    {
+      "name": "缺铁性贫血",
+      "aliases": [
+        "贫血",
+        "血红蛋白低"
+      ],
+      "category": "血液系统",
+      "summary": "体内铁不足，血红蛋白合成减少，表现为乏力、头晕、面色苍白。常见原因是月经量多、饮食摄入不足或慢性失血，补铁并找到原因后多数可以纠正。",
+      "underwriting_focus": [
+        "血红蛋白数值",
+        "贫血原因是否查明",
+        "是否已经纠正"
+      ],
+      "required_docs": [
+        "血常规与铁代谢检查",
+        "查找原因的检查（如妇科超声、胃肠镜）"
+      ],
+      "missing_impact": "原因不明的贫血可能提示消化道出血等疾病，核保通常要求先查明原因。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：缺铁性贫血",
+          "url": "https://www.msdmanuals.cn/home/blood-disorders/anemia/iron-deficiency-anemia",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-04"
+        },
+        {
+          "name": "世界卫生组织：贫血",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/anaemia",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2023-05"
+        },
+        {
+          "name": "中华医学会血液学分会红细胞疾病（贫血）学组《铁缺乏症和缺铁性贫血诊治和预防的多学科专家共识（2022年版）》，中华医学杂志 2022年102卷41期",
+          "url": "https://rs.yiigle.com/cmaid/1430841",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "肝内囊肿",
+      "aliases": [
+        "肝囊肿"
+      ],
+      "category": "肝胆",
+      "summary": "肝脏里充满液体的囊，多在做超声或 CT 时偶然发现，通常没有症状，也没有临床意义。很大的囊肿可能压迫周围引起疼痛；肝囊肿数量很多时常与多囊肾同时存在，需要进一步评估。",
+      "underwriting_focus": [
+        "囊肿大小与数量",
+        "是否为单纯性囊肿",
+        "肝功能是否正常",
+        "是否合并多囊肾"
+      ],
+      "required_docs": [
+        "肝胆超声报告",
+        "肝功能检查"
+      ],
+      "missing_impact": "超声未写明是否为单纯性囊肿时，可能要求复查或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：肝囊肿",
+          "url": "https://www.msdmanuals.cn/professional/hepatic-and-biliary-disorders/liver-masses-and-granulomas/hepatic-cysts",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-03"
+        }
+      ]
+    },
+    {
+      "name": "空腹血糖受损",
+      "aliases": [
+        "糖尿病前期",
+        "血糖偏高",
+        "空腹血糖偏高"
+      ],
+      "category": "内分泌与代谢",
+      "summary": "空腹血糖高于正常、但还没有达到糖尿病诊断标准，属于糖尿病前期。国内沿用世界卫生组织标准，为空腹血糖 6.1–6.9 mmol/L（美国标准从 5.6 开始算）。控制体重、健康饮食和经常运动有助于预防或推迟发展成 2 型糖尿病。",
+      "underwriting_focus": [
+        "空腹血糖与糖化血红蛋白",
+        "是否已进展为糖尿病",
+        "是否同时有肥胖、高血压、高血脂"
+      ],
+      "required_docs": [
+        "近 6 个月空腹血糖与糖化血红蛋白（HbA1c）",
+        "必要时提供口服葡萄糖耐量试验（OGTT）"
+      ],
+      "missing_impact": "只有一次血糖结果时无法排除糖尿病，可能要求复查后再评估。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：糖尿病概述（含糖尿病前期）",
+          "url": "https://www.msdmanuals.cn/home/hormonal-and-metabolic-disorders/diabetes-mellitus-and-low-blood-sugar-hypoglycemia/overview-of-diabetes-mellitus",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-12"
+        },
+        {
+          "name": "中华医学会糖尿病学分会《中国糖尿病防治指南（2024版）》，中华糖尿病杂志 2025年17卷1期"
+        }
+      ]
+    },
+    {
+      "name": "丙肝",
+      "aliases": [
+        "丙型肝炎",
+        "丙型病毒性肝炎",
+        "HCV感染"
+      ],
+      "category": "感染与肝病",
+      "summary": "丙型肝炎病毒感染引起的肝炎，主要经血液传播。约七成感染者会转为慢性，而且往往很多年没有症状，部分人会发展为肝硬化、肝癌。现在的口服抗病毒药物可以治愈 95% 以上的感染者。",
+      "underwriting_focus": [
+        "HCV RNA 是否转阴（是否已治愈）",
+        "肝功能",
+        "有无肝纤维化或肝硬化"
+      ],
+      "required_docs": [
+        "抗-HCV 与 HCV RNA 检测",
+        "肝功能、肝脏超声或弹性检测",
+        "抗病毒治疗记录"
+      ],
+      "missing_impact": "无法证明已治愈时，各险种通常拒保或延期。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：丙型肝炎，慢性",
+          "url": "https://www.msdmanuals.cn/home/liver-and-gallbladder-disorders/hepatitis/hepatitis-c-chronic",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-07"
+        },
+        {
+          "name": "世界卫生组织：丙型肝炎",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/hepatitis-c",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-07"
+        },
+        {
+          "name": "中华医学会肝病学分会、感染病学分会《丙型肝炎防治指南（2022年版）》，中华肝脏病杂志 2022年30卷12期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36891719/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "前列腺炎",
+      "aliases": [
+        "慢性前列腺炎"
+      ],
+      "category": "泌尿系统",
+      "summary": "前列腺疼痛、肿胀，常见尿频、尿急、排尿不适，以及会阴部或下腰部疼痛。一部分由细菌感染引起，需要用抗生素；也有一部分不是感染引起的（慢性盆腔疼痛综合征），症状容易持续或反复。",
+      "underwriting_focus": [
+        "急性还是慢性",
+        "症状与治疗情况",
+        "年龄较大者的前列腺特异性抗原（PSA）"
+      ],
+      "required_docs": [
+        "泌尿科门诊病历",
+        "尿常规或前列腺液检查",
+        "年龄较大者提供 PSA 结果"
+      ],
+      "missing_impact": "年龄较大又没有 PSA 结果时，可能需要补充检查排除前列腺肿瘤。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：前列腺炎",
+          "url": "https://www.msdmanuals.cn/home/men-s-health-issues/benign-prostate-disorders/prostatitis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-02"
+        },
+        {
+          "name": "中华医学会泌尿外科学分会等《中国泌尿外科和男科疾病诊断治疗指南（2022版）》前列腺炎章，科学出版社",
+          "url": "https://book.sciencereading.cn/shop/book/Booksimple/show.do?id=BEB5E958AE8FD024FE053020B0A0A8C10000",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "宫颈囊肿",
+      "aliases": [
+        "宫颈纳氏囊肿",
+        "纳氏囊肿",
+        "纳博特囊肿"
+      ],
+      "category": "妇科",
+      "summary": "宫颈表面的黏液排不出去形成的小囊肿（纳氏囊肿），在妇科检查中很常见，不是癌症，一般没有症状，也不需要治疗。如果伴有异常阴道出血或盆腔疼痛，需要进一步检查。",
+      "underwriting_focus": [
+        "宫颈癌筛查（TCT、HPV）结果是否正常"
+      ],
+      "required_docs": [
+        "妇科超声",
+        "近 1–3 年宫颈癌筛查（TCT/HPV）报告"
+      ],
+      "missing_impact": "缺少宫颈癌筛查结果时，防癌险可能要求补充检查。",
+      "references": [
+        {
+          "name": "妙佑医疗国际（中文版）：颈囊肿会癌变吗",
+          "url": "https://www.mayoclinic.org/zh-hans/diseases-conditions/cervical-cancer/expert-answers/cervical-cysts/faq-20058495",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-10"
+        }
+      ]
+    },
+    {
+      "name": "颈动脉粥样硬化",
+      "aliases": [
+        "颈动脉斑块",
+        "颈动脉内中膜增厚",
+        "颈动脉硬化"
+      ],
+      "category": "心血管系统",
+      "summary": "颈动脉内壁出现脂质沉积，形成斑块。颈动脉是动脉粥样硬化斑块的常见部位。如果血管明显变窄，或者斑块破裂形成血栓，会增加脑卒中的风险；平时重点是控制血压、血糖、血脂和戒烟。",
+      "underwriting_focus": [
+        "斑块大小、性质与狭窄率",
+        "血脂、血压、血糖控制",
+        "有无脑卒中或短暂性脑缺血发作史"
+      ],
+      "required_docs": [
+        "颈动脉超声报告（含狭窄率）",
+        "血脂报告",
+        "用药记录（如他汀类）"
+      ],
+      "missing_impact": "未写明狭窄程度时无法评估脑卒中风险，可能加费或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：动脉粥样硬化",
+          "url": "https://www.msdmanuals.cn/home/heart-and-blood-vessel-disorders/atherosclerosis/atherosclerosis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-10"
+        },
+        {
+          "name": "中华医学会神经病学分会等《中国头颈部动脉粥样硬化诊治共识》，中华神经科杂志 2017年50卷8期",
+          "url": "https://rs.yiigle.com/cmaid/1000360",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "蛋白尿",
+      "aliases": [
+        "尿蛋白阳性",
+        "尿蛋白"
+      ],
+      "category": "泌尿系统",
+      "summary": "尿液中出现超过正常量的蛋白质。一过性的蛋白尿可见于发热、剧烈运动之后；如果多次复查都有，可能提示肾脏疾病，需要进一步检查。",
+      "underwriting_focus": [
+        "是否持续存在（多次复查）",
+        "24 小时尿蛋白定量",
+        "肾功能及病因"
+      ],
+      "required_docs": [
+        "多次尿常规",
+        "24 小时尿蛋白定量或尿白蛋白/肌酐比",
+        "肾功能、肾脏超声及肾内科病历"
+      ],
+      "missing_impact": "只有一次尿常规阳性时无法判断是否一过性，通常要求复查后再评估。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：蛋白尿",
+          "url": "https://www.msdmanuals.cn/professional/nephrology/symptoms-of-nephrologic-disorders/proteinuria",
+          "link_type": "article",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "青光眼",
+      "aliases": [
+        "原发性青光眼",
+        "眼压高"
+      ],
+      "category": "眼科",
+      "summary": "一类视神经逐渐受损的眼病，往往与眼压升高有关，但也有人眼压正常。受损的视力不能恢复，严重时可致盲。最常见的开角型早期没有症状；患者通常需要长期用药，有时需要手术来控制眼压。",
+      "underwriting_focus": [
+        "青光眼类型",
+        "眼压控制情况",
+        "视野与视神经损害程度"
+      ],
+      "required_docs": [
+        "眼科病历（眼压、视野、OCT 检查）",
+        "用药或手术记录"
+      ],
+      "missing_impact": "缺少视野检查时无法评估损害程度，可能除外眼部相关责任或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：青光眼",
+          "url": "https://www.msdmanuals.cn/home/eye-disorders/glaucoma/glaucoma",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-03"
+        },
+        {
+          "name": "中华医学会眼科学分会青光眼学组等《中国青光眼指南（2020年）》，中华眼科杂志 2020年56卷8期",
+          "url": "https://www.medsci.cn/guideline/show_article.do?id=bee4e1c0019e339c",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "下肢静脉曲张",
+      "aliases": [
+        "静脉曲张",
+        "大隐静脉曲张"
+      ],
+      "category": "心血管系统",
+      "summary": "腿部浅静脉的瓣膜关闭不全，血液回流不畅，静脉迂曲扩张，表现为腿上青筋凸起、酸胀，严重时出现皮肤色素沉着或溃疡。",
+      "underwriting_focus": [
+        "严重程度（有无皮肤改变、溃疡）",
+        "是否合并深静脉血栓",
+        "是否手术"
+      ],
+      "required_docs": [
+        "下肢静脉超声",
+        "血管外科病历",
+        "手术记录（如有）"
+      ],
+      "missing_impact": "无法排除深静脉血栓时，可能转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：静脉曲张",
+          "url": "https://www.msdmanuals.cn/home/heart-and-blood-vessel-disorders/venous-disorders/varicose-veins",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-01"
+        },
+        {
+          "name": "中华医学会外科学分会血管外科学组等《中国慢性静脉疾病诊断与治疗指南》，中华医学杂志 2019年99卷39期",
+          "url": "https://www.cn-healthcare.com/articlewm/20230418/content-1538100.html",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "银屑病",
+      "aliases": [
+        "牛皮癣"
+      ],
+      "category": "皮肤",
+      "summary": "与免疫异常有关的慢性皮肤病，表现为边界清楚的红色斑块，上面覆盖银白色鳞屑，会反复发作。约 5%–30% 的患者会合并关节炎。",
+      "underwriting_focus": [
+        "受累面积与严重程度",
+        "是否合并银屑病关节炎",
+        "治疗方式（是否使用生物制剂）"
+      ],
+      "required_docs": [
+        "皮肤科病历及用药",
+        "关节受累的，提供风湿科意见"
+      ],
+      "missing_impact": "无法判断严重程度时，医疗险通常除外相关责任。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：银屑病",
+          "url": "https://www.msdmanuals.cn/home/skin-disorders/psoriasis-and-scaling-disorders/psoriasis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-11"
+        },
+        {
+          "name": "中华医学会皮肤性病学分会银屑病专业委员会《中国银屑病诊疗指南（2023版）》，中华皮肤科杂志 2023年56卷7期"
+        }
+      ]
+    },
+    {
+      "name": "癫痫",
+      "aliases": [
+        "羊癫疯",
+        "癫痫发作"
+      ],
+      "category": "神经系统",
+      "summary": "大脑神经元异常放电，导致反复发作的短暂脑功能障碍，可表现为抽搐、意识丧失或短暂发呆。约七成患者经过规范用药可以不再发作。",
+      "underwriting_focus": [
+        "发作类型与频率",
+        "最后一次发作的时间",
+        "是否规律用药、是否已停药",
+        "病因（如脑外伤、肿瘤）"
+      ],
+      "required_docs": [
+        "神经内科病历与诊断",
+        "脑电图、头颅 MRI",
+        "用药记录"
+      ],
+      "missing_impact": "缺少最后一次发作时间与用药情况时，寿险和意外险通常转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：癫痫",
+          "url": "https://www.msdmanuals.cn/home/brain,-spinal-cord,-and-nerve-disorders/seizure-disorders/seizure-disorders",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-03"
+        },
+        {
+          "name": "世界卫生组织：癫痫",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/epilepsy",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-02"
+        },
+        {
+          "name": "中国抗癫痫协会《临床诊疗指南·癫痫病分册（2023修订版）》，人民卫生出版社"
+        }
+      ]
+    },
+    {
+      "name": "肺炎",
+      "aliases": [
+        "社区获得性肺炎",
+        "肺部感染"
+      ],
+      "category": "呼吸系统",
+      "summary": "肺部的感染，常见症状有咳嗽、咳痰、发热、胸痛、气短。多数人经过治疗可以恢复；老年人、有慢性病或免疫力较低的人更容易出现重症。",
+      "underwriting_focus": [
+        "是否已经痊愈",
+        "复查胸片或 CT 是否吸收",
+        "有无反复发作或基础疾病"
+      ],
+      "required_docs": [
+        "住院或门诊病历",
+        "治疗后复查的胸片或 CT"
+      ],
+      "missing_impact": "未提供复查影像证明已吸收时，通常延期到痊愈后再承保。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：肺炎概述",
+          "url": "https://www.msdmanuals.cn/home/lung-and-airway-disorders/pneumonia/overview-of-pneumonia",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-02"
+        },
+        {
+          "name": "世界卫生组织：肺炎",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/pneumonia",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2022-11"
+        },
+        {
+          "name": "中华医学会呼吸病学分会《中国成人社区获得性肺炎诊断和治疗指南（2016年版）》，中华结核和呼吸杂志 2016年39卷4期（题录为英文版）",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/28756639/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "脂肪肝",
+      "aliases": [
+        "脂肪性肝病",
+        "代谢相关脂肪性肝病",
+        "非酒精性脂肪肝"
+      ],
+      "category": "消化与代谢系统",
+      "summary": "脂肪肝（肝脂肪变性）是指肝细胞内脂肪过度蓄积，常见于超重/肥胖、代谢综合征或饮酒人群。轻度单纯性脂肪肝且肝功能（ALT/AST）正常时，风险通常可控；若合并肝功能异常、肝纤维化或酒精性肝炎，核保风险会明显上升。",
+      "underwriting_focus": [
+        "超声分级（轻、中、重度）",
+        "肝功能（ALT、AST、GGT）",
+        "是否合并血脂、血糖异常或饮酒"
+      ],
+      "required_docs": [
+        "腹部超声（肝胆脾彩超）报告（需明确轻/中/重度分级）",
+        "近 6 个月肝功能检查报告（ALT、AST、GGT、总胆红素）",
+        "血脂与空腹血糖报告（评估是否合并代谢综合征）"
+      ],
+      "missing_impact": "若缺失肝功能数值或超声分级描述，无法区分单纯轻度脂肪肝与脂肪性肝炎，可能导致加费比例提高、除外范围扩大或转人工复核。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：脂肪性肝病",
+          "url": "https://www.msdmanuals.cn/home/liver-and-gallbladder-disorders/manifestations-of-liver-disease/steatotic-liver-disease",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-08"
+        },
+        {
+          "name": "中华医学会肝病学分会《代谢相关（非酒精性）脂肪性肝病防治指南（2024年版）》，中华肝脏病杂志 2024年32卷5期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38858192/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "高血压",
+      "aliases": [
+        "原发性高血压",
+        "血压高"
+      ],
+      "category": "心血管系统",
+      "summary": "高血压以体循环动脉压持续升高为特征（国内标准：诊室收缩压 ≥140 mmHg 和/或舒张压 ≥90 mmHg）。核保主要看血压分级（1/2/3 级）、近半年控制是否平稳、用药方案，以及心、脑、肾、眼底等有没有受累。",
+      "underwriting_focus": [
+        "血压分级与近半年控制情况",
+        "用药方案",
+        "有无心、脑、肾、眼底等靶器官损害"
+      ],
+      "required_docs": [
+        "近 3–6 个月多次血压监测记录或门诊病历",
+        "心电图、心脏超声及肾功能/尿常规报告（排除靶器官损害）",
+        "当前降压药物名称及剂量清单"
+      ],
+      "missing_impact": "若缺少近半年血压控制记录或未排查靶器官损害，系统难以按 1 级/2 级平稳控制标准评估，可能直接转人工或提高加费幅度。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：高血压",
+          "url": "https://www.msdmanuals.cn/home/heart-and-blood-vessel-disorders/high-blood-pressure/high-blood-pressure",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-02"
+        },
+        {
+          "name": "世界卫生组织：高血压",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/hypertension",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-09"
+        },
+        {
+          "name": "中国高血压防治指南修订委员会等《中国高血压防治指南（2024年修订版）》，中华高血压杂志 2024年32卷7期"
+        }
+      ]
+    },
+    {
+      "name": "甲状腺结节",
+      "aliases": [
+        "甲状腺肿物"
+      ],
+      "category": "内分泌系统",
+      "summary": "甲状腺里的小团块，在成人超声检查中很常见，多数是良性的，国内指南称约 8%–16% 为恶性。核保主要看 TI-RADS 分级（3 级及以下恶性风险低，4 级及以上风险升高）、结节大小、边界和钙化特征，以及穿刺病理结果。",
+      "underwriting_focus": [
+        "TI-RADS 分级",
+        "结节最大径",
+        "是否做过穿刺或手术及病理"
+      ],
+      "required_docs": [
+        "近 6 个月甲状腺及颈部淋巴结超声报告（须含 TI-RADS 分级与最大径）",
+        "甲状腺功能五项（FT3、FT4、TSH 等）报告",
+        "若做过细针穿刺（FNA）或手术，须提供细胞学/病理报告"
+      ],
+      "missing_impact": "缺少 TI-RADS 分级或结节尺寸描述时，无法判断是否符合 3 级以下除外承保条件，通常需补充超声复查或转人工核保。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：甲状腺结节患者的处理",
+          "url": "https://www.msdmanuals.cn/professional/endocrine-and-metabolic-disorders/thyroid-disorders/approach-to-the-patient-with-a-thyroid-nodule",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-01"
+        },
+        {
+          "name": "中华医学会内分泌学分会等《甲状腺结节和分化型甲状腺癌诊治指南（第二版）》，中华内分泌代谢杂志 2023年",
+          "url": "https://rs.yiigle.com/cmaid/1451011",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "糖尿病",
+      "aliases": [
+        "2型糖尿病",
+        "1型糖尿病",
+        "血糖高"
+      ],
+      "category": "内分泌与代谢系统",
+      "summary": "糖尿病是以慢性高血糖为特征的代谢性疾病。核保重点评估分型（1 型/2 型/妊娠期）、空腹血糖、糖化血红蛋白（HbA1c）、确诊年限及是否存在肾病、视网膜病变、神经病变等并发症。",
+      "underwriting_focus": [
+        "分型与确诊年限",
+        "空腹血糖与糖化血红蛋白",
+        "有无肾病、视网膜病变、神经病变等并发症"
+      ],
+      "required_docs": [
+        "空腹血糖、餐后 2 小时血糖及糖化血红蛋白（HbA1c）检查报告",
+        "内分泌科门诊/住院病历及降糖用药清单",
+        "尿微量白蛋白、肾功能及眼底检查报告（排查微血管并发症）"
+      ],
+      "missing_impact": "若未提供糖化血红蛋白或并发症排查资料，无法按轻度控制良好标准加费，可能面临延期或拒保。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：糖尿病概述",
+          "url": "https://www.msdmanuals.cn/home/hormonal-and-metabolic-disorders/diabetes-mellitus-and-low-blood-sugar-hypoglycemia/overview-of-diabetes-mellitus",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-12"
+        },
+        {
+          "name": "世界卫生组织：糖尿病",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/diabetes",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-11"
+        },
+        {
+          "name": "中华医学会糖尿病学分会《中国糖尿病防治指南（2024版）》，中华糖尿病杂志 2025年17卷1期"
+        }
+      ]
+    },
+    {
+      "name": "乙肝",
+      "aliases": [
+        "乙型肝炎",
+        "乙型病毒性肝炎",
+        "乙肝病毒携带者",
+        "小三阳",
+        "大三阳"
+      ],
+      "category": "感染与肝病系统",
+      "summary": "乙型肝炎病毒感染按血清学与病毒活跃度可分为乙肝携带者、小三阳、大三阳及慢性活动性乙肝。核保核心看乙肝两对半、HBV-DNA 载量、肝功能（ALT/AST）与肝脏超声/弹性成像。",
+      "underwriting_focus": [
+        "乙肝两对半与 HBV-DNA 载量",
+        "肝功能",
+        "肝脏超声或弹性检测"
+      ],
+      "required_docs": [
+        "乙肝五项（两对半）定量报告",
+        "HBV-DNA 病毒载量及近半年肝功能报告",
+        "肝脏超声（及甲胎蛋白 AFP）检查报告"
+      ],
+      "missing_impact": "缺失肝功能或 HBV-DNA 指标时，无法区分健康携带/小三阳稳定期与活动性肝炎，将触发延期或转人工。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：慢性乙型肝炎",
+          "url": "https://www.msdmanuals.cn/home/liver-and-gallbladder-disorders/hepatitis/hepatitis-b-chronic",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-07"
+        },
+        {
+          "name": "世界卫生组织：乙型肝炎",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/hepatitis-b",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-07"
+        },
+        {
+          "name": "中华医学会肝病学分会、感染病学分会《慢性乙型肝炎防治指南（2022年版）》，中华肝脏病杂志 2022年30卷12期",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36891718/",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "BMI偏高",
+      "aliases": [
+        "肥胖",
+        "超重",
+        "体重指数增高"
+      ],
+      "category": "体格与代谢指标",
+      "summary": "体重指数（BMI = 体重 kg ÷ 身高 m 的平方）用来判断超重和肥胖。国内成人标准：24.0–27.9 为超重，28.0 及以上为肥胖。肥胖会增加高血压、糖尿病、心脏病和某些癌症的风险。BMI 分不清肌肉和脂肪，肌肉多的人数值也会偏高。",
+      "underwriting_focus": [
+        "BMI 数值",
+        "是否合并血压、血糖、血脂异常"
+      ],
+      "required_docs": [
+        "近 6 个月体检身高体重记录",
+        "血压、血脂、空腹血糖及肝胆超声报告（排除代谢并发症）"
+      ],
+      "missing_impact": "若同时合并血压、血糖或血脂异常，可能由单纯 BMI 加费升级为复合风险评估或人工核保。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：肥胖",
+          "url": "https://www.msdmanuals.cn/home/hormonal-and-metabolic-disorders/obesity-and-the-metabolic-syndrome/obesity",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-10"
+        },
+        {
+          "name": "世界卫生组织：肥胖和超重",
+          "url": "https://www.who.int/zh/news-room/fact-sheets/detail/obesity-and-overweight",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-10"
+        },
+        {
+          "name": "国家卫生健康委《体重管理指导原则（2024年版）》（采用 WS/T 428-2013 成人体重判定标准）"
+        }
+      ]
+    },
+    {
+      "name": "胰腺回声增强",
+      "aliases": [],
+      "category": "消化系统超声异常",
+      "summary": "体检超声上胰腺显得比较亮。常见原因是胰腺内脂肪沉积，多与肥胖、代谢综合征有关；慢性胰腺炎也可能有超声改变。单凭一次体检超声不能区分，需要结合症状、血液检查和 CT 或磁共振判断。",
+      "underwriting_focus": [
+        "是否做过专科复查",
+        "血清淀粉酶、脂肪酶与血糖"
+      ],
+      "required_docs": [
+        "消化内科复查报告（腹部增强 CT 或 MRI 胰腺平扫）",
+        "血清淀粉酶、脂肪酶及空腹血糖/糖化血红蛋白检查"
+      ],
+      "missing_impact": "该项异常未纳入标准化自动通过规则，缺失专科复查与酶学报告时建议转人工核保进一步评估。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：慢性胰腺炎",
+          "url": "https://www.msdmanuals.cn/home/digestive-disorders/pancreatitis/chronic-pancreatitis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-03"
+        },
+        {
+          "name": "中国医师协会胰腺病专业委员会《慢性胰腺炎诊治指南（2018，广州）》，临床肝胆病杂志 2019年35卷1期",
+          "url": "https://lcgdbzz.com/cn/article/doi/10.3969/j.issn.1001-5256.2019.01.008",
+          "link_type": "record",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "QRS时限增宽",
+      "aliases": [
+        "QRS波增宽"
+      ],
+      "category": "心血管电生理异常",
+      "summary": "心电图上代表心室收缩的 QRS 波变宽。成人一般不超过 110 毫秒，达到 120 毫秒及以上常见于左、右束支传导阻滞，也可见于其他室内传导异常。需要结合完整的 12 导联心电图和心脏超声，判断有没有器质性心脏病。",
+      "underwriting_focus": [
+        "传导阻滞的具体分型",
+        "心脏超声是否正常"
+      ],
+      "required_docs": [
+        "完整 12 导联心电图原图及心内科诊断意见",
+        "心脏超声（UCG）报告（排除心肌病或结构性心脏异常）"
+      ],
+      "missing_impact": "若未明确传导阻滞具体分型且缺乏心脏超声排除器质性病变，需由核保员人工审阅心电图原件。",
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：束支传导阻滞和分支传导阻滞",
+          "url": "https://www.msdmanuals.cn/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block",
+          "link_type": "article",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "支气管扩张",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：支气管扩张",
+          "url": "https://www.msdmanuals.cn/home/lung-and-airway-disorders/bronchiectasis-and-atelectasis/bronchiectasis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-04"
+        }
+      ]
+    },
+    {
+      "name": "咽峡炎",
+      "aliases": [
+        "疱疹性咽峡炎"
+      ],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：疱疹性咽峡炎",
+          "url": "https://www.msdmanuals.cn/professional/infectious-diseases/enteroviruses/herpangina",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-09"
+        }
+      ]
+    },
+    {
+      "name": "肠息肉",
+      "aliases": [
+        "结肠息肉",
+        "直肠息肉"
+      ],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：结直肠息肉",
+          "url": "https://www.msdmanuals.cn/home/cancer/tumors-of-the-digestive-system/polyps-of-the-colon-and-rectum",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-05"
+        }
+      ]
+    },
+    {
+      "name": "肛裂",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：肛裂",
+          "url": "https://www.msdmanuals.cn/home/digestive-disorders/anal-and-rectal-disorders/anal-fissure",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-01"
+        }
+      ]
+    },
+    {
+      "name": "肝内钙化斑",
+      "aliases": [
+        "肝钙化灶"
+      ],
+      "references_only": true,
+      "references": []
+    },
+    {
+      "name": "窦性心动过速",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：不适当窦性心动过速综合征",
+          "url": "https://www.msdmanuals.cn/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/syndrome-of-inappropriate-sinus-tachycardia",
+          "link_type": "article",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "不完全左束支传导阻滞",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（专业版）：束支传导阻滞和分支传导阻滞",
+          "url": "https://www.msdmanuals.cn/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block",
+          "link_type": "article",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "脑中风",
+      "aliases": [
+        "缺血性脑卒中",
+        "脑梗死"
+      ],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：缺血性卒中",
+          "url": "https://www.msdmanuals.cn/home/brain,-spinal-cord,-and-nerve-disorders/stroke/ischemic-stroke",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-06"
+        }
+      ]
+    },
+    {
+      "name": "肾囊肿",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：获得性肾囊肿",
+          "url": "https://www.msdmanuals.cn/home/kidney-disorders/cystic-kidney-disorders/acquired-kidney-cysts",
+          "link_type": "article",
+          "checked_at": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "name": "肾积水",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：尿路梗阻",
+          "url": "https://www.msdmanuals.cn/home/urinary-tract-disorders/obstruction-of-the-urinary-tract/urinary-tract-obstruction",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-04"
+        }
+      ]
+    },
+    {
+      "name": "尿道炎",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：尿道炎小知识",
+          "url": "https://www.msdmanuals.cn/home/quick-facts-kidney-and-urinary-tract-disorders/urinary-tract-infections-uti/urethritis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2025-06"
+        }
+      ]
+    },
+    {
+      "name": "过敏性紫癜",
+      "aliases": [
+        "IgA血管炎"
+      ],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：IgA 相关性血管炎",
+          "url": "https://www.msdmanuals.cn/home/bone-joint-and-muscle-disorders/vasculitic-disorders/immunoglobulin-a-associated-vasculitis",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2024-12"
+        }
+      ]
+    },
+    {
+      "name": "白血病",
+      "aliases": [],
+      "references_only": true,
+      "references": [
+        {
+          "name": "默沙东诊疗手册（大众版）：白血病概述",
+          "url": "https://www.msdmanuals.cn/home/cancer/leukemias/overview-of-leukemia",
+          "link_type": "article",
+          "checked_at": "2026-12-15",
+          "reviewed": "2026-02"
+        }
+      ]
+    }
+  ],
+  "links_checked_at": "2026-12-15",
+  "content_checked_at": "2026-12-15"
+}

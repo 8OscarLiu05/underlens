@@ -9,6 +9,7 @@ import {
   toReviewTermsInput,
   type ReviewTermsInput,
 } from '@/core/policyTerms';
+import { formatHitEvidence } from '@/core/reportContract';
 import type { CaseReviewUpdate, MessageRecord, UnderwritingCaseRecord } from '@/core/types';
 import { repository } from '@/services/repository';
 import { ConclusionBadge } from '../ConclusionBadge';
@@ -169,7 +170,7 @@ export function CaseReviewView({
       });
       setReviewFeedback({
         ok: true,
-        text: '人工复核意见与工单号已保存至本地 SQLite，并实时同步至标准 PDF 报告。',
+        text: '已保存，台账与核保报告同步更新。',
       });
     } catch (err) {
       setReviewFeedback({
@@ -403,17 +404,37 @@ export function CaseReviewView({
                       </div>
                       <p>{hit.description}</p>
                       <p className="text-note text-[var(--ink-2)]">
-                        {hit.ruleCode}，因 {hit.hitFacts.join('，')} 命中
+                        {hit.ruleCode}，命中要素：{formatHitEvidence(hit)}
                       </p>
                     </li>
                   ))}
                 </ul>
               )}
 
-              {selectedCase.unmatchedAnomalies.length > 0 && (
-                <p className="note mt-5">
-                  规则库没有收录：{selectedCase.unmatchedAnomalies.join('、')}
-                </p>
+              {selectedCase.audit ? (
+                <>
+                  {selectedCase.audit.transferItems.length > 0 && (
+                    <div className="note mt-5">
+                      <div>
+                        <p className="font-semibold">转人工原因</p>
+                        <ul className="list-disc pl-5">
+                          {selectedCase.audit.transferItems.map((t) => (
+                            <li key={t.text}>{t.text}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                  {selectedCase.audit.missingItems.length > 0 && (
+                    <p className="note mt-3">还缺：{selectedCase.audit.missingItems.join('；')}</p>
+                  )}
+                </>
+              ) : (
+                selectedCase.unmatchedAnomalies.length > 0 && (
+                  <p className="note mt-5">
+                    规则库没有收录：{selectedCase.unmatchedAnomalies.join('、')}
+                  </p>
+                )
               )}
             </section>
 
@@ -571,7 +592,7 @@ export function CaseReviewView({
               </p>
             ) : (
               <span className="text-note text-[var(--ink-2)]">
-                保存后同步写入台账与标准 17+4 核保报告
+                保存后同步更新台账与核保报告
               </span>
             )}
             <button

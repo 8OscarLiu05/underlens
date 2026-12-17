@@ -1,7 +1,17 @@
-import { useEffect, useRef, type RefObject } from 'react';
-import { ArrowUp, Paperclip } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { ArrowUp, Mic, Paperclip, Square, Volume2 } from 'lucide-react';
 import type { MessageRecord, ProductRecord } from '@/core/types';
+import { isSpeechSynthesisSupported, speak, stopSpeaking } from '@/services/voice';
 import { MessageBody } from './MessageBody';
+
+export type VoiceInputState = 'idle' | 'recording' | 'transcribing';
+
+interface VoiceInputControl {
+  state: VoiceInputState;
+  /** 是否已接入可用的语音识别模型 */
+  configured: boolean;
+  onToggle: () => void;
+}
 
 interface ConsultThreadProps {
   product: ProductRecord;
@@ -22,6 +32,7 @@ interface ConsultThreadProps {
   onRestart: () => void;
   onGoConfirm: () => void;
   onOpenVerdict?: () => void;
+  voice?: VoiceInputControl;
 }
 
 export function ConsultThread({
@@ -43,7 +54,20 @@ export function ConsultThread({
   onRestart,
   onGoConfirm,
   onOpenVerdict,
+  voice,
 }: ConsultThreadProps) {
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const canSpeak = isSpeechSynthesisSupported();
+  useEffect(() => () => stopSpeaking(), []);
+  const toggleSpeak = (msg: MessageRecord) => {
+    if (speakingId === msg.id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+    setSpeakingId(msg.id);
+    speak(msg.content, () => setSpeakingId((id) => (id === msg.id ? null : id)));
+  };
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const stickBottomRef = useRef(true);
@@ -81,7 +105,7 @@ export function ConsultThread({
   return (
     <section className="thread rise">
       <div className="flex items-baseline gap-4 pb-4 pt-1 text-note">
-        <h1 className="min-w-0 truncate text-lede font-semibold">{product.name}</h1>
+        <h1 className="min-w-0 text-lede font-semibold">{product.name}</h1>
         <span className="t-quiet shrink-0">
           {turnCount === 0 ? `最多 ${maxTurns} 轮问完` : `第 ${turnCount} 轮，最多 ${maxTurns} 轮`}
         </span>
@@ -121,8 +145,21 @@ export function ConsultThread({
                 <span className="dot" />
                 <div className="min-w-0 leading-[1.8]">
                   <MessageBody content={msg.content} current={current} />
-                  {msg.meta.aiTag && (
-                    <p className="mt-2.5 text-fine text-[var(--ink-3)]">AI 生成·仅供参考</p>
+                  {(msg.meta.aiTag || (current && canSpeak)) && (
+                    <p className="mt-2.5 flex items-center gap-4 text-fine text-[var(--ink-3)]">
+                      {msg.meta.aiTag && <span>AI 生成·仅供参考</span>}
+                      {current && canSpeak && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSpeak(msg)}
+                          aria-pressed={speakingId === msg.id}
+                          className="link inline-flex items-center gap-1 text-[var(--ink-2)]"
+                        >
+                          <Volume2 className="size-4" strokeWidth={1.8} />
+                          {speakingId === msg.id ? '停止朗读' : '朗读'}
+                        </button>
+                      )}
+                    </p>
                   )}
                   {options.length > 0 && (
                     <div className="mt-5 flex flex-wrap gap-2.5">
@@ -176,9 +213,36 @@ export function ConsultThread({
                 onSend(inputText);
               }
             }}
-            placeholder="一句话说完也行：35 岁男，2 类职业，轻度脂肪肝，不抽烟不喝酒"
+            placeholder={
+              voice?.configured
+                ? '打字或点右边的麦克风直接说：35 岁男，公司职员，轻度脂肪肝，不抽烟不喝酒'
+                : '一句话说完也行：35 岁男，2 类职业，轻度脂肪肝，不抽烟不喝酒'
+            }
             className="thread-input"
           />
+          {voice && (
+            <button
+              type="button"
+              aria-label={voice.state === 'recording' ? '结束录音' : '语音输入'}
+              title={
+                voice.configured
+                  ? voice.state === 'recording'
+                    ? '说完点一下结束'
+                    : '点一下开始说话'
+                  : '需先在“接入模型”里接入语音识别服务'
+              }
+              disabled={voice.state === 'transcribing' || (busy && voice.state !== 'recording')}
+              onClick={voice.onToggle}
+              data-recording={voice.state === 'recording' || undefined}
+              className="disc disc-voice size-13.5"
+            >
+              {voice.state === 'recording' ? (
+                <Square className="size-5" strokeWidth={2.2} />
+              ) : (
+                <Mic className="size-5.5" strokeWidth={2} />
+              )}
+            </button>
+          )}
           <button
             type="button"
             aria-label="发送"

@@ -11,6 +11,8 @@ pub struct DbState(pub Mutex<Connection>);
 
 const SEED_RULES_JSON: &str = include_str!("../../data/rules_cleaned.json");
 const SEED_DISEASES_JSON: &str = include_str!("../../data/disease_trees.json");
+/// 项目组补充的高频病追问树；与上面的 13 种分开存放，避免重跑清洗脚本时被覆盖
+const SEED_EXTRA_DISEASES_JSON: &str = include_str!("../../data/disease_trees_extra.json");
 
 fn now_iso() -> String {
     Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
@@ -302,6 +304,7 @@ pub fn init_database(db_path: &Path) -> Result<Connection, String> {
     seed_products_if_empty(&conn)?;
     seed_rules_if_empty(&conn)?;
     seed_diseases_if_empty(&conn)?;
+    seed_extra_diseases(&conn)?;
     seed_providers_and_settings_if_empty(&conn)?;
 
     Ok(conn)
@@ -599,6 +602,32 @@ fn seed_diseases_if_empty(conn: &Connection) -> Result<(), String> {
     for d in diseases {
         conn.execute(
             "INSERT INTO disease_trees (disease_id, category, name, english_name, payload_json, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6)",
+            params![
+                d["disease_id"].as_str().unwrap_or(""),
+                d["category"].as_str().unwrap_or(""),
+                d["name"].as_str().unwrap_or(""),
+                d["english_name"].as_str().unwrap_or(""),
+                d.to_string(),
+                ts,
+            ],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// 每次启动都补齐项目组追问树：只插入库里还没有的 disease_id，已有数据库也能拿到新追问树
+fn seed_extra_diseases(conn: &Connection) -> Result<(), String> {
+    let parsed: Value = serde_json::from_str(SEED_EXTRA_DISEASES_JSON)
+        .map_err(|e| format!("解析 disease_trees_extra.json 失败: {e}"))?;
+    let diseases = parsed["diseases"]
+        .as_array()
+        .ok_or_else(|| "disease_trees_extra.json 缺少 diseases 数组".to_string())?;
+    let ts = now_iso();
+    for d in diseases {
+        conn.execute(
+            "INSERT OR IGNORE INTO disease_trees (disease_id, category, name, english_name, payload_json, updated_at)
              VALUES (?1,?2,?3,?4,?5,?6)",
             params![
                 d["disease_id"].as_str().unwrap_or(""),

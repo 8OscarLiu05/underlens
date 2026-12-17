@@ -53,7 +53,7 @@ export function ProductPicker({
         </div>
 
         <div>
-          <div role="group" aria-label="按险种筛选" className="flex flex-wrap gap-x-5 text-body">
+          <div role="group" aria-label="按险种筛选" className="picker-filters text-body">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -82,7 +82,7 @@ export function ProductPicker({
                     onClick={() => onStart(product)}
                     className="picker-item"
                   >
-                    <span className="truncate">{product.name}</span>
+                    <span className="picker-name">{product.name}</span>
                     <small>{product.productType}</small>
                   </button>
                 </li>

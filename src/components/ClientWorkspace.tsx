@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { diffFacts } from '@/core/caseAudit';
 import { evaluateUnderwriting } from '@/core/engine';
 import { buildUnderwritingCaseRecord, formatLocalDateTime } from '@/core/reportContract';
 import { OFFICIAL_EXAM_REPORT_TRUTH } from '@/core/seedData';
 import {
+  bindPendingYesNoAnswer,
   buildOpeningGreeting,
   computeNextDialogAction,
   createInitialDialogState,
@@ -22,13 +24,21 @@ import type {
   UnderwritingCaseRecord,
   UnderwritingDecision,
 } from '@/core/types';
+import { MEDICAL_KNOWLEDGE } from '@/core/seedData';
 import {
   extractExamReportWithProvider,
   extractSlotsWithProvider,
+  transcribeAudioWithProvider,
 } from '@/services/aiClient';
 import { parseUploadedExamFile } from '@/services/pdfExamParser';
 import { repository } from '@/services/repository';
-import { ConsultThread } from './client/ConsultThread';
+import {
+  isVoiceCaptureSupported,
+  startVoiceRecording,
+  type VoiceRecording,
+} from '@/services/voice';
+import { ConsultThread, type VoiceInputState } from './client/ConsultThread';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { listFactSlots } from './client/factSlots';
 import { ProductPicker } from './client/ProductPicker';
 import { ConsultationExportModal } from './ConsultationExportModal';
@@ -49,9 +59,30 @@ interface ClientWorkspaceProps {
   onSaveSalesCard: (card: SalesCardConfig) => Promise<void>;
   onCaseCreated: (created: UnderwritingCaseRecord) => void;
   onJumpToAdminCases: () => void;
+  /** 语音识别模型（为空时不提供语音输入），使用“对话在用”那组的接口地址与密钥 */
+  asrModel?: string;
+  /** 客户是否已同意把语音发送到识别服务 */
+  voiceConsent?: boolean;
+  onGrantVoiceConsent?: () => Promise<void>;
 }
 
-const PRODUCT_CATEGORIES = ['全部', '健康险', '重疾险', '寿险', '意外险'] as const;
+/** 语音识别的专业词上下文：知识库里的病名与核保常用词 */
+const VOICE_HOTWORDS = Array.from(
+  new Set([
+    'TI-RADS',
+    'BI-RADS',
+    '收缩压',
+    '舒张压',
+    '空腹血糖',
+    '糖化血红蛋白',
+    '小三阳',
+    '大三阳',
+    '并发症',
+    ...MEDICAL_KNOWLEDGE.filter((e) => !e.references_only).map((e) => e.name),
+  ])
+).slice(0, 60);
+
+const PRODUCT_CATEGORIES = ['全部', '健康险', '重疾险', '寿险', '意外险', '防癌险'] as const;
 
 /** 选品画面里「开始预核保」按钮所占的位置，圆点会绕着它排布 */
 const START_HOLE: PlateHole = { x: -0.8, y: 0.4, r: 0.165 };
@@ -71,8 +102,14 @@ export function ClientWorkspace({
   onSaveSalesCard,
   onCaseCreated,
   onJumpToAdminCases,
+  asrModel = '',
+  voiceConsent = false,
+  onGrantVoiceConsent,
 }: ClientWorkspaceProps) {
   const [category, setCategory] = useState<string>('全部');
+  const [voiceState, setVoiceState] = useState<VoiceInputState>('idle');
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
+  const recordingRef = useRef<VoiceRecording | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
 
@@ -221,7 +258,11 @@ export function ClientWorkspace({
           productName: selectedProduct.name,
           rules,
         });
-        nextFacts = mergeCustomerFacts(facts, extracted.factsPatch);
+        // 上一轮单独追问了是/否槽位时，「否」「没有」等简短答复或快捷按钮直接落到该槽位
+        nextFacts = mergeCustomerFacts(facts, {
+          ...extracted.factsPatch,
+          ...bindPendingYesNoAnswer(cleanText, machineState),
+        });
         setProviderNotice(
           extracted.warning
             ? `${extracted.providerLabel}（${extracted.warning}）`
@@ -250,6 +291,7 @@ export function ClientWorkspace({
           activeDiseaseTree: action.activeDiseaseTree || undefined,
           activeTreeQuestion: action.activeTreeQuestion || undefined,
           showConfirmCard: action.showConfirmCard,
+          factChanges: diffFacts(facts, nextFacts),
         },
         createdAt: formatLocalDateTime(),
       };
@@ -332,6 +374,8 @@ export function ClientWorkspace({
         ? `· 检出阳性异常：${reportFacts.rawAnomalies.join('、')}`
         : null,
       extracted.reviewNotice ? `· ${extracted.reviewNotice}` : null,
+      // 远端识别成功但有被拦下的内容（如报告里找不到依据的病名）时，让客户也看得到
+      extracted.usedRemoteAi && extracted.warning ? `· 提示：${extracted.warning}` : null,
       '',
       action.assistantPrompt,
     ]
@@ -347,7 +391,9 @@ export function ClientWorkspace({
         aiTag: true,
         quickOptions: action.quickOptions,
         activeDiseaseTree: action.activeDiseaseTree || undefined,
+        activeTreeQuestion: action.activeTreeQuestion || undefined,
         showConfirmCard: action.showConfirmCard,
+        factChanges: diffFacts(facts, nextFacts),
       },
       createdAt: formatLocalDateTime(),
     };
@@ -373,6 +419,72 @@ export function ClientWorkspace({
       action.showConfirmCard ? 'confirming' : 'collecting'
     );
   };
+
+  // ---------- 语音输入：录音 → 语音识别 → 填进输入框，由客户核对后再发送 ----------
+  const voiceAvailable = Boolean(asrModel && activeChatProvider?.apiKey.trim());
+
+  const startRecording = async () => {
+    try {
+      recordingRef.current = await startVoiceRecording(() => void stopRecording());
+      setVoiceState('recording');
+      setProviderNotice('正在听，说完点一下麦克风结束（最长 60 秒）');
+    } catch (err) {
+      const denied = err instanceof DOMException && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+      setProviderNotice(
+        denied
+          ? '没有拿到麦克风权限。可以在系统设置里允许使用麦克风，或按 Win + H 用 Windows 自带听写输入。'
+          : `无法开始录音：${err instanceof Error ? err.message : String(err)}`
+      );
+      setVoiceState('idle');
+    }
+  };
+
+  const stopRecording = async () => {
+    const rec = recordingRef.current;
+    if (!rec || !activeChatProvider) return;
+    recordingRef.current = null;
+    setVoiceState('transcribing');
+    setProviderNotice('正在把语音转成文字…');
+    try {
+      const audioDataUrl = await rec.stop();
+      const result = await transcribeAudioWithProvider({
+        profile: activeChatProvider,
+        model: asrModel,
+        audioDataUrl,
+        hotwords: VOICE_HOTWORDS,
+      });
+      if (result.ok) {
+        setInputText((prev) => (prev.trim() ? `${prev.trim()}，${result.text}` : result.text));
+        setProviderNotice(`语音已转成文字（${asrModel}），请核对后发送`);
+      } else {
+        setProviderNotice(`语音识别失败：${result.error}。也可以按 Win + H 用 Windows 自带听写。`);
+      }
+    } catch (err) {
+      setProviderNotice(`语音处理失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setVoiceState('idle');
+    }
+  };
+
+  const handleVoiceToggle = () => {
+    if (voiceState === 'recording') {
+      void stopRecording();
+      return;
+    }
+    if (voiceState !== 'idle' || busyText) return;
+    if (!voiceAvailable) {
+      setProviderNotice('语音输入需要先在“接入模型”里接入支持语音识别的服务（如阿里云百炼）。也可以按 Win + H 用 Windows 自带听写。');
+      return;
+    }
+    if (!voiceConsent) {
+      setVoiceConsentOpen(true);
+      return;
+    }
+    void startRecording();
+  };
+
+  // 离开页面时放弃未结束的录音，释放麦克风
+  useEffect(() => () => recordingRef.current?.cancel(), []);
 
   const handleFileChange = async (file: File | undefined) => {
     if (!file || !selectedProduct || busyText) return;
@@ -423,6 +535,7 @@ export function ClientWorkspace({
       product: selectedProduct,
       facts,
       decision: result,
+      messages,
     });
 
     const created = await repository.createCase(record);
@@ -557,6 +670,11 @@ export function ClientWorkspace({
             onRestart={() => startNewSession(selectedProduct)}
             onGoConfirm={() => confirmButtonRef.current?.focus()}
             onOpenVerdict={decision ? () => setRightTab('result') : undefined}
+            voice={
+              isVoiceCaptureSupported()
+                ? { state: voiceState, configured: voiceAvailable, onToggle: handleVoiceToggle }
+                : undefined
+            }
           />
           <FactsConfirmationCard
             facts={facts}
@@ -591,6 +709,21 @@ export function ClientWorkspace({
           onSaveSalesCard={onSaveSalesCard}
         />
       )}
+
+      {/* 第一次使用语音前征得同意：语音属于敏感个人信息 */}
+      <ConfirmDialog
+        open={voiceConsentOpen}
+        title="使用语音输入"
+        description={`说的话会发送到「${activeChatProvider?.name ?? '已接入的模型服务'}」的语音识别模型（${asrModel}）转成文字，再填进输入框给你核对。录音只用于转文字，不会保存。同意后开始录音。`}
+        confirmText="同意并开始说话"
+        cancelText="不用了"
+        onCancel={() => setVoiceConsentOpen(false)}
+        onConfirm={async () => {
+          setVoiceConsentOpen(false);
+          await onGrantVoiceConsent?.();
+          void startRecording();
+        }}
+      />
     </div>
   );
 }

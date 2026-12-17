@@ -1,0 +1,1382 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-15",
+  "notice": "项目组补充的高频病追问树（老师 作业材料.xlsx 的 13 种之外），由 scripts/build_extra_trees.py 生成，请勿手改。",
+  "diseases": [
+    {
+      "disease_id": "DT-X01",
+      "category": "内分泌与代谢",
+      "name": "高尿酸血症",
+      "english_name": "Hyperuricemia / Gout",
+      "raw_name": "高尿酸血症-Hyperuricemia / Gout",
+      "definition": "血液里的尿酸偏高。国内指南的标准是：不分男女，非同日两次血尿酸超过 420 μmol/L。尿酸结晶沉积在关节会引起痛风，表现为关节突然红肿剧痛；长期控制不好还可能出现痛风石、尿酸性肾结石。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "近 6 个月血尿酸与肾功能（肌酐）检查",
+        "痛风发作时的门诊病历及降尿酸用药记录",
+        "泌尿系超声（排查尿酸性肾结石）"
+      ],
+      "missing_impact": "缺少血尿酸和肾功能结果时，无法区分单纯尿酸偏高与已经累及肾脏的痛风，通常只能按较重情况处理或转人工。",
+      "authority_source": "中华医学会内分泌学分会《中国高尿酸血症与痛风诊疗指南（2019）》，中华内分泌代谢杂志 2020年36卷1期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "是否有过痛风发作（关节突然红肿剧痛）？",
+        "level": 1,
+        "options": [
+          {
+            "label": "否，只是体检尿酸偏高",
+            "next": {
+              "question": "最近一次血尿酸是否低于 540 μmol/L？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：高尿酸血症及痛风相关治疗",
+                      "exclusion_note": "高尿酸血症及痛风相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：高尿酸血症及痛风相关治疗",
+                      "exclusion_note": "高尿酸血症及痛风相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "是",
+            "next": {
+              "question": "是否有痛风石、尿酸性肾结石或肾功能异常？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "否",
+                  "next": {
+                    "question": "近一年发作是否少于 2 次？",
+                    "level": 3,
+                    "options": [
+                      {
+                        "label": "是",
+                        "results": {
+                          "寿险": {
+                            "conclusion": "标准体承保",
+                            "raw_text": "标体承保",
+                            "exclusion_note": "",
+                            "needs_manual_review": false
+                          },
+                          "重疾险": {
+                            "conclusion": "加费承保",
+                            "raw_text": "加费承保",
+                            "exclusion_note": "",
+                            "needs_manual_review": false
+                          },
+                          "健康险": {
+                            "conclusion": "除外责任",
+                            "raw_text": "除外：痛风及其并发症",
+                            "exclusion_note": "痛风及其并发症",
+                            "needs_manual_review": false
+                          },
+                          "防癌险": {
+                            "conclusion": "标准体承保",
+                            "raw_text": "标体承保",
+                            "exclusion_note": "",
+                            "needs_manual_review": false
+                          }
+                        }
+                      },
+                      {
+                        "label": "否",
+                        "results": {
+                          "寿险": {
+                            "conclusion": "加费承保",
+                            "raw_text": "加费承保",
+                            "exclusion_note": "",
+                            "needs_manual_review": false
+                          },
+                          "重疾险": {
+                            "conclusion": "加费承保",
+                            "raw_text": "加费承保",
+                            "exclusion_note": "",
+                            "needs_manual_review": false
+                          },
+                          "健康险": {
+                            "conclusion": "除外责任",
+                            "raw_text": "除外：痛风及其并发症",
+                            "exclusion_note": "痛风及其并发症",
+                            "needs_manual_review": false
+                          },
+                          "防癌险": {
+                            "conclusion": "标准体承保",
+                            "raw_text": "标体承保",
+                            "exclusion_note": "",
+                            "needs_manual_review": false
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "转人工",
+                      "raw_text": "合并肾脏损害，需提交详细病史资料进行人工核保。",
+                      "exclusion_note": "",
+                      "needs_manual_review": true
+                    },
+                    "健康险": {
+                      "conclusion": "拒保",
+                      "raw_text": "无法承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X02",
+      "category": "乳腺",
+      "name": "乳腺结节",
+      "english_name": "Breast Nodule",
+      "raw_name": "乳腺结节-Breast Nodule",
+      "definition": "体检超声发现的乳腺里的小团块，大多数不是癌（常见的是纤维腺瘤、囊肿）。医生按 BI-RADS 分级判断风险：3 类恶性可能低于 2%，一般短期复查；4 类及以上属于可疑，需要穿刺或活检明确。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "近 6 个月乳腺超声或钼靶报告（含 BI-RADS 分级）",
+        "做过穿刺或切除的，提供病理报告",
+        "既往复查报告（看是否增大）"
+      ],
+      "missing_impact": "没有 BI-RADS 分级时，无法区分良性结节与需要排查恶性的结节，通常会延期或转人工。",
+      "authority_source": "中国抗癌协会乳腺癌专业委员会等《中国抗癌协会乳腺癌诊治指南与规范（2024年版）》，中国癌症杂志 2023年33卷12期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "最近一次乳腺超声的 BI-RADS 分级是？",
+        "level": 1,
+        "options": [
+          {
+            "label": "1–2 级",
+            "results": {
+              "寿险": {
+                "conclusion": "标准体承保",
+                "raw_text": "标体承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              },
+              "重疾险": {
+                "conclusion": "标准体承保",
+                "raw_text": "标体承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              },
+              "健康险": {
+                "conclusion": "标准体承保",
+                "raw_text": "标体承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              },
+              "防癌险": {
+                "conclusion": "标准体承保",
+                "raw_text": "标体承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              }
+            }
+          },
+          {
+            "label": "3 级",
+            "next": {
+              "question": "是否已复查满 1 年且没有增大？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺恶性肿瘤",
+                      "exclusion_note": "乳腺恶性肿瘤",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺疾病相关治疗",
+                      "exclusion_note": "乳腺疾病相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺恶性肿瘤",
+                      "exclusion_note": "乳腺恶性肿瘤",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期至复查稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺疾病相关治疗",
+                      "exclusion_note": "乳腺疾病相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期至复查稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "4 级及以上",
+            "next": {
+              "question": "是否已穿刺或手术，病理为良性？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺恶性肿瘤",
+                      "exclusion_note": "乳腺恶性肿瘤",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺疾病相关治疗",
+                      "exclusion_note": "乳腺疾病相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：乳腺恶性肿瘤",
+                      "exclusion_note": "乳腺恶性肿瘤",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确病理后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确病理后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确病理后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确病理后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "不清楚",
+            "results": {
+              "寿险": {
+                "conclusion": "转人工",
+                "raw_text": "请提供含 BI-RADS 分级的乳腺超声报告，由核保人员评估。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              },
+              "重疾险": {
+                "conclusion": "转人工",
+                "raw_text": "请提供含 BI-RADS 分级的乳腺超声报告，由核保人员评估。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              },
+              "健康险": {
+                "conclusion": "转人工",
+                "raw_text": "请提供含 BI-RADS 分级的乳腺超声报告，由核保人员评估。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              },
+              "防癌险": {
+                "conclusion": "转人工",
+                "raw_text": "请提供含 BI-RADS 分级的乳腺超声报告，由核保人员评估。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X03",
+      "category": "呼吸系统",
+      "name": "肺结节",
+      "english_name": "Pulmonary Nodule",
+      "raw_name": "肺结节-Pulmonary Nodule",
+      "definition": "影像上看到的、直径小于 3 厘米并被肺组织包围的小阴影。原因很多，直径小的多数是良性，两年以上没有增大也多提示良性。医生主要看大小、密度（实性还是磨玻璃）、有没有长大，以及吸烟史和肺癌家族史来判断风险。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "最近一次及既往的胸部 CT 报告（含大小与密度描述）",
+        "呼吸科门诊意见与随访计划",
+        "已手术的，提供病理报告"
+      ],
+      "missing_impact": "只有一次 CT、无法判断是否稳定时，核保通常要求延期，等复查结果再评估。",
+      "authority_source": "中华医学会呼吸病学分会肺癌学组等《肺结节诊治中国专家共识（2018年版）》，中华结核和呼吸杂志 2018年41卷10期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "CT 报告中最大结节的直径是？",
+        "level": 1,
+        "options": [
+          {
+            "label": "5 毫米及以下",
+            "next": {
+              "question": "复查 CT 是否已稳定 2 年以上？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期至复查稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期至复查稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期至复查稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "6–8 毫米",
+            "next": {
+              "question": "复查 CT 是否已稳定 2 年以上？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：肺恶性肿瘤",
+                      "exclusion_note": "肺恶性肿瘤",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：肺结节相关治疗",
+                      "exclusion_note": "肺结节相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：肺恶性肿瘤",
+                      "exclusion_note": "肺恶性肿瘤",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "8 毫米以上",
+            "next": {
+              "question": "是否已手术切除，病理为良性？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确性质后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确性质后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确性质后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "待明确性质后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X04",
+      "category": "肝胆",
+      "name": "胆囊息肉",
+      "english_name": "Gallbladder Polyp",
+      "raw_name": "胆囊息肉-Gallbladder Polyp",
+      "definition": "胆囊壁上向腔内长出的小隆起，大多数小于 1 厘米、由胆固醇类物质构成，没有症状，属于良性。小于 1 厘米的一般定期做超声复查，大于 1 厘米时通常建议切除胆囊。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "近 6 个月肝胆超声报告（含息肉大小）",
+        "既往超声报告用于对比",
+        "已切除胆囊的，提供手术记录与病理"
+      ],
+      "missing_impact": "缺少大小描述时无法判断是否属于需要手术的息肉，可能延期或转人工。",
+      "authority_source": "中华医学会外科学分会胆道外科学组等《胆囊良性疾病外科治疗的专家共识（2021版）》，中华外科杂志 2022年60卷1期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "最大息肉的直径是否小于 1 厘米？",
+        "level": 1,
+        "options": [
+          {
+            "label": "是",
+            "next": {
+              "question": "复查是否稳定（1 年内没有增大）？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：胆囊疾病相关治疗",
+                      "exclusion_note": "胆囊疾病相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：胆囊恶性肿瘤",
+                      "exclusion_note": "胆囊恶性肿瘤",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：胆囊疾病相关治疗",
+                      "exclusion_note": "胆囊疾病相关治疗",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：胆囊恶性肿瘤",
+                      "exclusion_note": "胆囊恶性肿瘤",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "否，1 厘米及以上",
+            "next": {
+              "question": "是否已切除胆囊，病理为良性？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "建议手术后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "建议手术后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "建议手术后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X05",
+      "category": "肝胆",
+      "name": "胆结石",
+      "english_name": "Gallstones",
+      "raw_name": "胆结石-Gallstones",
+      "definition": "胆囊里形成的结石。约八成的人多年没有症状，是体检超声才发现的；部分人会出现上腹部疼痛（胆绞痛），吃得过饱可能诱发，严重时可引发胆囊炎、胰腺炎。没有症状的通常不需要治疗。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "近 6 个月肝胆超声报告",
+        "发作时的门诊或住院病历",
+        "已切除胆囊的，提供手术记录"
+      ],
+      "missing_impact": "未说明是否有过发作或并发症时，医疗险可能除外胆囊相关责任或转人工。",
+      "authority_source": "中华医学会外科学分会胆道外科学组等《胆囊良性疾病外科治疗的专家共识（2021版）》，中华外科杂志 2022年60卷1期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "是否已切除胆囊？",
+        "level": 1,
+        "options": [
+          {
+            "label": "是",
+            "next": {
+              "question": "术后是否已满 3 个月且恢复良好？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "术后满 3 个月再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "术后满 3 个月再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "否",
+            "next": {
+              "question": "近一年是否有过胆绞痛、胆囊炎或胰腺炎发作？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：胆囊、胆管疾病及胰腺炎",
+                      "exclusion_note": "胆囊、胆管疾病及胰腺炎",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：胆囊、胆管疾病及胰腺炎",
+                      "exclusion_note": "胆囊、胆管疾病及胰腺炎",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X06",
+      "category": "泌尿系统",
+      "name": "肾结石",
+      "english_name": "Kidney Stones",
+      "raw_name": "肾结石-Kidney Stones",
+      "definition": "肾脏里形成的结石。小结石可能没有症状或随尿排出；结石移动卡住时会引起剧烈腰痛、血尿，长期堵塞还可能导致肾积水、影响肾功能。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "近 6 个月泌尿系超声或 CT",
+        "尿常规与肾功能",
+        "碎石或手术记录（如有）"
+      ],
+      "missing_impact": "未提供是否有肾积水的检查时，无法排除对肾功能的影响，可能转人工。",
+      "authority_source": "中华医学会泌尿外科学分会等《中国泌尿外科和男科疾病诊断治疗指南（2022版）》泌尿系结石章，科学出版社",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "是否合并肾积水、反复泌尿系感染或肾功能异常？",
+        "level": 1,
+        "options": [
+          {
+            "label": "否",
+            "next": {
+              "question": "最大结石是否小于 1 厘米（或已排出、已处理）？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：泌尿系结石及其并发症",
+                      "exclusion_note": "泌尿系结石及其并发症",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "结石处理后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "是",
+            "results": {
+              "寿险": {
+                "conclusion": "转人工",
+                "raw_text": "合并肾积水或肾功能异常，需提交详细病史资料进行人工核保。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              },
+              "重疾险": {
+                "conclusion": "转人工",
+                "raw_text": "合并肾积水或肾功能异常，需提交详细病史资料进行人工核保。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              },
+              "健康险": {
+                "conclusion": "转人工",
+                "raw_text": "合并肾积水或肾功能异常，需提交详细病史资料进行人工核保。",
+                "exclusion_note": "",
+                "needs_manual_review": true
+              },
+              "防癌险": {
+                "conclusion": "标准体承保",
+                "raw_text": "标体承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X07",
+      "category": "内分泌与代谢",
+      "name": "甲状腺功能亢进",
+      "english_name": "Hyperthyroidism",
+      "raw_name": "甲状腺功能亢进-Hyperthyroidism",
+      "definition": "甲状腺分泌的激素过多，常见心慌、怕热、多汗、消瘦、手抖等，最常见的原因是 Graves 病。经药物、碘-131 或手术治疗后，多数可以控制。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "近 6 个月甲功五项（FT3、FT4、TSH 等）",
+        "内分泌科病历与用药记录",
+        "碘-131 或手术治疗记录（如有）"
+      ],
+      "missing_impact": "缺少近期甲功结果时无法判断是否已控制，通常延期或转人工。",
+      "authority_source": "中华医学会内分泌学分会等《中国甲状腺功能亢进症和其他原因所致甲状腺毒症诊治指南》，中华内分泌代谢杂志 2022年38卷8期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "目前甲状腺功能是否已恢复正常，并稳定 6 个月以上？",
+        "level": 1,
+        "options": [
+          {
+            "label": "是",
+            "next": {
+              "question": "现在的治疗情况是？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "仍在服药",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：甲状腺疾病及其并发症",
+                      "exclusion_note": "甲状腺疾病及其并发症",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "已停药或做过碘-131、手术",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：甲状腺疾病及其并发症",
+                      "exclusion_note": "甲状腺疾病及其并发症",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "否",
+            "next": {
+              "question": "是否有突眼、心律失常（如房颤）或心力衰竭？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "否",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "甲功稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "甲功稳定后再评估",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "延期承保",
+                      "raw_text": "延期承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "拒保",
+                      "raw_text": "无法承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "拒保",
+                      "raw_text": "无法承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "disease_id": "DT-X08",
+      "category": "呼吸系统",
+      "name": "哮喘",
+      "english_name": "Asthma",
+      "raw_name": "哮喘-Asthma",
+      "definition": "气道慢性炎症引起反复发作的喘息、胸闷、咳嗽，常在夜间或接触过敏原后加重。规范使用吸入药物后，多数人可以长期良好控制。",
+      "has_decision_tree": true,
+      "required_docs": [
+        "肺功能检查报告",
+        "近 1 年呼吸科病历与用药",
+        "住院记录（如有）"
+      ],
+      "missing_impact": "缺少发作频率与用药情况时无法判断控制程度，可能除外相关责任或转人工。",
+      "authority_source": "中华医学会呼吸病学分会《支气管哮喘防治指南（2024年版）》，中华结核和呼吸杂志 2025年48卷3期",
+      "authority_url": "",
+      "updated_at": "2026-12-15",
+      "direct_results": null,
+      "source": "project_curated",
+      "review_note": "追问分界值参考公开医学资料；各险种结论为项目组的模拟口径，偏保守，正式使用前需经核保人员审核。",
+      "tree": {
+        "question": "近一年是否因哮喘住院或看过急诊？",
+        "level": 1,
+        "options": [
+          {
+            "label": "否",
+            "next": {
+              "question": "是否需要每天长期用药（如吸入激素）来控制？",
+              "level": 2,
+              "options": [
+                {
+                  "label": "否，只是偶尔发作",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：哮喘及其并发症",
+                      "exclusion_note": "哮喘及其并发症",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                },
+                {
+                  "label": "是",
+                  "results": {
+                    "寿险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "重疾险": {
+                      "conclusion": "加费承保",
+                      "raw_text": "加费承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    },
+                    "健康险": {
+                      "conclusion": "除外责任",
+                      "raw_text": "除外：哮喘及其并发症",
+                      "exclusion_note": "哮喘及其并发症",
+                      "needs_manual_review": false
+                    },
+                    "防癌险": {
+                      "conclusion": "标准体承保",
+                      "raw_text": "标体承保",
+                      "exclusion_note": "",
+                      "needs_manual_review": false
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": "是",
+            "results": {
+              "寿险": {
+                "conclusion": "延期承保",
+                "raw_text": "延期承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              },
+              "重疾险": {
+                "conclusion": "拒保",
+                "raw_text": "无法承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              },
+              "健康险": {
+                "conclusion": "拒保",
+                "raw_text": "无法承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              },
+              "防癌险": {
+                "conclusion": "标准体承保",
+                "raw_text": "标体承保",
+                "exclusion_note": "",
+                "needs_manual_review": false
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { extractExamReportWithProvider } from '@/services/aiClient';
 import { extractExamMeasurements, isOfficialExamReport } from '../examReport';
-import { OFFICIAL_EXAM_REPORT_TRUTH } from '../seedData';
+import { getSeedRules, OFFICIAL_EXAM_REPORT_TRUTH } from '../seedData';
 import type { AiProviderProfile } from '../types';
 
 /** 官方样本文本层节选（保留原件中的康熙部首字符与换行空格特征） */
@@ -64,7 +64,24 @@ describe('体检报告识别：不得把他人报告当成官方样本', () => {
       bmi: 21,
       systolicBp: 118,
       diastolicBp: 76,
+      rawAnomalies: ['胰腺回声增强'],
     });
+    expect(result.reviewNotice).toContain('请对照报告核对');
+  });
+
+  it('不用预置真值，只靠本地解析，也能读出官方样本的数值、异常项与脂肪肝程度', async () => {
+    const text = OFFICIAL_TEXT.replace('【4】', '【3】屈光不正,矫正视力欠佳 【4】');
+    const result = await extract({ offlineFallbackEnabled: false, extractedPdfText: text, rules: getSeedRules() });
+    expect(result.providerLabel).toContain('本地 PDF 文本层');
+    expect(result.factsPatch).toMatchObject({
+      heightCm: 180.5, weightKg: 94.5, bmi: 29, systolicBp: 133, diastolicBp: 81, diseases: ['脂肪肝'], diseaseSeverity: '轻度',
+    });
+    expect(result.factsPatch.rawAnomalies).toEqual(['胰腺回声增强', '体重指数增高', '屈光不正,矫正视力欠佳', '轻至中度脂肪肝', 'QRS时限增宽']);
+  });
+
+  it('报告没有编号汇总时，只读数值并提示异常项尚未识别；建议段落里的病名不算', async () => {
+    const result = await extract({ extractedPdfText: '身高 162 cm 体重 55 Kg 建议：过量饮酒、糖尿病、高血压均可加重病情', rules: getSeedRules() });
+    expect(result.factsPatch).toEqual({ heightCm: 162, weightKg: 55 });
     expect(result.reviewNotice).toContain('异常结论尚未识别');
   });
 

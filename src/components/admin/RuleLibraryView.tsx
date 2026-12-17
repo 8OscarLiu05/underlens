@@ -7,7 +7,9 @@ import {
   reconcileImportedRules,
 } from '@/core/excelCodec';
 import { exportRulesToJsonPack, parseRulesFromJsonText } from '@/core/jsonRuleCodec';
+import type { RuleChangeEntry } from '@/core/ruleChangeLog';
 import type { RuleRecord } from '@/core/types';
+import { RuleChangeLogDrawer } from './RuleChangeLogDrawer';
 import { ConclusionBadge } from '../ConclusionBadge';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { SelectMenu } from '../ui/SelectMenu';
@@ -29,6 +31,7 @@ interface RuleLibraryViewProps {
   onImportMerge: (rules: RuleRecord[]) => Promise<void>;
   onReplaceAll: (rules: RuleRecord[]) => Promise<void>;
   onResetSeed: () => Promise<void>;
+  changeLog?: RuleChangeEntry[];
 }
 
 const PAGE_SIZE = 20;
@@ -42,7 +45,9 @@ export function RuleLibraryView({
   onImportMerge,
   onReplaceAll,
   onResetSeed,
+  changeLog = [],
 }: RuleLibraryViewProps) {
+  const [logOpen, setLogOpen] = useState(false);
   const [query, setQuery] = useState(seed.query ?? '');
   const [productType, setProductType] = useState(seed.productType ?? '全部');
   const [ruleType, setRuleType] = useState('全部');
@@ -214,6 +219,9 @@ export function RuleLibraryView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => setLogOpen(true)} className="btn">
+            修改记录{changeLog.length > 0 ? ` ${changeLog.length}` : ''}
+          </button>
           <div ref={ioRef} className="relative">
             <button
               type="button"
@@ -338,6 +346,8 @@ export function RuleLibraryView({
           </button>
         </div>
       </div>
+
+      {logOpen && <RuleChangeLogDrawer entries={changeLog} onClose={() => setLogOpen(false)} />}
 
       <input
         ref={excelInputRef}

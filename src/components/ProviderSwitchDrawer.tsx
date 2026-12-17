@@ -9,6 +9,8 @@ import type {
 import {
   fetchProviderModels,
   pingAiProvider,
+  pingVisionProvider,
+  type VisionPingResult,
   type AiModelListResult,
   type AiProxyResult,
 } from '@/services/aiClient';
@@ -53,7 +55,7 @@ export function ProviderSwitchDrawer({
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [pinging, setPinging] = useState(false);
-  const [pingResult, setPingResult] = useState<AiProxyResult | null>(null);
+  const [pingResult, setPingResult] = useState<AiProxyResult | VisionPingResult | null>(null);
   const [fetchingModels, setFetchingModels] = useState(false);
   const [modelsByProfile, setModelsByProfile] = useState<Record<string, AiRemoteModel[]>>({});
   const [modelFetchMeta, setModelFetchMeta] = useState<
@@ -230,6 +232,32 @@ export function ProviderSwitchDrawer({
     }
   };
 
+  /** 看图模型单独测：真的发一张写着数字的小图，确认模型能读图 */
+  const handleVisionPing = async () => {
+    if (!draft) return;
+    const headers = parseHeadersSafe();
+    if (!headers) {
+      setSaveNotice('自定义请求头 JSON 格式有误，请修正后再测速');
+      return;
+    }
+    const temp = parseTemperatureSafe();
+    setPinging(true);
+    setPingResult(null);
+    try {
+      const res = await pingVisionProvider(
+        {
+          ...draft,
+          temperature: temp.valid ? temp.value : draft.temperature,
+          extraHeaders: headers,
+        },
+        draft.visionModel
+      );
+      setPingResult(res);
+    } finally {
+      setPinging(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!draft) return;
     if (providers.length <= 1) {
@@ -285,6 +313,31 @@ export function ProviderSwitchDrawer({
           >
             {offlineFallback ? '已开启' : '已关闭'}
           </button>
+        </div>
+
+        {/* 语音输入：使用“对话在用”那组的接口地址与密钥，只需填语音识别模型名 */}
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-[var(--line)] py-5">
+          <div className="min-w-0 flex-1 basis-[22em]">
+            <div className="font-semibold">语音输入</div>
+            <div className="text-[var(--ink-2)]">
+              用“对话在用”那组的接口和密钥调用语音识别。阿里云百炼留空即默认 qwen3-asr-flash；其他服务填写其支持 OpenAI
+              兼容方式的语音模型，留空则不显示麦克风。
+            </div>
+          </div>
+          <label className="box min-w-[16em]">
+            <span>语音识别模型</span>
+            <input
+              key={settings.asr_model ?? ''}
+              type="text"
+              defaultValue={settings.asr_model ?? ''}
+              placeholder="qwen3-asr-flash"
+              onBlur={(e) => {
+                const next = e.target.value.trim();
+                if (next !== (settings.asr_model ?? '')) void onUpdateSettings({ asr_model: next });
+              }}
+              className="inp"
+            />
+          </label>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 min-[900px]:grid-cols-[calc(250*var(--u))_minmax(0,1fr)]">
@@ -591,9 +644,15 @@ export function ProviderSwitchDrawer({
                 <div className="note" role="status" data-ok={pingResult.ok}>
                   <div className="min-w-0">
                     <div>
-                      {pingResult.ok
-                        ? `连接正常，用时 ${pingResult.latencyMs} 毫秒（HTTP ${pingResult.status}）`
-                        : `连接失败（HTTP ${pingResult.status}）`}
+                      {'visionVerified' in pingResult
+                        ? pingResult.ok
+                          ? `看图正常：模型读出了测试图片里的数字，用时 ${pingResult.latencyMs} 毫秒`
+                          : pingResult.status === 200
+                            ? '模型能连上，但看不懂图片'
+                            : `看图测试失败（HTTP ${pingResult.status}）`
+                        : pingResult.ok
+                          ? `连接正常，用时 ${pingResult.latencyMs} 毫秒（HTTP ${pingResult.status}）`
+                          : `连接失败（HTTP ${pingResult.status}）`}
                     </div>
                     {pingResult.error && (
                       <div className="break-all text-note text-[var(--ink-2)]">
@@ -614,11 +673,11 @@ export function ProviderSwitchDrawer({
             >
               {pinging ? '正在测试…' : '测试对话连通'}
             </button>
-            {draft.visionModel.trim() && draft.visionModel !== draft.chatModel && (
+            {draft.visionModel.trim() && (
               <button
                 type="button"
                 disabled={pinging}
-                onClick={() => handlePing(draft.visionModel)}
+                onClick={handleVisionPing}
                 className="btn"
               >
                 {pinging ? '正在测试…' : '测试看图模型'}

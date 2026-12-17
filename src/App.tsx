@@ -12,7 +12,50 @@ import type {
   SalesCardConfig,
   UnderwritingCaseRecord,
 } from '@/core/types';
+import { planProjectSeed } from '@/core/projectSeed';
+import {
+  appendRuleChanges,
+  buildRuleChange,
+  parseRuleChangeLog,
+  RULE_CHANGE_LOG_KEY,
+  type RuleChangeEntry,
+} from '@/core/ruleChangeLog';
+import { fetchLocalConfig, planLocalConfig } from '@/services/localConfig';
 import { isTauriRuntime, repository, type BootstrapData } from '@/services/repository';
+
+/** 启动后补入或升级项目组规则与防癌险产品（每个版本只处理一次，核保师改过或删过的不动） */
+async function applyProjectSeed(boot: BootstrapData): Promise<BootstrapData> {
+  const plan = planProjectSeed({ rules: boot.rules, products: boot.products, settings: boot.settings });
+  if (!plan) return boot;
+  const addedRules: BootstrapData['rules'] = [];
+  for (const rule of plan.rulesToAdd) addedRules.push(await repository.upsertRule(rule));
+  const updatedRules = new Map<string, BootstrapData['rules'][number]>();
+  for (const rule of plan.rulesToUpdate) updatedRules.set(rule.ruleCode, await repository.upsertRule(rule));
+  const addedProducts: BootstrapData['products'] = [];
+  for (const product of plan.productsToAdd) addedProducts.push(await repository.upsertProduct(product));
+  const settings = await repository.saveSettings(plan.settingsPatch);
+  return {
+    ...boot,
+    rules: [...boot.rules.map((r) => updatedRules.get(r.ruleCode) || r), ...addedRules],
+    products: [...boot.products, ...addedProducts],
+    settings,
+  };
+}
+
+/** 测试包：启动时自动载入同一文件夹里填好的模型配置；普通浏览器版与桌面版没有这份配置，直接跳过 */
+async function applyLocalConfig(boot: BootstrapData): Promise<BootstrapData> {
+  if (isTauriRuntime()) return boot;
+  const config = await fetchLocalConfig();
+  const plan = config && planLocalConfig(config, boot);
+  if (!plan) return boot;
+  const saved = await repository.upsertProvider(plan.provider);
+  const settings = await repository.saveSettings(plan.settingsPatch);
+  return {
+    ...boot,
+    providers: [saved, ...boot.providers.filter((p) => p.id !== saved.id)],
+    settings,
+  };
+}
 
 const DEFAULT_SALES_CARD: SalesCardConfig = {
   name: '林顾问',
@@ -34,6 +77,8 @@ export default function App() {
   useEffect(() => {
     repository
       .bootstrap()
+      .then(applyProjectSeed)
+      .then(applyLocalConfig)
       .then(setData)
       .catch((err) => setError(err instanceof Error ? err.message : String(err)));
   }, []);
@@ -65,6 +110,19 @@ export default function App() {
   }, [data]);
 
   const offlineFallbackEnabled = data ? data.settings.offline_fallback_enabled !== 'false' : true;
+
+  // 语音识别模型：设置里填了就用设置的；没填且接的是阿里云百炼时默认 qwen3-asr-flash（实测可用的 OpenAI 兼容语音模型）
+  const asrModel =
+    data?.settings.asr_model?.trim() ||
+    (activeChatProvider?.baseUrl.includes('dashscope') ? 'qwen3-asr-flash' : '');
+  const voiceConsent = data?.settings.voice_consent === 'true';
+
+  // 长辈模式：放大全站字号、加深辅助文字，记在设置里，下次打开仍然生效
+  const elderMode = data?.settings.elder_mode === 'true';
+  useEffect(() => {
+    if (elderMode) document.documentElement.dataset.elder = 'true';
+    else delete document.documentElement.dataset.elder;
+  }, [elderMode]);
   const hasRemoteChatKey = Boolean(activeChatProvider?.apiKey.trim());
 
   // --- AI Provider & Settings ---
@@ -96,9 +154,18 @@ export default function App() {
     await handleUpdateSettings({ sales_card_json: JSON.stringify(card) });
   };
 
+  /** 规则修改留痕：写入设置表 rule_change_log（浏览器版本地存储 / 桌面版 SQLite） */
+  const recordRuleChanges = async (entries: RuleChangeEntry[]) => {
+    if (entries.length === 0) return;
+    const current = data?.settings[RULE_CHANGE_LOG_KEY];
+    await handleUpdateSettings({ [RULE_CHANGE_LOG_KEY]: appendRuleChanges(current, entries) });
+  };
+
   // --- Rules CRUD & Hot-Swap ---
   const handleSaveRule = async (rule: RuleRecord) => {
+    const before = data?.rules.find((r) => r.ruleCode === rule.ruleCode);
     const saved = await repository.upsertRule(rule);
+    await recordRuleChanges([buildRuleChange({ action: before ? 'update' : 'create', before, after: saved })]);
     setData((prev) => {
       if (!prev) return prev;
       const idx = prev.rules.findIndex((r) => r.ruleCode === saved.ruleCode);
@@ -110,7 +177,13 @@ export default function App() {
   };
 
   const handleToggleRule = async (ruleCode: string, enabled: boolean) => {
+    const before = data?.rules.find((r) => r.ruleCode === ruleCode);
     await repository.toggleRule(ruleCode, enabled);
+    if (before) {
+      await recordRuleChanges([
+        buildRuleChange({ action: enabled ? 'enable' : 'disable', before, after: { ...before, enabled } }),
+      ]);
+    }
     setData((prev) =>
       prev
         ? {
@@ -122,26 +195,55 @@ export default function App() {
   };
 
   const handleDeleteRule = async (ruleCode: string) => {
+    const before = data?.rules.find((r) => r.ruleCode === ruleCode);
     await repository.deleteRule(ruleCode);
+    if (before) await recordRuleChanges([buildRuleChange({ action: 'delete', before })]);
     setData((prev) =>
       prev ? { ...prev, rules: prev.rules.filter((r) => r.ruleCode !== ruleCode) } : prev
     );
   };
 
+  /** 批量变更（导入、整库替换、重置）逐条比对新旧规则，记下新增、修改、删除了哪些 */
+  const summarizeBulkChange = (before: RuleRecord[], after: RuleRecord[]) => {
+    const oldByCode = new Map(before.map((r) => [r.ruleCode, r]));
+    const newCodes = new Set(after.map((r) => r.ruleCode));
+    let added = 0;
+    let updated = 0;
+    for (const r of after) {
+      const old = oldByCode.get(r.ruleCode);
+      if (!old) added += 1;
+      else if (buildRuleChange({ action: 'update', before: old, after: r }).changes?.length) updated += 1;
+    }
+    const removed = before.filter((r) => !newCodes.has(r.ruleCode)).length;
+    return `新增 ${added} 条、修改 ${updated} 条、删除 ${removed} 条，现共 ${after.length} 条`;
+  };
+
   const handleImportRulesMerge = async (incoming: RuleRecord[]) => {
+    const before = data?.rules ?? [];
     await repository.importRulesMerge(incoming);
     const refreshed = await repository.bootstrap();
+    await recordRuleChanges([
+      buildRuleChange({ action: 'import', summary: `合并导入 ${incoming.length} 条规则：${summarizeBulkChange(before, refreshed.rules)}` }),
+    ]);
     setData((prev) => (prev ? { ...prev, rules: refreshed.rules } : refreshed));
   };
 
   const handleReplaceAllRules = async (incoming: RuleRecord[]) => {
+    const before = data?.rules ?? [];
     await repository.replaceAllRules(incoming);
     const refreshed = await repository.bootstrap();
+    await recordRuleChanges([
+      buildRuleChange({ action: 'replace', summary: `整库替换：${summarizeBulkChange(before, refreshed.rules)}` }),
+    ]);
     setData((prev) => (prev ? { ...prev, rules: refreshed.rules } : refreshed));
   };
 
   const handleResetRulesSeed = async () => {
+    const before = data?.rules ?? [];
     const restored = await repository.resetRulesToSeed();
+    await recordRuleChanges([
+      buildRuleChange({ action: 'reset', summary: `重置为初始规则库：${summarizeBulkChange(before, restored)}` }),
+    ]);
     setData((prev) => (prev ? { ...prev, rules: restored } : prev));
   };
 
@@ -230,6 +332,17 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {data && (
+          <button
+            type="button"
+            aria-pressed={elderMode}
+            onClick={() => handleUpdateSettings({ elder_mode: elderMode ? 'false' : 'true' })}
+            className="link topbar-elder pointer-events-auto text-note"
+            title="放大字号、加深文字颜色，方便长辈阅读"
+          >
+            {elderMode ? '恢复标准字号' : '大字模式'}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setProviderDrawerOpen(true)}
@@ -264,6 +377,9 @@ export default function App() {
             onSaveSalesCard={handleSaveSalesCard}
             onCaseCreated={handleCaseCreated}
             onJumpToAdminCases={jumpToAdminCases}
+            asrModel={asrModel}
+            voiceConsent={voiceConsent}
+            onGrantVoiceConsent={() => handleUpdateSettings({ voice_consent: 'true' })}
           />
         ) : (
           <AdminWorkspace
@@ -274,6 +390,7 @@ export default function App() {
             products={data.products}
             diseaseTrees={data.diseaseTrees}
             cases={data.cases}
+            ruleChangeLog={parseRuleChangeLog(data.settings[RULE_CHANGE_LOG_KEY])}
             onSaveRule={handleSaveRule}
             onToggleRule={handleToggleRule}
             onDeleteRule={handleDeleteRule}

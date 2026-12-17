@@ -1,11 +1,18 @@
 import { invoke } from '@tauri-apps/api/core';
-import { collectRuleDiseaseNames, mergeExtractedDiseases } from '@/core/diseaseMentions';
+import {
+  collectRuleDiseaseNames,
+  detectDiseases,
+  mergeExtractedDiseases,
+} from '@/core/diseaseMentions';
+import { normalizeDiseaseName } from '@/core/normalizer';
 import {
   buildLocalReadNotice,
   buildOfficialExamFacts,
   extractExamMeasurements,
+  extractNumberedFindings,
   isOfficialExamReport,
 } from '@/core/examReport';
+import { sanitizeRemoteFacts } from '@/core/remoteFacts';
 import { extractFactsFromUserText } from '@/core/stateMachine';
 import type { AiProviderProfile, AiRemoteModel, CustomerFacts, RuleRecord } from '@/core/types';
 import { isTauriRuntime } from './repository';
@@ -319,6 +326,137 @@ export async function pingAiProvider(
   return sendOpenAiCompatibleChat(profile, payload);
 }
 
+/** 看图探针：一张写着 742 的 120×56 小图，用来确认模型真的能读图，而不只是能回复文字 */
+const VISION_PROBE_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAA4CAAAAAATV2NiAAAClElEQVR42u2YQUgUYRTHf7vGulFJ7SEypCU29eAhK0Ktm3SoDalDHroZxAp2MAgLlNo8VRDhoQ4bWAhFlJfAjJagFJMOBibUyQRrA1mVYnV1W1v7OkzNzOqMM+5MdPne7f/em/eb9+b7Zr9Zj+D/mBcJlmAJlmAJluB1gp95Vtn1vIRRn8fjqdX0zK2G4GZ/6aG2UZtkYWx9qzOv6eOZKoAaVbb71LzwlLBhGwqcVPtHvUofHdbE8+qh8n/2jAe78mTTsF4ljy26OerSSS2aCiq+P6N+uTK303rUtjv29wc10fo5LxYD4GB8ZvZFNQD3C+9YbyM+IKZzPP17sdJx1g+wNyuEEOldACQsi9oAp0JAWOdIbs8HjwHQrQSVTTfixqpumYAtMZ0jMg2UfVV1UfN0Mjldo4hKADa5MOo4wA2d4x7AkYt5+1izRwDelPNRZ/YAoazmmCwBtiYumYCbAWpdWNVdn4Co9l4STXPA7TKT9KkHAKedr+pUAKjIaY6bAI1CGHe8HAbYmRGORx0FuKvpD35gx6wZOALAE+EYvBgAti2oemkfQL8wBv9qAeCMcA7uBjiv6Q6AiDAGL58F4HDGBfB+gHeqfFsEhOaNwUuNANSlhHPwGECFKhfKAe8bYQjOHAegfl64AO4AuKDKAaNt0avE0vUAnPphj2uxj3sBwtrWM8/MnngFcO5xMc6OPkIIIcYBirW31mvTjnMNAFwRtm3NjgcADvhs3H5rH8DVTpeOt4MAdTaq9NwBOBldz+lprXFUAvQYx/SrOlGysuqQo1H/nACosr75y3PufkmM5wB2W9ZQfpFcBH8B2BiwrPEw5zL4G4A1l7jbH23fAfzWNd4XAvbIvxQlWIIlWIIl2Mx+Awiiu156/uRiAAAAAElFTkSuQmCC';
+const VISION_PROBE_ANSWER = '742';
+
+export interface VisionPingResult extends AiProxyResult {
+  /** 模型读出了探针图片里的数字 */
+  visionVerified: boolean;
+  /** 模型原话（截断），便于判断是“看不见图”还是“答非所问” */
+  reply: string;
+}
+
+/**
+ * 真正发一张小图片测试看图模型：只回复文字的模型会被识别出来，
+ * 而不是像纯文字测速那样一律显示“连接正常”。
+ */
+export async function pingVisionProvider(
+  profile: AiProviderProfile,
+  targetModel?: string
+): Promise<VisionPingResult> {
+  const model = (targetModel || profile.visionModel || '').trim();
+  if (!model) {
+    return {
+      ok: false,
+      status: 0,
+      latencyMs: 0,
+      body: null,
+      error: '请先填写看报告的模型',
+      visionVerified: false,
+      reply: '',
+    };
+  }
+  const res = await sendOpenAiCompatibleChat(
+    profile,
+    buildChatCompletionPayload(profile, model, [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: '图片里写的是什么数字？只回答这个数字，不要其他文字。' },
+          { type: 'image_url', image_url: { url: VISION_PROBE_PNG } },
+        ],
+      },
+    ])
+  );
+  if (!res.ok) {
+    return { ...res, visionVerified: false, reply: '' };
+  }
+  const reply = stripThinkBlocks(extractFirstMessageContent(res.body)).trim();
+  const visionVerified = reply.replace(/\s+/g, '').includes(VISION_PROBE_ANSWER);
+  return {
+    ...res,
+    ok: visionVerified,
+    visionVerified,
+    reply: reply.slice(0, 40),
+    error: visionVerified
+      ? null
+      : `模型有回复（“${reply.slice(0, 30) || '空'}”），但没读出测试图片里的数字 ${VISION_PROBE_ANSWER}，可能不支持看图`,
+  };
+}
+
+export interface TranscriptionResult {
+  ok: boolean;
+  text: string;
+  latencyMs: number;
+  error: string | null;
+}
+
+/**
+ * 语音转文字：走与对话相同的 OpenAI 兼容 /chat/completions 通道（百炼 qwen-audio-3.0-asr-flash 等），
+ * 音频以 input_audio 的 data URL 传入，桌面端沿用现有 Rust 代理，无需新增接口。
+ * - hotwords：病名等专业词作为识别上下文，提高“甲状腺结节”“TI-RADS”这类词的识别率；
+ * - asr_options.enable_itn：把“一百五十”转成“150”，后续抽取更准确。
+ * 带上下文被服务拒绝时自动去掉上下文重试一次。
+ */
+export async function transcribeAudioWithProvider(params: {
+  profile: AiProviderProfile;
+  model: string;
+  audioDataUrl: string;
+  hotwords?: string[];
+}): Promise<TranscriptionResult> {
+  const { profile, model, audioDataUrl, hotwords = [] } = params;
+  const buildPayload = (withContext: boolean) => ({
+    model,
+    stream: false,
+    messages: [
+      ...(withContext && hotwords.length > 0
+        ? [{ role: 'system', content: [{ type: 'text', text: `可能出现的专业词：${hotwords.join('、')}` }] }]
+        : []),
+      { role: 'user', content: [{ type: 'input_audio', input_audio: { data: audioDataUrl } }] },
+    ],
+    asr_options: { enable_itn: true },
+  });
+
+  let resp = await sendOpenAiCompatibleChat(profile, buildPayload(true));
+  if (!resp.ok && hotwords.length > 0 && resp.status >= 400 && resp.status < 500) {
+    resp = await sendOpenAiCompatibleChat(profile, buildPayload(false));
+  }
+  if (!resp.ok) {
+    return { ok: false, text: '', latencyMs: resp.latencyMs, error: resp.error || `HTTP ${resp.status}` };
+  }
+  const text = stripThinkBlocks(extractFirstMessageContent(resp.body)).trim();
+  return text
+    ? { ok: true, text, latencyMs: resp.latencyMs, error: null }
+    : { ok: false, text: '', latencyMs: resp.latencyMs, error: '没有识别出文字，请靠近麦克风再说一次' };
+}
+
+/**
+ * 报告识别的病名防线：只保留在报告原文（阳性结论 + PDF 文本层）里找得到依据的病名。
+ * 实测 qwen3-vl-plus 会照抄提示词里的示例，凭空列出“高血压、甲状腺结节”，必须拦下。
+ */
+export function keepDiseasesBackedByReport(
+  diseases: string[],
+  evidenceParts: string[],
+  knownDiseases: string[] = []
+): { kept: string[]; dropped: string[] } {
+  const evidence = evidenceParts.filter(Boolean).join('\n');
+  if (!evidence.trim()) return { kept: diseases, dropped: [] };
+  const detected = new Set(detectDiseases(evidence, knownDiseases).map((d) => normalizeDiseaseName(d)));
+  const kept: string[] = [];
+  const dropped: string[] = [];
+  for (const d of diseases) {
+    const norm = normalizeDiseaseName(d);
+    if (evidence.includes(d) || evidence.includes(norm) || detected.has(norm)) {
+      kept.push(d);
+    } else {
+      dropped.push(d);
+    }
+  }
+  return { kept, dropped };
+}
+
 function extractFirstMessageContent(body: Record<string, unknown> | null): string {
   if (!body) return '';
   const choices = body.choices as
@@ -421,13 +559,15 @@ export async function extractSlotsWithProvider(params: {
       drinking: '是 | 否',
       hasMedicalHistory: 'boolean',
       diseases: ['标准中文疾病名数组，如 脂肪肝、高血压、甲状腺结节、肾囊肿、肠息肉（不含吸烟饮酒）'],
+      removedDiseases: ['已有槽位里登记过、但用户这次明确说没有、误诊或说错了的疾病'],
       diseaseSeverity: '轻度 | 中度 | 重度',
       diseaseGrade: '1 | 2 | 3',
       systolicBp: 'number',
       diastolicBp: 'number',
       onMedication: '是 | 否',
       hasComplications: '是 | 否',
-      diagnosisYears: 'number',
+      diagnosisYears: 'number（确诊多少年；不到 1 年填 0）',
+      recentCheckNormal: '是 | 否（最近一次复查结果是否正常）',
       tiRadsGrade: '1-5整数',
       noduleMaxDiameterMm: 'number',
       fastingGlucose: 'number',
@@ -473,17 +613,23 @@ export async function extractSlotsWithProvider(params: {
 
   // 合并策略：过滤远端误塞的生活习惯词，归一化并去重同义/大类归类疾病
   const mergedDiseases = mergeExtractedDiseases(localPatch.diseases, parsed.diseases, rules);
-  const { diseases: _ignoredRemoteDiseases, ...remoteWithoutDiseases } =
-    parsed as Partial<CustomerFacts>;
 
   const combined: Partial<CustomerFacts> = {
     ...localPatch,
-    ...remoteWithoutDiseases,
+    ...sanitizeRemoteFacts(parsed),
     ...(mergedDiseases.length > 0 ? { diseases: mergedDiseases } : {}),
   };
   if (mergedDiseases.length === 0) {
     delete combined.diseases;
   }
+  // 用户更正掉的疾病：本地识别与大模型识别取并集；大模型同一轮又列为患有的，以患有为准
+  const remoteRemoved = Array.isArray(parsed.removedDiseases) ? parsed.removedDiseases.map(String) : [];
+  const stated = new Set(mergeExtractedDiseases(undefined, parsed.diseases, rules));
+  const removedDiseases = Array.from(
+    new Set([...(localPatch.removedDiseases || []), ...remoteRemoved.filter((d) => !stated.has(normalizeDiseaseName(d)))])
+  );
+  if (removedDiseases.length > 0) combined.removedDiseases = removedDiseases;
+  else delete combined.removedDiseases;
 
   return {
     usedRemoteAi: true,
@@ -527,7 +673,26 @@ export async function extractExamReportWithProvider(params: {
   const isOfficialSample = isOfficialExamReport(extractedPdfText);
   const readLocally = () => {
     const measurements = extractExamMeasurements(extractedPdfText);
-    return { factsPatch: measurements, reviewNotice: buildLocalReadNotice(measurements) };
+    const findings = extractNumberedFindings(extractedPdfText);
+    if (findings.length === 0) {
+      return { factsPatch: measurements, reviewNotice: buildLocalReadNotice(measurements) };
+    }
+    // 病名只取规则库认得的；其余原文留在异常项里，由核保逻辑判断是否转人工
+    const known = new Set(collectRuleDiseaseNames(rules));
+    const recognised = findings
+      .map((text) => ({ text, names: detectDiseases(text, [...known]).filter((d) => known.has(d)) }))
+      .filter((f) => f.names.length > 0);
+    const diseases = Array.from(new Set(recognised.flatMap((f) => f.names)));
+    const severity = recognised.map((f) => f.text).join(' ').match(/轻(?:至中)?度|中度|重度/)?.[0];
+    return {
+      factsPatch: {
+        ...measurements,
+        ...(diseases.length > 0 ? { diseases } : {}),
+        ...(severity ? { diseaseSeverity: severity.startsWith('轻') ? '轻度' : severity } : {}),
+        rawAnomalies: findings,
+      },
+      reviewNotice: buildLocalReadNotice(measurements, findings),
+    };
   };
 
   const canCallVision = Boolean(
@@ -558,7 +723,7 @@ export async function extractExamReportWithProvider(params: {
   const extractionInstruction = [
     '你是保险核保体检报告多模态解析助手。请从体检报告中精准提取结构化客观指标与阳性异常结论，仅输出严格 JSON（绝不做核保裁决）：',
     '抽取规范：',
-    '1) diseases 数组仅填不带轻重前缀的标准中文疾病名（如 脂肪肝、高血压、甲状腺结节）；严禁将“吸烟”“饮酒”及“肥胖”“超重”“体重指数增高”写入 diseases（超重/肥胖仅体现在 bmi 数值与 rawAnomalies 中）；',
+    '1) diseases 数组只填报告中明确写出的疾病或异常，用不带轻重前缀的标准中文病名（例如报告写“轻至中度脂肪肝”就填“脂肪肝”）；报告没有写到的疾病一律不填，不要根据血压、BMI 等数值自行推断病名；严禁将“吸烟”“饮酒”及“肥胖”“超重”“体重指数增高”写入 diseases（超重/肥胖仅体现在 bmi 数值与 rawAnomalies 中）；',
     '2) 若报告写“轻至中度脂肪肝”或“轻中度脂肪肝”且肝功能（ALT/AST）正常，diseases 填 "脂肪肝"，diseaseSeverity 填 "轻度"；若明确为单纯中度/重度再填 "中度"/"重度"；',
     '3) rawAnomalies 保留汇总页原始阳性结论原文，不要编造报告未提及的年龄、职业或烟酒史。',
     JSON.stringify({
@@ -570,7 +735,7 @@ export async function extractExamReportWithProvider(params: {
       bmi: 'number',
       systolicBp: 'number',
       diastolicBp: 'number',
-      diseases: ['不带轻重前缀的标准中文疾病名，如 脂肪肝、高血压、甲状腺结节（不含吸烟饮酒与肥胖）'],
+      diseases: ['报告中明确写出的疾病，不带轻重前缀的标准中文病名（不含吸烟饮酒与肥胖；报告没写的不要填）'],
       diseaseSeverity: '轻度 | 中度 | 重度',
       rawAnomalies: ['报告汇总页全部阳性异常结论原文数组'],
       examHighlights: ['3-5条关键量化体检指标摘要'],
@@ -622,8 +787,16 @@ export async function extractExamReportWithProvider(params: {
     };
   }
 
-  const sanitizedDiseases = mergeExtractedDiseases([], parsed.diseases, rules);
-  const { diseases: _ignoredExamDiseases, ...restExamFacts } = parsed as Partial<CustomerFacts>;
+  const mergedDiseases = mergeExtractedDiseases([], parsed.diseases, rules);
+  const rawAnomalyTexts = Array.isArray(parsed.rawAnomalies) ? parsed.rawAnomalies.map(String) : [];
+  // 以报告汇总页的阳性结论为依据；没有汇总结论时才退回 PDF 全文
+  // （全文里的健康建议段落会顺带提到糖尿病等与本人无关的病名，不能作为依据）
+  const { kept: sanitizedDiseases, dropped: unsupportedDiseases } = keepDiseasesBackedByReport(
+    mergedDiseases,
+    rawAnomalyTexts.length > 0 ? rawAnomalyTexts : [extractedPdfText],
+    collectRuleDiseaseNames(rules)
+  );
+  const restExamFacts = sanitizeRemoteFacts(parsed);
   // 在 diseases 归一化抹去“轻至中度/轻度/中度/重度”前缀前，先保留病情程度推断
   if (!restExamFacts.diseaseSeverity) {
     const textHints = [
@@ -647,5 +820,8 @@ export async function extractExamReportWithProvider(params: {
     usedRemoteAi: true,
     providerLabel: `${profile!.name} / ${targetModel}`,
     factsPatch: examPatch,
+    ...(unsupportedDiseases.length > 0
+      ? { warning: `模型列出了报告里找不到依据的病名（${unsupportedDiseases.join('、')}），已忽略` }
+      : {}),
   };
 }

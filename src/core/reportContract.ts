@@ -1,11 +1,25 @@
+import { buildCaseAudit } from './caseAudit';
+import { listFactEntries } from './factEntries';
 import { maskPhoneNumber, normalizeCustomerFacts } from './normalizer';
 import {
   MANDATORY_DISCLAIMER,
   type CustomerFacts,
+  type MatchedRuleDetail,
+  type MessageRecord,
   type ProductRecord,
   type UnderwritingCaseRecord,
   type UnderwritingDecision,
 } from './types';
+
+/**
+ * 规则命中证据的统一文字：命中要素 + 被取代的同病种笼统规则（若有）。
+ * 17+4 报告「命中要素」列、核保复核页与咨询单导出共用，保证三处口径一致。
+ */
+export function formatHitEvidence(hit: MatchedRuleDetail, sep = '，'): string {
+  const facts = hit.hitFacts.length > 0 ? hit.hitFacts.join(sep) : '-';
+  if (!hit.overriddenRules || hit.overriddenRules.length === 0) return facts;
+  return `${facts}；已取代 ${hit.overriddenRules.join('、')}`;
+}
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -21,38 +35,10 @@ export function formatLocalDateTime(date = new Date()): string {
  */
 export function formatFactsSummary(rawFacts: CustomerFacts): string {
   const f = normalizeCustomerFacts(rawFacts);
-  const parts: string[] = [];
-
-  if (f.age !== undefined) parts.push(`年龄: ${f.age}`);
-  if (f.gender) {
-    const g = f.gender === '男' ? '男性' : f.gender === '女' ? '女性' : f.gender;
-    parts.push(`性别: ${g}`);
-  }
-  if (f.diseases.length > 0) {
-    parts.push(`疾病: ${f.diseases.join('、')}`);
-  } else {
-    parts.push('疾病: 无疾病');
-  }
-  if (f.occupationClass !== undefined) {
-    const occSuffix = f.occupationName ? `（${f.occupationName}）` : '';
-    parts.push(`职业类别: ${f.occupationClass}${occSuffix}`);
-  }
-  if (f.heightCm !== undefined) parts.push(`身高: ${f.heightCm}cm`);
-  if (f.weightKg !== undefined) parts.push(`体重: ${f.weightKg}kg`);
-  if (f.bmi !== undefined) parts.push(`BMI: ${f.bmi}`);
-  if (f.smoking) parts.push(`吸烟: ${f.smoking}`);
-  if (f.drinking) parts.push(`饮酒: ${f.drinking}`);
-  if (f.diseaseGrade !== undefined) parts.push(`等级: ${f.diseaseGrade}`);
-  if (f.diseaseSeverity) parts.push(`病情程度: ${f.diseaseSeverity}`);
-  if (f.systolicBp !== undefined) parts.push(`收缩压: ${f.systolicBp}`);
-  if (f.diastolicBp !== undefined) parts.push(`舒张压: ${f.diastolicBp}`);
-  if (f.onMedication) parts.push(`服药: ${f.onMedication === '是' ? '服药' : '未服药'}`);
-  if (f.hasComplications) parts.push(`并发症: ${f.hasComplications}`);
-  if (f.tiRadsGrade !== undefined) parts.push(`TI-RADS分级: ${f.tiRadsGrade}`);
-  if (f.noduleMaxDiameterMm !== undefined) parts.push(`结节最大径: ${f.noduleMaxDiameterMm}mm`);
-  if (f.fastingGlucose !== undefined) parts.push(`空腹血糖: ${f.fastingGlucose}`);
-  if (f.hbvStatus) parts.push(`乙肝状态: ${f.hbvStatus}`);
-  if (f.liverFunctionNormal) parts.push(`肝功能正常: ${f.liverFunctionNormal}`);
+  const entries = listFactEntries(f).map((e) => `${e.label}: ${e.value}`);
+  // 模板里疾病排在年龄、性别之后
+  const lead = [f.age !== undefined, Boolean(f.gender)].filter(Boolean).length;
+  const parts = [...entries.slice(0, lead), `疾病: ${f.diseases.join('、') || '无疾病'}`, ...entries.slice(lead)];
 
   return parts.length > 0 ? parts.join('，') : '-';
 }
@@ -67,6 +53,8 @@ export function buildUnderwritingCaseRecord(params: {
   product: ProductRecord;
   facts: CustomerFacts;
   decision: UnderwritingDecision;
+  /** 本次会话的对话，用来整理报告里的问答摘要 */
+  messages?: MessageRecord[];
   createdAt?: string;
 }): UnderwritingCaseRecord {
   const { caseNo, sessionId, taskId, product, decision } = params;
@@ -99,6 +87,7 @@ export function buildUnderwritingCaseRecord(params: {
     matchedRuleCodes: matchedCodes,
     matchedRules: decision.matchedRules,
     unmatchedAnomalies: decision.unmatchedAnomalies,
+    audit: buildCaseAudit(params.messages || [], facts, decision),
     disclaimer: MANDATORY_DISCLAIMER,
     reviewStatus: '待复核',
     reviewerName: '',

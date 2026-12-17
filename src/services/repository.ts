@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { packAudit, unpackAudit } from '@/core/caseAudit';
 import {
   getSeedRules,
   SEED_DISEASE_TREES,
@@ -113,7 +114,7 @@ export const repository = {
         diseaseTrees: payload.diseaseTrees,
         providers: payload.providers.map(normalizeProviderProfile),
         settings: { ...DEFAULT_SETTINGS, ...payload.settings },
-        cases: payload.cases,
+        cases: payload.cases.map(unpackAudit),
       };
     }
 
@@ -260,7 +261,7 @@ export const repository = {
   // --- 核保结论台账与人工复核 ---
   async createCase(record: UnderwritingCaseRecord): Promise<UnderwritingCaseRecord> {
     if (isTauriRuntime()) {
-      return invoke<UnderwritingCaseRecord>('create_case', { record });
+      return unpackAudit(await invoke<UnderwritingCaseRecord>('create_case', { record: packAudit(record) }));
     }
     const list = readLocal(LS_KEYS.cases, () => [] as UnderwritingCaseRecord[]);
     const nextId = list.reduce((m, c) => Math.max(m, c.id || 0), 0) + 1;

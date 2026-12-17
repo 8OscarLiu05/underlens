@@ -1,5 +1,7 @@
-import { useRef, useState, type UIEvent } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef, useState, type UIEvent } from 'react';
+import { ArrowUpRight, Volume2 } from 'lucide-react';
+import { customerRuleDescription, customerRuleTitle, explainDecisionForCustomer } from '@/core/customerExplain';
+import { isSpeechSynthesisSupported, speak, stopSpeaking } from '@/services/voice';
 import type { UnderwritingCaseRecord, UnderwritingDecision } from '@/core/types';
 import { ConclusionBadge } from './ConclusionBadge';
 
@@ -32,19 +34,36 @@ export function DecisionResultPanel({
   const detailRef = useRef<HTMLDivElement | null>(null);
   const [activeChapter, setActiveChapter] = useState<string | null>(null);
   const [inDetail, setInDetail] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const title = splitTitle(decision.finalConclusion);
   const leadRule =
     decision.matchedRules.find((r) => r.conclusion === decision.finalConclusion) ??
     decision.matchedRules[0];
 
-  const cleanedTransferText = decision.transferReasons
-    .map((r) => r.trim().replace(/[。；;]+$/, ''))
-    .filter(Boolean)
-    .map((r) => r.replace(/(?:，|并)?建议转人工(?:核保)?$/, ''))
-    .join('；');
+  const explain = explainDecisionForCustomer(decision);
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => () => stopSpeaking(), []);
+  const toggleSpeak = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    const review =
+      explain.needsReview && explain.reviewReasons.length > 0
+        ? `还需要核保员确认：${explain.reviewReasons.join('；')}。`
+        : '';
+    speak(`${productName}的参考结论：${decision.finalConclusion}。${explain.meaning}${review}下一步：${explain.nextStep}`, () =>
+      setSpeaking(false)
+    );
+  };
+  const hasRate = decision.extraRateTotal !== null || decision.extraRateInfo !== '-';
+  const hasExclusion = decision.exclusionPartsText !== '-' && decision.exclusionPartsText.trim() !== '';
+  const hasDefer = decision.deferMonthsInfo !== '-' && decision.deferMonthsInfo.trim() !== '';
 
   const chapters = [
-    { id: 'basis', label: `命中 ${decision.matchedRules.length} 条规则`, shown: true },
+    { id: 'basis', label: '为什么是这个结论', shown: true },
     { id: 'science', label: `${decision.popCards.length} 篇科普`, shown: decision.popCards.length > 0 },
     {
       id: 'docs',
@@ -66,6 +85,8 @@ export function DecisionResultPanel({
     const detailTop = detailRef.current?.getBoundingClientRect().top ?? Infinity;
     const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header')) || 72;
     setInDetail(detailTop <= box.top + headerHeight + 2);
+    // 一离开顶部就垫上遮罩，避免结论海报的文字滑到透明顶栏下面与导航重叠
+    setScrolled(e.currentTarget.scrollTop > 2);
     const passed = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-chapter]')].filter(
       (el) => el.getBoundingClientRect().top < box.top + box.height / 3
     );
@@ -74,7 +95,11 @@ export function DecisionResultPanel({
 
   return (
     <div className="verdict" onScroll={handleScroll}>
-      <div className="verdict-top-veil" data-stuck={inDetail || undefined} />
+      <div
+        className="verdict-top-veil"
+        data-scrolled={scrolled || undefined}
+        data-stuck={inDetail || undefined}
+      />
       {/* 第一屏：只说结论 */}
       <section className="verdict-poster">
         <p className="rise flex flex-wrap gap-x-3">
@@ -95,39 +120,64 @@ export function DecisionResultPanel({
           ))}
         </h1>
 
-        <dl className="verdict-terms rise">
-          <dt>加费</dt>
-          <dd>{decision.extraRateTotal !== null ? `${decision.extraRateTotal}%` : decision.extraRateInfo}</dd>
-          <dt>除外</dt>
-          <dd>{decision.exclusionPartsText}</dd>
-          <dt>延期</dt>
-          <dd>{decision.deferMonthsInfo}</dd>
-          <dt>依据</dt>
-          <dd>
-            {leadRule ? (
-              <button
-                type="button"
-                title={leadRule.ruleName}
-                onClick={() => openChapter('basis')}
-                className="verdict-basis"
-              >
-                {leadRule.ruleName}
-                {decision.matchedRules.length > 1 && `等 ${decision.matchedRules.length} 条规则`}
-              </button>
-            ) : decision.transferToHuman ? (
-              '没有能直接套用的规则'
-            ) : (
-              '没有触发任何限制规则'
-            )}
-          </dd>
-        </dl>
+        {/* 先用一句大白话说清“对你意味着什么”，专业条款放在下面 */}
+        <p className="verdict-meaning rise">{explain.meaning}</p>
 
-        {decision.transferToHuman && (
+        {(hasRate || hasExclusion || hasDefer || leadRule) && (
+          <dl className="verdict-terms rise">
+            {hasRate && (
+              <>
+                <dt>加费</dt>
+                <dd>{decision.extraRateTotal !== null ? `${decision.extraRateTotal}%` : decision.extraRateInfo}</dd>
+              </>
+            )}
+            {hasExclusion && (
+              <>
+                <dt>除外</dt>
+                <dd>{decision.exclusionPartsText}</dd>
+              </>
+            )}
+            {hasDefer && (
+              <>
+                <dt>延期</dt>
+                <dd>{decision.deferMonthsInfo}</dd>
+              </>
+            )}
+            {leadRule && (
+              <>
+                <dt>依据</dt>
+                <dd>
+                  <button
+                    type="button"
+                    title={leadRule.ruleName}
+                    onClick={() => openChapter('basis')}
+                    className="verdict-basis"
+                  >
+                    {customerRuleTitle(leadRule)}
+                    {decision.matchedRules.length > 1 && `等 ${decision.matchedRules.length} 条`}
+                  </button>
+                </dd>
+              </>
+            )}
+          </dl>
+        )}
+
+        {explain.needsReview && decision.finalConclusion !== '转人工' && (
           <p className="verdict-reason rise">
-            <strong className="font-semibold">建议转人工核保。</strong>
-            {cleanedTransferText ? `${cleanedTransferText}。` : ''}
+            <strong className="font-semibold">以上是初步结论，还需要核保员确认：</strong>
+            {explain.reviewReasons.length > 0 ? `${explain.reviewReasons.join('；')}。` : ''}
           </p>
         )}
+        {decision.finalConclusion === '转人工' && explain.reviewReasons.length > 0 && (
+          <p className="verdict-reason rise">
+            <strong className="font-semibold">原因：</strong>
+            {explain.reviewReasons.join('；')}。
+          </p>
+        )}
+        <p className="verdict-next rise">
+          <strong className="font-semibold">下一步：</strong>
+          {explain.nextStep}
+        </p>
 
         <div className="rise mt-[2.4vh] flex flex-wrap items-center gap-x-3.5 gap-y-3">
           <button type="button" onClick={onOpenExport} className="btn btn-solid">
@@ -139,6 +189,17 @@ export function DecisionResultPanel({
           <button type="button" onClick={onRestart} className="link">
             再算一款
           </button>
+          {isSpeechSynthesisSupported() && (
+            <button
+              type="button"
+              onClick={toggleSpeak}
+              aria-pressed={speaking}
+              className="link inline-flex items-center gap-1"
+            >
+              <Volume2 className="size-4" strokeWidth={1.8} />
+              {speaking ? '停止朗读' : '读给我听'}
+            </button>
+          )}
         </div>
       </section>
 
@@ -166,7 +227,7 @@ export function DecisionResultPanel({
           <div>
             <h2 className="t-title">为什么是这个结论</h2>
             <p className="mt-4 max-w-[16em] text-[var(--ink-2)]">
-              每一条都能在规则库里查到编号，也能看到是被哪项要素触发的。
+              每一条都写明了原因；点开“核保依据”能看到规则编号和触发它的具体信息。
             </p>
             {savedCase && onJumpToAdminCases && (
               <button type="button" onClick={onJumpToAdminCases} className="link mt-5">
@@ -189,15 +250,25 @@ export function DecisionResultPanel({
                     className="border-b border-[var(--line)] py-6 first:pt-0"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                      <h3 className="text-sub font-semibold">{hit.ruleName}</h3>
+                      <h3 className="text-sub font-semibold">{customerRuleTitle(hit)}</h3>
                       <ConclusionBadge conclusion={hit.conclusion} />
                     </div>
-                    <p className="mt-1.5 max-w-[42em]">{hit.description}</p>
-                    <p className="mt-2 text-note text-[var(--ink-2)]">
-                      {hit.ruleCode}，
-                      {hit.ruleSource === 'disease_tree' ? '来自精细追问树' : '来自通用规则库'}，因{' '}
-                      {hit.hitFacts.join('、')} 命中
-                    </p>
+                    {hit.description && hit.description !== customerRuleTitle(hit) && (
+                      <p className="mt-1.5 max-w-[42em]">{customerRuleDescription(hit)}</p>
+                    )}
+                    <details className="verdict-evidence mt-2 text-note text-[var(--ink-2)]">
+                      <summary>核保依据</summary>
+                      <p className="mt-1.5">
+                        {hit.ruleCode}「{hit.ruleName}」，
+                        {hit.ruleSource === 'disease_tree' ? '来自精细追问树' : '来自通用规则库'}，因{' '}
+                        {hit.hitFacts.join('、')} 命中
+                      </p>
+                      {hit.overriddenRules && hit.overriddenRules.length > 0 && (
+                        <p className="mt-1">
+                          已取代：{hit.overriddenRules.join('、')}
+                        </p>
+                      )}
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -232,21 +303,54 @@ export function DecisionResultPanel({
                     <span className="text-note text-[var(--ink-2)]">{card.category}</span>
                   </div>
                   <p className="mt-3 max-w-[38em] text-lede leading-[1.9]">{card.summary}</p>
-                  <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note text-[var(--ink-2)]">
-                    <span>参考来源：{card.authoritySource}</span>
-                    {card.authorityUrl && (
-                      <a
-                        href={card.authorityUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="link inline-flex items-center gap-0.5 text-ink"
-                      >
-                        查看出处
-                        <ArrowUpRight className="size-4" strokeWidth={1.8} />
-                      </a>
-                    )}
-                    <span>数据更新：{card.updatedAt}</span>
-                  </p>
+                  {card.keyPoints && card.keyPoints.length > 0 && (
+                    <p className="mt-3 max-w-[38em] leading-[1.8]">
+                      <strong className="font-semibold">核保主要看：</strong>
+                      {card.keyPoints.join('、')}
+                    </p>
+                  )}
+                  {card.references && card.references.length > 0 ? (
+                    <ul className="mt-3 space-y-1 text-note text-[var(--ink-2)]">
+                      {card.references.map((ref) => (
+                        <li key={ref.name} className="flex flex-wrap items-baseline gap-x-3">
+                          <span>
+                            {ref.link_type === 'article' ? '科普出处' : '相关指南'}：{ref.name}
+                            {ref.reviewed && `（${ref.reviewed.replace('-', ' 年 ').replace(' 0', ' ')} 月更新）`}
+                          </span>
+                          {ref.url && (
+                            <a
+                              href={ref.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="link inline-flex items-center gap-0.5 text-ink"
+                            >
+                              {ref.link_type === 'article' ? '查看原文' : '查看题录'}
+                              <ArrowUpRight className="size-4" strokeWidth={1.8} />
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                      <li>
+                        出处核对日期：{card.updatedAt}。相关指南只核对了名称与刊期，供进一步查阅。
+                      </li>
+                    </ul>
+                  ) : (
+                    <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note text-[var(--ink-2)]">
+                      <span>参考来源：{card.authoritySource}</span>
+                      {card.authorityUrl && (
+                        <a
+                          href={card.authorityUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="link inline-flex items-center gap-0.5 text-ink"
+                        >
+                          查看出处
+                          <ArrowUpRight className="size-4" strokeWidth={1.8} />
+                        </a>
+                      )}
+                      <span>数据更新：{card.updatedAt}</span>
+                    </p>
+                  )}
                 </article>
               ))}
             </div>

@@ -331,4 +331,32 @@ describe('AI 客户端安全防线、思考模型兼容与模型拉取', () => {
     expect(decision.transferToHuman).toBe(true);
     expect(decision.transferReasons.some((r) => r.includes('脂肪肝'))).toBe(true);
   });
+
+  async function talkToModel(reply: unknown, userText: string, currentFacts = createInitialFacts()) {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(mockJsonResponse({ choices: [{ message: { content: JSON.stringify(reply) } }] }));
+    const result = await extractSlotsWithProvider({
+      profile: makeProfile(), offlineFallbackEnabled: true, userText, currentFacts, productName: '定期寿险家庭版', rules: ALL_RULES,
+    });
+    return { result, facts: mergeCustomerFacts(currentFacts, result.factsPatch) };
+  }
+
+  it('大模型把没提到的字段写成 null、空串或越界数值时，不冲掉已采集的信息', async () => {
+    const before = mergeCustomerFacts(createInitialFacts(), { age: 38, gender: '男', heightCm: 182, weightKg: 93, smoking: '否' });
+    const { facts } = await talkToModel({ age: null, gender: '', heightCm: 1820, weightKg: '未知', smoking: null, systolicBp: '160mmHg', diastolicBp: 100 }, '血压160/100', before);
+    expect(facts).toMatchObject({ age: 38, gender: '男', heightCm: 182, weightKg: 93, smoking: '否', systolicBp: 160, diastolicBp: 100 });
+  });
+
+  it('大模型多写的核保结论等字段不会进入案件', async () => {
+    const { facts } = await talkToModel({ age: 38, finalConclusion: '标准体承保', extraRate: 0, conclusion: '可以承保' }, '我38岁');
+    expect(facts.age).toBe(38);
+    expect(JSON.stringify(facts)).not.toContain('承保');
+  });
+
+  it('大模型识别出的更正能撤掉已登记疾病；同一轮又列为患有的不撤', async () => {
+    const before = mergeCustomerFacts(createInitialFacts(), { diseases: ['糖尿病', '高血压'] });
+    const { facts } = await talkToModel({ diseases: ['高血脂'], removedDiseases: ['糖尿病'] }, '糖尿病那个我讲错啦，其实是高血脂', before);
+    expect(facts.diseases).toEqual(['高血压', '高血脂']);
+    const kept = await talkToModel({ diseases: ['高血压'], removedDiseases: ['高血压'] }, '高血压还在吃药', before);
+    expect(kept.facts.diseases).toContain('高血压');
+  });
 });

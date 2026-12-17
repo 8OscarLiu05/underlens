@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0.0",
+  "seed_version": "2026-12-15.1",
+  "notice": "项目组补充的规则：填补原规则库的空档（如高血压在服药、只有一项血压超标、3 级高血压）并支撑新增的防癌险产品。血压分级与癌症风险有公开出处，加费比例、除外与拒保等处理方式是项目组的模拟口径，不代表任何保险公司的正式规定，正式使用前需经核保人员审核。第一次启动补入全部条目；升级时，内容仍与旧版完全一致（没人改过）的规则会更新到新版，核保师改过或删除的不会被覆盖。",
+  "rules": [
+    {
+      "rule_code": "UW-PX-001",
+      "rule_name": "高血压1级服药控制除外规则",
+      "product_type": "健康险",
+      "rule_type": "核保规则",
+      "priority": 10,
+      "condition_expr": "疾病患有高血压 且 病情等级等于1 且 是否服药等于是 且 是否有并发症等于否",
+      "conclusion": "除外责任",
+      "extra_rate": null,
+      "exclusion_parts": "高血压及其并发症",
+      "defer_months": null,
+      "description": "高血压1级、服药控制、无并发症：除外高血压及其并发症。血压分级按《中国高血压防治指南（2024年修订版）》；处理方式为项目组参照原规则库未服药情形设定的模拟口径。"
+    },
+    {
+      "rule_code": "UW-PX-002",
+      "rule_name": "重疾险高血压1级服药控制加费规则",
+      "product_type": "重疾险",
+      "rule_type": "核保规则",
+      "priority": 10,
+      "condition_expr": "疾病患有高血压 且 病情等级等于1 且 是否服药等于是 且 是否有并发症等于否",
+      "conclusion": "加费承保",
+      "extra_rate": 15,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "重疾险高血压1级、服药控制、无并发症：加费15%，与未服药1级口径一致。血压分级按《中国高血压防治指南（2024年修订版）》；加费比例为项目组的模拟口径。"
+    },
+    {
+      "rule_code": "UW-PX-003",
+      "rule_name": "寿险高血压1级无并发症标体规则",
+      "product_type": "寿险",
+      "rule_type": "核保规则",
+      "priority": 20,
+      "condition_expr": "疾病患有高血压 且 病情等级等于1 且 是否有并发症等于否",
+      "conclusion": "标准体承保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "寿险高血压1级、无并发症：标准体承保。原规则库寿险没有高血压规则，会一律转人工；项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-004",
+      "rule_name": "高血压2级加费规则（按分级）",
+      "product_type": "健康险",
+      "rule_type": "核保规则",
+      "priority": 6,
+      "condition_expr": "疾病患有高血压 且 病情等级等于2 且 是否有并发症等于否",
+      "conclusion": "加费承保",
+      "extra_rate": 20,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "高血压2级（收缩压160–179 或 舒张压100–109，任一项达到即算）、无并发症：加费20%。原规则要求两项同时超标，只有一项超标时会漏判；项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-005",
+      "rule_name": "重疾险高血压2级加费规则（按分级）",
+      "product_type": "重疾险",
+      "rule_type": "核保规则",
+      "priority": 6,
+      "condition_expr": "疾病患有高血压 且 病情等级等于2 且 是否有并发症等于否",
+      "conclusion": "加费承保",
+      "extra_rate": 20,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "重疾险高血压2级、无并发症：加费20%。原规则只看收缩压，舒张压单独超标时会漏判；项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-006",
+      "rule_name": "高血压3级拒保规则",
+      "product_type": "健康险",
+      "rule_type": "核保规则",
+      "priority": 3,
+      "condition_expr": "疾病患有高血压 且 病情等级等于3",
+      "conclusion": "拒保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "高血压3级（收缩压≥180 或 舒张压≥110）：拒保。原规则把3级与2级一样只加费20%；项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-007",
+      "rule_name": "重疾险高血压3级拒保规则",
+      "product_type": "重疾险",
+      "rule_type": "核保规则",
+      "priority": 3,
+      "condition_expr": "疾病患有高血压 且 病情等级等于3",
+      "conclusion": "拒保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "重疾险高血压3级：拒保。项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-008",
+      "rule_name": "寿险高血压3级延期规则",
+      "product_type": "寿险",
+      "rule_type": "核保规则",
+      "priority": 3,
+      "condition_expr": "疾病患有高血压 且 病情等级等于3",
+      "conclusion": "延期承保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": 6,
+      "description": "寿险高血压3级：延期6个月，血压控制平稳后再评估。项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-101",
+      "rule_name": "防癌险投保年龄上限",
+      "product_type": "防癌险",
+      "rule_type": "投保规则",
+      "priority": 1,
+      "condition_expr": "年龄大于等于71",
+      "conclusion": "拒保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "投保年龄超过70周岁，不符合防癌险投保要求。"
+    },
+    {
+      "rule_code": "UW-PX-102",
+      "rule_name": "防癌险恶性肿瘤拒保规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 2,
+      "condition_expr": "疾病患有除甲癌外的恶性肿瘤 或 疾病患有甲状腺癌 或 疾病患有癌症史 或 疾病患有白血病 或 疾病患有转移瘤",
+      "conclusion": "拒保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "患有或曾患恶性肿瘤：防癌险拒保。"
+    },
+    {
+      "rule_code": "UW-PX-103",
+      "rule_name": "防癌险肝硬化拒保规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 4,
+      "condition_expr": "疾病患有肝硬化 或 疾病患有丙肝",
+      "conclusion": "拒保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "肝硬化或丙肝属于原发性肝癌的高危因素：防癌险拒保。风险依据为世界卫生组织丙型肝炎概况；处理方式为项目组的模拟口径。"
+    },
+    {
+      "rule_code": "UW-PX-104",
+      "rule_name": "防癌险乙肝除外肝癌规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 6,
+      "condition_expr": "疾病患有乙肝",
+      "conclusion": "除外责任",
+      "extra_rate": null,
+      "exclusion_parts": "原发性肝癌",
+      "defer_months": null,
+      "description": "乙肝（含携带者、小三阳、大三阳）：除外原发性肝癌，其他癌症正常保障。风险依据为世界卫生组织乙型肝炎概况；处理方式为项目组的模拟口径。"
+    },
+    {
+      "rule_code": "UW-PX-105",
+      "rule_name": "防癌险萎缩性胃炎除外胃癌规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 6,
+      "condition_expr": "疾病患有萎缩性胃炎",
+      "conclusion": "除外责任",
+      "extra_rate": null,
+      "exclusion_parts": "胃恶性肿瘤",
+      "defer_months": null,
+      "description": "萎缩性胃炎患者中有少数可能发展为胃癌：除外胃恶性肿瘤。风险依据为默沙东诊疗手册“胃炎”；处理方式为项目组的模拟口径。"
+    },
+    {
+      "rule_code": "UW-PX-106",
+      "rule_name": "防癌险甲状腺结节4级及以上延期规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 5,
+      "condition_expr": "疾病患有甲状腺结节 且 TI-RADS分级大于等于4",
+      "conclusion": "延期承保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": 6,
+      "description": "甲状腺结节TI-RADS 4级及以上：延期6个月，穿刺明确性质后再评估。"
+    },
+    {
+      "rule_code": "UW-PX-107",
+      "rule_name": "防癌险甲状腺结节3级及以下除外规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 8,
+      "condition_expr": "疾病患有甲状腺结节 且 TI-RADS分级小于等于3",
+      "conclusion": "除外责任",
+      "extra_rate": null,
+      "exclusion_parts": "甲状腺恶性肿瘤",
+      "defer_months": null,
+      "description": "甲状腺结节TI-RADS 3级及以下：除外甲状腺恶性肿瘤。"
+    },
+    {
+      "rule_code": "UW-PX-108",
+      "rule_name": "防癌险常见慢病标体规则",
+      "product_type": "防癌险",
+      "rule_type": "核保规则",
+      "priority": 30,
+      "condition_expr": "疾病患有高血压 或 疾病患有糖尿病 或 疾病患有高血脂 或 疾病患有脂肪肝 或 疾病患有冠心病 或 疾病患有颈椎病 或 疾病患有痔疮 或 疾病患有慢性胃炎 或 疾病患有慢性浅表性胃炎 或 疾病患有子宫肌瘤 或 疾病患有卵巢囊肿 或 疾病患有前列腺炎 或 疾病患有缺铁性贫血 或 疾病患有甲状腺功能减退 或 疾病患有抑郁症 或 疾病患有焦虑症 或 疾病患有青光眼 或 疾病患有下肢静脉曲张 或 疾病患有银屑病 或 疾病患有癫痫 或 疾病患有肺炎 或 疾病患有宫颈囊肿 或 疾病患有肝内囊肿 或 疾病患有颈动脉粥样硬化 或 疾病患有空腹血糖受损 或 疾病患有心动过缓",
+      "conclusion": "标准体承保",
+      "extra_rate": null,
+      "exclusion_parts": "",
+      "defer_months": null,
+      "description": "这些情况本身不是恶性肿瘤，防癌险标准体承保。项目组的模拟口径：防癌险只保恶性肿瘤，健康告知通常比医疗险、重疾险宽松。慢阻肺因肺癌风险较高不在此列，转人工核保。"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-cancer-001",
+      "code": "CANCER-001",
+      "name": "康宁防癌保",
+      "productType": "防癌险",
+      "maxCoverage": "恶性肿瘤保额最高 50 万",
+      "ageMin": 0,
+      "ageMax": 70,
+      "occupationMax": 6,
+      "summary": "专注恶性肿瘤保障，健康告知宽松：高血压、糖尿病、脂肪肝等常见慢病和多数结节都可以投保。",
+      "tags": [
+        "防癌专属",
+        "告知宽松",
+        "0-70岁"
+      ],
+      "enabled": true,
+      "updatedAt": "2026-12-14 12:00:00"
+    }
+  ],
+  "superseded_note": "历次发布过的旧文本，仅用于判断库里的规则是否被人改过。",
+  "superseded": [
+    {
+      "rule_code": "UW-PX-001",
+      "condition_expr": "疾病患有高血压 且 病情等级等于1 且 是否服药等于是 且 是否有并发症等于否",
+      "description": "高血压1级、服药控制、无并发症：除外高血压及其并发症。依据《中国高血压防治指南（2024年修订版）》血压分级；原规则库只覆盖未服药情形，项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-002",
+      "condition_expr": "疾病患有高血压 且 病情等级等于1 且 是否服药等于是 且 是否有并发症等于否",
+      "description": "重疾险高血压1级、服药控制、无并发症：加费15%，与未服药1级口径一致。依据《中国高血压防治指南（2024年修订版）》；项目组补充。"
+    },
+    {
+      "rule_code": "UW-PX-103",
+      "condition_expr": "疾病患有肝硬化 或 疾病患有丙肝",
+      "description": "肝硬化或丙肝属于原发性肝癌的高危因素：防癌险拒保。依据世界卫生组织乙型、丙型肝炎概况关于肝癌风险的说明。"
+    },
+    {
+      "rule_code": "UW-PX-104",
+      "condition_expr": "疾病患有乙肝",
+      "description": "乙肝（含携带者、小三阳、大三阳）：除外原发性肝癌，其他癌症正常保障。依据世界卫生组织乙型肝炎概况。"
+    },
+    {
+      "rule_code": "UW-PX-105",
+      "condition_expr": "疾病患有萎缩性胃炎",
+      "description": "萎缩性胃炎属于胃癌前状态：除外胃恶性肿瘤。依据《中国慢性胃炎诊治指南（2022年，上海）》。"
+    },
+    {
+      "rule_code": "UW-PX-108",
+      "condition_expr": "疾病患有高血压 或 疾病患有糖尿病 或 疾病患有高血脂 或 疾病患有脂肪肝 或 疾病患有冠心病 或 疾病患有颈椎病 或 疾病患有痔疮 或 疾病患有慢性胃炎 或 疾病患有慢性浅表性胃炎 或 疾病患有子宫肌瘤 或 疾病患有卵巢囊肿 或 疾病患有前列腺炎 或 疾病患有缺铁性贫血 或 疾病患有甲状腺功能减退 或 疾病患有抑郁症 或 疾病患有焦虑症 或 疾病患有青光眼 或 疾病患有下肢静脉曲张 或 疾病患有银屑病 或 疾病患有癫痫 或 疾病患有肺炎 或 疾病患有宫颈囊肿 或 疾病患有肝内囊肿 或 疾病患有颈动脉粥样硬化 或 疾病患有空腹血糖受损 或 疾病患有心动过缓 或 疾病患有慢性阻塞性肺疾病",
+      "description": "常见慢性病与体检异常与癌症发生关系不大：防癌险标准体承保。防癌险只保恶性肿瘤，健康告知比医疗险、重疾险宽松。"
+    }
+  ]
+}

@@ -48,6 +48,8 @@ const OTHER_MALIGNANCIES = [
 export const SPOKEN_ALIASES: Record<string, string[]> = {
   ...Object.fromEntries(OTHER_MALIGNANCIES.map((term) => [term, [OTHER_MALIGNANCY]])),
   三高: ['高血压', '高血脂', '高血糖'],
+  血糖高: ['高血糖'],
+  血糖偏高: ['高血糖'],
   // 字面只差一两个字、却会被拆成另一种疾病的说法
   不完全性左束支传导阻滞: ['不完全左束支传导阻滞'],
   // 单纯右束支传导阻滞临床常见且风险与多束支不同，拆出原名走转人工而非连坐「束支传导阻滞」拒保
@@ -145,5 +147,9 @@ export const NARRATIVE_BEFORE = new RegExp(
   ].join('|')})`
 );
 
-/** 描述性前缀：已登记“甲状腺结节”后再说“良性结节”，指的是同一处 */
-export const DESCRIPTIVE_PREFIX = /^(?:良性|单发|多发|简单|复杂|单纯性?|双侧|左侧?|右侧?|小|大)+/;
+/**
+ * 描述性前缀：已登记“甲状腺结节”后再说“良性结节”“最大结节 8mm”“两个结节”，指的是同一处。
+ * 尺寸、数量与指代词只是在补充已登记病灶的细节，不构成新的病名。
+ */
+export const DESCRIPTIVE_PREFIX =
+  /^(?:良性|单发|多发|简单|复杂|单纯性?|双侧|左侧?|右侧?|最大的?|最小的?|较大的?|较小的?|其中(?:一个|最大的?)?|[一二两三四五六七八九十几多数]+[个枚处颗]|小|大)+/;

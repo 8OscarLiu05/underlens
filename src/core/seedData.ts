@@ -1,11 +1,14 @@
 import rulesRaw from '../../data/rules_cleaned.json';
 import diseasesRaw from '../../data/disease_trees.json';
+import extraTreesRaw from '../../data/disease_trees_extra.json';
+import knowledgeRaw from '../../data/medical_knowledge.json';
 import synonymsRaw from '../../data/synonyms.json';
 import type {
   AiProviderProfile,
   DiseaseTreeRecord,
   DslClause,
   FieldSchemaItem,
+  MedicalKnowledgeEntry,
   ProductRecord,
   RuleRecord,
 } from './types';
@@ -39,8 +42,20 @@ export const DISEASE_SYNONYMS: Record<string, string> =
 export const ENUM_SYNONYMS: Record<string, Record<string, string>> =
   synonymsRaw.enum_synonyms as Record<string, Record<string, string>>;
 
-export const SEED_DISEASE_TREES: DiseaseTreeRecord[] =
-  diseasesRaw.diseases as unknown as DiseaseTreeRecord[];
+/**
+ * 追问树 = 老师《作业材料.xlsx》清洗出的 13 种 + 项目组补充的高频病追问树
+ * （data/disease_trees_extra.json，由 scripts/build_extra_trees.py 生成）
+ */
+export const SEED_DISEASE_TREES: DiseaseTreeRecord[] = [
+  ...(diseasesRaw.diseases as unknown as DiseaseTreeRecord[]),
+  ...(extraTreesRaw.diseases as unknown as DiseaseTreeRecord[]),
+];
+
+/** 医学科普与资料清单知识库（data/medical_knowledge.json，出处链接经 scripts/verify_knowledge_links.py 联网校验） */
+export const MEDICAL_KNOWLEDGE: MedicalKnowledgeEntry[] =
+  knowledgeRaw.entries as unknown as MedicalKnowledgeEntry[];
+export const MEDICAL_KNOWLEDGE_CHECKED_AT: string =
+  (knowledgeRaw as { links_checked_at?: string }).links_checked_at || knowledgeRaw.updated_at;
 
 export function getSeedRules(): RuleRecord[] {
   const ts = rulesRaw.generated_at || '2026-12-10 08:00:00';
